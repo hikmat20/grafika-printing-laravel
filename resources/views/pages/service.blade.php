@@ -1,0 +1,122 @@
+@extends('layouts.app')
+
+@section('content')
+@php
+    $pt = setting('pageText.service', []);
+    $prices = [];
+    foreach ($service->options ?? [] as $o) {
+        foreach (($o['prices'] ?? []) as $choice => $delta) { $prices[($o['label'] ?? '').'||'.$choice] = $delta; }
+    }
+@endphp
+@include('partials.page-head', ['crumbs' => ['Layanan' => route('services.index')], 'current' => $service->name, 'heading' => $service->name, 'lead' => $service->short])
+<section class="section pt-4">
+    <div class="container">
+        <div class="row g-4 g-lg-5">
+            <div class="col-lg-8">
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <a class="tag-pill" href="{{ route('services.index', ['kategori' => $service->category?->slug]) }}">{{ $service->category?->name }}</a>
+                </div>
+                <figure class="detail-media"><img src="{{ img($service->image) }}" alt="{{ $service->image_alt }}" width="800" height="600"></figure>
+                <h2 class="h4">Tentang layanan ini</h2>
+                <p class="text-muted-x">{{ $service->description }}</p>
+
+                @if(!empty($service->specs))
+                    <h2 class="h4 mt-4">Spesifikasi</h2>
+                    <dl class="spec-list">
+                        @foreach($service->specs as $sp)
+                            <div><dt>{{ $sp['label'] }}</dt><dd>{{ $sp['value'] }}</dd></div>
+                        @endforeach
+                    </dl>
+                @endif
+
+                @if(!empty($service->pricing))
+                    <h2 class="h4 mt-5" id="pricing-title">{{ data_get($pt, 'pricingTitle', 'Daftar harga') }}</h2>
+                    <table class="price-table">
+                        <caption class="visually-hidden">Daftar harga {{ $service->name }}</caption>
+                        <thead><tr><th scope="col">Spesifikasi</th><th scope="col">Satuan</th><th scope="col">Harga</th><th scope="col">Catatan</th></tr></thead>
+                        <tbody>
+                        @foreach($service->pricing as $r)
+                            <tr>
+                                <td data-label="Spesifikasi">{{ $r['spec'] }}</td>
+                                <td data-label="Satuan">{{ $r['unit'] ?? $service->unit }}</td>
+                                <td class="price" data-label="Harga">{{ rupiah($r['price']) }}</td>
+                                <td data-label="Catatan">{{ $r['note'] ?: '-' }}</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                    <p class="form-note mt-2">{{ data_get($pt, 'pricingNote') }}</p>
+                @endif
+
+                @if(!empty($service->faqs))
+                    <h2 class="h4 mt-5">{{ data_get($pt, 'faqTitle', 'Pertanyaan tentang layanan ini') }}</h2>
+                    <div class="faq-list mt-3">
+                        @foreach($service->faqs as $i => $f)
+                            <div class="faq-item">
+                                <h3 class="m-0"><button type="button" class="faq-q" aria-expanded="false" aria-controls="faq-{{ $i }}-a" id="faq-{{ $i }}-q"><span>{{ $f['q'] }}</span><i data-lucide="chevron-down" class="i"></i></button></h3>
+                                <div class="faq-a" id="faq-{{ $i }}-a" role="region" aria-labelledby="faq-{{ $i }}-q"><div><p>{{ $f['a'] }}</p></div></div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            <div class="col-lg-4">
+                <aside class="order-card order-card--config" aria-labelledby="order-title">
+                    <h2 id="order-title" class="h5">{{ data_get($pt, 'orderTitle', 'Pesan layanan ini') }}</h2>
+                    @if($service->eta)<p class="eta"><i data-lucide="timer" class="i"></i><span>{{ $service->eta }}</span></p>@endif
+                    <form method="post" action="{{ route('cart.add') }}" data-config data-base="{{ $service->price_from }}" data-prices='@json($prices)'>
+                        @csrf
+                        <input type="hidden" name="slug" value="{{ $service->slug }}">
+                        <ol class="cfg-steps">
+                            @if(!empty($service->options))
+                            <li class="cfg-step">
+                                <h3>Pilih spesifikasi</h3>
+                                @foreach($service->options as $oi => $o)
+                                    <fieldset class="cfg-group">
+                                        <legend>{{ $o['label'] }}</legend>
+                                        <div class="cfg-choices">
+                                            @foreach($o['choices'] as $ci => $choice)
+                                                <label class="cfg-choice">
+                                                    <input type="radio" name="options[{{ $o['label'] }}]" value="{{ $choice }}" data-opt="{{ $o['label'] }}" @checked($ci === 0)>
+                                                    <span class="cfg-choice-in">{{ $choice }}@if(!empty($o['prices'][$choice]))<small>+{{ rupiah($o['prices'][$choice]) }}</small>@endif</span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                    </fieldset>
+                                @endforeach
+                            </li>
+                            @endif
+                            <li class="cfg-step">
+                                <h3>Jumlah ({{ $service->unit }})</h3>
+                                <input class="form-control" type="number" name="qty" min="1" max="{{ \App\Support\Cart::MAX_QTY }}" value="1" data-cfg-qty aria-label="Jumlah">
+                            </li>
+                        </ol>
+                        <dl class="cfg-sum">
+                            <div><dt>Harga satuan</dt><dd data-cfg-unit>{{ rupiah($service->price_from) }}</dd></div>
+                            <div class="cfg-total"><dt>Estimasi total</dt><dd data-cfg-total role="status" aria-live="polite">{{ rupiah($service->price_from) }}</dd></div>
+                        </dl>
+                        <p class="form-note">Estimasi untuk pilihan di atas; harga final dikonfirmasi admin setelah file desain diperiksa.</p>
+                        <button type="submit" class="btn btn-brand btn-lg w-100"><i data-lucide="shopping-cart" class="i"></i> {{ data_get($pt, 'orderButton', 'Tambah ke Keranjang') }}</button>
+                        <button type="submit" name="go" value="1" class="btn btn-outline-brand btn-lg w-100 mt-2">Beli Sekarang</button>
+                    </form>
+                </aside>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if($related->isNotEmpty())
+<section class="section section-alt" aria-labelledby="related-title">
+    <div class="container">
+        <h2 id="related-title" class="h3 mb-4">{{ data_get($pt, 'relatedTitle', 'Layanan terkait') }}</h2>
+        <div class="row g-3 g-lg-4">
+            @foreach($related as $s)
+                <div class="col-12 col-md-6 col-lg-4">@include('partials.service-card', ['s' => $s])</div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+@include('partials.cta-wa')
+@endsection

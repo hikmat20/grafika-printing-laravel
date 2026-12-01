@@ -1,0 +1,60 @@
+/* app.css — tambahan khusus versi Laravel: keranjang, checkout, lacak pesanan, admin, formulir, toast. */
+.cart-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1080; background: var(--c-primary-dark); color: #fff; padding: .75rem 1.25rem; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.25); display: flex; gap: .75rem; align-items: center; max-width: calc(100vw - 32px); }
+.cart-toast a { color: var(--c-accent); font-weight: 700; white-space: nowrap; }
+.form-inline-add { display: inline; margin: 0; }
+.cart-table { width: 100%; border-collapse: collapse; }
+.cart-table th { text-align: left; font-size: .8rem; color: var(--c-muted); text-transform: uppercase; letter-spacing: .04em; padding: .5rem .75rem; border-bottom: 1px solid rgba(0,0,0,.1); }
+.cart-table td { padding: .9rem .75rem; vertical-align: top; border-bottom: 1px solid rgba(0,0,0,.07); }
+.cart-item { display: flex; gap: .9rem; align-items: flex-start; }
+.cart-item img { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; background: var(--c-primary-light); }
+.cart-opts { color: var(--c-muted); font-size: .85rem; margin: .15rem 0 0; }
+.qty-form { display: inline-flex; gap: .35rem; align-items: center; }
+.qty-form input { width: 76px; }
+.summary-card { background: #fff; border: 1px solid rgba(0,0,0,.08); border-radius: 16px; padding: 1.25rem; box-shadow: 0 6px 20px rgba(10,45,98,.06); }
+.summary-row { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; }
+.summary-row.total { font-weight: 800; font-size: 1.15rem; border-top: 1px dashed rgba(0,0,0,.15); margin-top: .5rem; padding-top: .75rem; }
+.track { list-style: none; padding: 0; margin: 1.5rem 0; display: grid; gap: 1rem; }
+.track li { display: flex; gap: .9rem; align-items: flex-start; opacity: .55; }
+.track li.is-done, .track li.is-current { opacity: 1; }
+.track .dot { flex: 0 0 34px; height: 34px; border-radius: 50%; background: var(--c-primary-light); color: var(--c-primary-dark); display: grid; place-items: center; font-weight: 800; }
+.track .is-done .dot { background: var(--c-primary); color: #fff; }
+.track .is-current .dot { background: var(--c-accent); color: var(--c-on-accent); box-shadow: 0 0 0 4px var(--c-accent-tint); }
+.flash { background: var(--c-primary-light); border-left: 4px solid var(--c-primary); padding: .85rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
+.flash.is-error { background: #FDECEC; border-color: #C62828; }
+.field-error { color: #C62828; font-size: .85rem; margin-top: .25rem; }
+.prose-article h2 { font-size: 1.35rem; margin: 2rem 0 .75rem; }
+.prose-article p, .prose-article ul { margin-bottom: 1rem; line-height: 1.75; }
+.prose-article .note { background: var(--c-accent-tint); border-left: 4px solid var(--c-accent); padding: .9rem 1rem; border-radius: 8px; margin: 1.25rem 0; }
+.pagination { justify-content: center; margin-top: 2rem; }
+.footer-trust ul { list-style: none; margin: 0; padding: 1rem 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.footer-trust li { display: flex; gap: .75rem; align-items: center; }
+.footer-trust li span strong { display: block; }
+.search-bar-page { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.search-bar-page input { flex: 1 1 260px; }
+.chip-row { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.chip-row a { padding: .4rem .9rem; border-radius: 999px; border: 1px solid rgba(0,0,0,.15); color: inherit; text-decoration: none; font-weight: 600; font-size: .9rem; }
+.chip-row a.is-active, .chip-row a:hover { background: var(--c-primary); border-color: var(--c-primary); color: #fff; }
+.login-wrap { max-width: 420px; margin: 3rem auto; }
+
+/* ---------- Panel admin ---------- */
+body.admin { background: #F4F6FA; font-family: var(--font); color: var(--c-text); }
+.admin-shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+.admin-side { background: var(--c-overlay); color: #fff; padding: 1.25rem 1rem; position: sticky; top: 0; height: 100vh; overflow: auto; }
+.admin-side .brand-admin { font-family: var(--font-heading); font-weight: 800; font-size: 1.1rem; margin-bottom: 1.25rem; display: block; color: #fff; text-decoration: none; }
+.admin-side a.nav-a { display: flex; gap: .6rem; align-items: center; padding: .55rem .75rem; border-radius: 10px; color: var(--c-on-dark-muted); text-decoration: none; margin-bottom: 2px; font-size: .95rem; }
+.admin-side a.nav-a:hover, .admin-side a.nav-a.is-active { background: rgba(255,255,255,.12); color: #fff; }
+.admin-side .nav-group { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--c-on-dark-faint); margin: 1rem .75rem .35rem; }
+.admin-main { padding: 1.5rem clamp(1rem, 3vw, 2.5rem); min-width: 0; }
+.admin-main h1 { font-size: 1.5rem; margin-bottom: 1rem; }
+.admin-card { background: #fff; border-radius: 14px; padding: 1.25rem; box-shadow: 0 2px 10px rgba(10,45,98,.06); margin-bottom: 1.25rem; }
+.stat-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: 1.25rem; }
+.stat { background: #fff; border-radius: 14px; padding: 1rem 1.25rem; box-shadow: 0 2px 10px rgba(10,45,98,.06); }
+.stat b { display: block; font-size: 1.6rem; font-family: var(--font-heading); }
+.admin table { width: 100%; font-size: .92rem; }
+.admin th { text-align: left; color: var(--c-muted); font-weight: 600; padding: .5rem .6rem; border-bottom: 1px solid #E3E8F0; }
+.admin td { padding: .55rem .6rem; border-bottom: 1px solid #EEF1F6; vertical-align: top; }
+.badge-s { display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .78rem; font-weight: 700; background: var(--c-primary-light); color: var(--c-primary-dark); }
+.badge-s.ok { background: #E3F6E8; color: #1B6B33; } .badge-s.no { background: #F1F1F1; color: #666; }
+.admin .help { font-size: .8rem; color: var(--c-muted); }
+.admin textarea.json { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }
+@media (max-width: 900px) { .admin-shell { grid-template-columns: 1fr; } .admin-side { position: static; height: auto; } }

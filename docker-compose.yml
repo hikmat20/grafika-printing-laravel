@@ -1,0 +1,49 @@
+# Jalankan: docker compose up -d --build   →  http://localhost:8080
+# Admin: lihat ADMIN_EMAIL / ADMIN_PASSWORD di bawah (WAJIB diganti di server).
+services:
+  app:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      APP_NAME: "Sinar Copy & Printing"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:8080
+      # Opsional tapi disarankan: isi APP_KEY di file .env di samping compose ini
+      # (hasil `php artisan key:generate --show`) agar sesi tidak reset saat container dibuat ulang.
+      APP_KEY: ${APP_KEY}
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: grafika
+      DB_USERNAME: grafika
+      DB_PASSWORD: ${DB_PASSWORD:-grafika-rahasia}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-ganti-password-ini}
+    volumes:
+      - uploads:/var/www/html/storage/app/public
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: grafika
+      MARIADB_USER: grafika
+      MARIADB_PASSWORD: ${DB_PASSWORD:-grafika-rahasia}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root-rahasia}
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  dbdata:
+  uploads:

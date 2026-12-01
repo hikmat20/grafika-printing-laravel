@@ -1,0 +1,104 @@
+# Grafika Printing — Laravel
+
+Website percetakan & fotocopy dengan template **Grafika** (toko cetak ala marketplace), dibangun dengan **Laravel 12**.
+Konten contoh: tenant dummy *Sinar Copy & Printing* (hasil port dari mockup `printing-website-mockup`).
+
+## Fitur
+
+- **Situs publik**: beranda (banner, kategori, produk terlaris, jelajah per kategori, testimoni, artikel), daftar layanan + pencarian + filter kategori, detail layanan dengan konfigurator harga (opsi spesifikasi + jumlah), daftar harga, portofolio, tentang, kontak (formulir tersimpan), FAQ, blog, sitemap.xml, SEO dasar (title, meta, Open Graph).
+- **Keranjang berbasis session** — harga selalu dihitung ulang di server dari database.
+- **Checkout via WhatsApp** — pesanan disimpan (kode `SC-YYMMDD-XXXX`), lalu WhatsApp terbuka dengan rincian pesanan dan tautan lacak.
+- **Lacak pesanan** dengan kode (4 tahap: diterima → diproses → siap → selesai).
+- **Panel admin** (`/admin`): dasbor, pesanan (ubah status), pesan kontak, CRUD layanan / kategori / banner / artikel / portofolio / testimoni / FAQ, pengaturan profil usaha. Unggah gambar didukung.
+- Header `market` (pencarian, Masuk, keranjang, panel Kategori), 100% aset lokal (tanpa CDN).
+
+## Stack
+
+PHP 8.2+ • Laravel 12 • Blade • Bootstrap 5 (CSS lokal) • JS vanilla • SQLite (default) atau MySQL/MariaDB • tanpa Node/Vite (tidak ada langkah build frontend).
+
+## Jalankan di lokal
+
+Prasyarat: PHP 8.2+ (ekstensi `pdo_sqlite`, `mbstring`, `intl`, `fileinfo`), Composer.
+
+```bash
+git clone https://github.com/hikmat20/grafika-printing-laravel.git
+cd grafika-printing-laravel
+composer install
+composer setup          # salin .env, buat key, buat database SQLite, migrate + seed
+php artisan storage:link
+php artisan serve       # http://localhost:8000
+```
+
+Admin: `http://localhost:8000/masuk` — akun awal dari `.env` (`ADMIN_EMAIL` / `ADMIN_PASSWORD`, bawaan `admin@example.com` / `password`). **Ganti sebelum online.**
+
+Tes: `php artisan test`
+
+### Memakai MySQL di lokal
+
+Ubah blok `DB_*` di `.env` (lihat komentar di `.env.example`), buat database kosong, lalu `php artisan migrate:fresh --seed`.
+
+## Deploy ke server
+
+### A. Docker (paling mudah)
+
+```bash
+git clone https://github.com/hikmat20/grafika-printing-laravel.git && cd grafika-printing-laravel
+cat > .env <<'EOF'
+APP_URL=https://domain-anda.com
+APP_KEY=base64:ISI_DARI_php_artisan_key:generate_--show
+DB_PASSWORD=ganti-ini
+DB_ROOT_PASSWORD=ganti-ini
+ADMIN_EMAIL=anda@domain.com
+ADMIN_PASSWORD=password-kuat
+EOF
+docker compose up -d --build        # aplikasi di port 8080 (Nginx + PHP-FPM + MariaDB)
+```
+
+Container otomatis: migrate, seed konten contoh (sekali), `storage:link`, cache config/route/view. Letakkan reverse proxy HTTPS (Caddy/Nginx/Traefik/Cloudflare) di depan port 8080 dan set `APP_URL` berawalan `https://`.
+
+Update versi baru: `git pull && docker compose up -d --build`.
+
+### B. VPS manual (Nginx + PHP-FPM)
+
+```bash
+# di server: PHP 8.2+ (fpm, mbstring, xml, intl, mysql/sqlite), Composer, Nginx
+git clone https://github.com/hikmat20/grafika-printing-laravel.git /var/www/grafika && cd /var/www/grafika
+composer install --no-dev --optimize-autoloader
+cp .env.example .env && php artisan key:generate
+# edit .env: APP_ENV=production, APP_DEBUG=false, APP_URL=https://..., DB_*, ADMIN_*
+php artisan migrate --force --seed
+php artisan storage:link
+php artisan config:cache && php artisan route:cache && php artisan view:cache
+chown -R www-data:www-data storage bootstrap/cache database
+```
+
+Nginx: arahkan `root` ke `public/` dan pakai `try_files $uri /index.php?$query_string` (contoh lengkap: `docker/nginx.conf`).
+
+### C. Hosting bersama (cPanel)
+
+Unggah project, arahkan *document root* ke folder `public/` (atau salin isi `public/` ke `public_html` dan sesuaikan path di `index.php`), jalankan `composer install --no-dev`, atur `.env`, lalu `php artisan migrate --force --seed` lewat terminal/SSH.
+
+## Struktur penting
+
+| Path | Isi |
+|---|---|
+| `routes/web.php` | Semua rute (publik, keranjang, admin) |
+| `app/Http/Controllers` | `PageController`, `ServiceController`, `CartController`, `OrderController`, `Admin\*` |
+| `app/Support/Cart.php` | Keranjang session |
+| `app/Models/Service.php` | Perhitungan harga (`unitPrice`) dari opsi |
+| `resources/views` | Blade: `layouts/app`, `pages/*`, `partials/*`, `admin/*` |
+| `database/seeders/data/sinar-copy.json` | Data contoh tenant (ganti untuk klien lain) |
+| `config/grafika.php` | Warna tema (palet), akun admin awal |
+| `public/assets` | CSS template, font, gambar, JS |
+
+## Mengganti data ke klien nyata
+
+1. Login admin → **Pengaturan** (nama, kontak, WhatsApp, hero, CTA), lalu ubah layanan, kategori, banner, artikel, dll.
+2. Warna: ubah nilai `--c-*` di `config/grafika.php` (palet bawaan: biru-langit). Gambar produk contoh berwarna biru; ganti lewat admin.
+3. Format JSON pada form layanan: `options` = `[{"label":"Ukuran","choices":["A4","F4"],"prices":{"F4":50}}]` (harga satuan = harga mulai + tambahan tiap pilihan).
+
+## Catatan
+
+- Gambar & nama pelanggan di data contoh hanyalah demo.
+- Tombol **Masuk** di header membuka halaman login; hanya akun `is_admin` yang dapat masuk ke `/admin`.
+- Belum ada: pembayaran online, ongkir otomatis, multi-tenant (rencana tahap berikutnya).

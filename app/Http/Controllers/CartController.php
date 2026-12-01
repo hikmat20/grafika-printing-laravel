@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Service;
+use App\Support\Cart;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class CartController extends Controller
+{
+    public function index(Cart $cart): View
+    {
+        return view('pages.cart', [
+            'lines' => $cart->lines(),
+            'total' => $cart->total(),
+            'seo' => [
+                'title' => setting('tenant.seo.pages.cart.title'),
+                'description' => setting('tenant.seo.pages.cart.description'),
+            ],
+        ]);
+    }
+
+    public function add(Request $request, Cart $cart): RedirectResponse
+    {
+        $data = $request->validate([
+            'slug' => ['required', 'string', 'exists:services,slug'],
+            'options' => ['nullable', 'array'],
+            'options.*' => ['nullable', 'string', 'max:100'],
+            'qty' => ['nullable', 'integer', 'min:1', 'max:'.Cart::MAX_QTY],
+            'go' => ['nullable', 'boolean'],
+        ]);
+
+        $service = Service::active()->where('slug', $data['slug'])->firstOrFail();
+        $cart->add($service, $data['options'] ?? [], (int) ($data['qty'] ?? 1));
+
+        if ($request->boolean('go')) {
+            return redirect()->route('cart.index');
+        }
+
+        return back()->with('cart_added', $service->name.' ditambahkan ke keranjang.');
+    }
+
+    public function update(Request $request, string $key, Cart $cart): RedirectResponse
+    {
+        $data = $request->validate(['qty' => ['required', 'integer', 'min:0', 'max:'.Cart::MAX_QTY]]);
+        $cart->update($key, (int) $data['qty']);
+
+        return redirect()->route('cart.index');
+    }
+
+    public function remove(string $key, Cart $cart): RedirectResponse
+    {
+        $cart->remove($key);
+
+        return redirect()->route('cart.index');
+    }
+}
