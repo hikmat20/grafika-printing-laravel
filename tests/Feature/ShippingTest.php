@@ -31,7 +31,7 @@ class ShippingTest extends TestCase
     public function test_wilayah_dan_tarif_terisi(): void
     {
         $this->assertSame(30, Region::count());
-        $this->assertSame(1, (float) setting('shipping.groups.jabodetabek.factor'));
+        $this->assertEquals(1, setting('shipping.groups.jabodetabek.factor'));
     }
 
     public function test_kuotasi_ongkir_jabodetabek_termurah_dulu(): void

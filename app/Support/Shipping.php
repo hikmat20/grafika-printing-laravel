@@ -89,6 +89,6 @@ class Shipping
             return 'Hari ini';
         }
 
-        return ($a === $b ? $a : "$a–$b").' hari';
+        return ($a === $b ? (string) $a : $a.'–'.$b).' hari';
     }
 }
