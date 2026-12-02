@@ -10,6 +10,7 @@ use App\Models\FaqGroup;
 use App\Models\PortfolioItem;
 use App\Models\Service;
 use App\Models\Testimonial;
+use App\Support\Notifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -74,7 +75,7 @@ class PageController extends Controller
             'message' => ['required', 'string', 'max:3000'],
         ]);
 
-        ContactMessage::create($data);
+        Notifier::newMessage(ContactMessage::create($data));
 
         return redirect()->route('contact')->with('status', 'Terima kasih, pesan Anda sudah kami terima. Kami balas secepatnya.');
     }

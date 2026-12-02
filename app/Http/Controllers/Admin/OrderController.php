@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Support\Notifier;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,9 @@ class OrderController extends Controller
     {
         $data = $request->validate(['status' => ['required', Rule::in(array_keys(Order::STATUSES))]]);
         $order->update($data);
+        if ($order->wasChanged('status')) {
+            Notifier::orderStatus($order);
+        }
 
         return back()->with('status', 'Status pesanan diperbarui.');
     }

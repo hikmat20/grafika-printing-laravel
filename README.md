@@ -78,6 +78,18 @@ Nginx: arahkan `root` ke `public/` dan pakai `try_files $uri /index.php?$query_s
 
 Unggah project, arahkan *document root* ke folder `public/` (atau salin isi `public/` ke `public_html` dan sesuaikan path di `index.php`), jalankan `composer install --no-dev`, atur `.env`, lalu `php artisan migrate --force --seed` lewat terminal/SSH.
 
+## Notifikasi (email, Telegram, WhatsApp)
+
+Notifikasi dikirim saat **pesanan baru**, **pesan kontak baru** (ke admin), dan **status pesanan berubah** (WhatsApp ke pelanggan). Semua saluran opsional: yang tokennya kosong dilewati, dan kegagalan satu saluran tidak menggagalkan checkout (hanya masuk `storage/logs`). Token/rahasia disimpan di `.env`; tujuan (email & nomor admin) bisa diubah di **Admin > Pengaturan**.
+
+| Saluran | Isi di `.env` | Cara dapat |
+|---|---|---|
+| Email | `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `NOTIFY_EMAIL` | SMTP hosting, Brevo/Mailgun, atau Gmail (App Password) |
+| Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Buat bot di `@BotFather`. Untuk chat_id: kirim pesan ke bot (atau tambahkan ke grup), lalu buka `https://api.telegram.org/bot<TOKEN>/getUpdates` dan lihat `chat.id` |
+| WhatsApp | `FONNTE_TOKEN`, `NOTIFY_WHATSAPP` | Daftar di fonnte.com, hubungkan nomor pengirim (scan QR), salin token perangkat |
+
+Setelah mengubah `.env` di server: `php artisan config:cache` (Docker: restart container). Pesan ke pelanggan memakai nomor WhatsApp yang diisi di checkout; matikan lewat kotak centang di Pengaturan bila tidak diinginkan. Catatan: Fonnte adalah gateway tidak resmi; untuk jalur resmi gunakan WhatsApp Cloud API (belum termasuk).
+
 ## Struktur penting
 
 | Path | Isi |
@@ -85,6 +97,7 @@ Unggah project, arahkan *document root* ke folder `public/` (atau salin isi `pub
 | `routes/web.php` | Semua rute (publik, keranjang, admin) |
 | `app/Http/Controllers` | `PageController`, `ServiceController`, `CartController`, `OrderController`, `Admin\*` |
 | `app/Support/Cart.php` | Keranjang session |
+| `app/Support/Notifier.php` | Notifikasi email / Telegram / WhatsApp |
 | `app/Models/Service.php` | Perhitungan harga (`unitPrice`) dari opsi |
 | `resources/views` | Blade: `layouts/app`, `pages/*`, `partials/*`, `admin/*` |
 | `database/seeders/data/sinar-copy.json` | Data contoh tenant (ganti untuk klien lain) |

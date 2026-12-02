@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Support\Cart;
+use App\Support\Notifier;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,6 +53,7 @@ class OrderController extends Controller
         });
 
         $cart->clear();
+        Notifier::newOrder($order);
 
         return redirect()->away(wa_url($this->waMessage($order)));
     }

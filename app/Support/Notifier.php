@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Support;
+
+use App\Mail\AdminAlertMail;
+use App\Models\ContactMessage;
+use App\Models\Order;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
+
+/**
+ * Notifikasi ke admin (email, Telegram, WhatsApp via Fonnte) dan ke pelanggan (WhatsApp).
+ * Setiap saluran hanya aktif bila dikonfigurasi, dan kegagalan satu saluran tidak
+ * pernah menggagalkan permintaan pengguna (hanya dicatat di log).
+ */
+class Notifier
+{
+    public static function newOrder(Order $order): void
+    {
+        $order->loadMissing('items');
+        $lines = ["Pesanan baru {$order->code}", ''];
+        foreach ($order->items as $it) {
+            $opts = collect($it->options ?? [])->map(fn ($v, $k) => "$k: $v")->implode(', ');
+            $lines[] = '- '.$it->name.($opts ? " ($opts)" : '').' x '.$it->qty.' '.$it->unit.' = '.rupiah($it->subtotal());
+        }
+        $lines[] = '';
+        $lines[] = 'Estimasi total: '.rupiah($order->total);
+        $lines[] = "Pelanggan: {$order->customer_name} ({$order->customer_phone})";
+        if ($order->note) {
+            $lines[] = "Catatan: {$order->note}";
+        }
+        $lines[] = 'Kelola: '.route('admin.orders.show', $order);
+
+        static::admin("Pesanan baru {$order->code}", implode("\n", $lines));
+    }
+
+    public static function newMessage(ContactMessage $m): void
+    {
+        $body = "Pesan kontak baru dari {$m->name}\n"
+            .($m->phone ? "Telepon: {$m->phone}\n" : '')
+            .($m->email ? "Email: {$m->email}\n" : '')
+            .($m->subject ? "Subjek: {$m->subject}\n" : '')
+            ."\n{$m->message}\n\nBuka: ".route('admin.messages.index');
+
+        static::admin('Pesan kontak baru dari '.$m->name, $body);
+    }
+
+    /** Kabari pelanggan lewat WhatsApp saat status pesanan berubah (bisa dimatikan di Pengaturan). */
+    public static function orderStatus(Order $order): void
+    {
+        if (! setting('notify.customer_status', true)) {
+            return;
+        }
+
+        $text = 'Halo '.$order->customer_name.', status pesanan '.$order->code.' di '.setting('tenant.name', config('app.name')).": *{$order->statusLabel()}*.\n"
+            .'Lacak: '.route('order.status', ['kode' => $order->code]);
+
+        static::whatsapp($order->customer_phone, $text);
+    }
+
+    protected static function admin(string $subject, string $body): void
+    {
+        static::email(static::adminEmail(), $subject, $body);
+        static::telegram($subject."\n\n".$body);
+        static::whatsapp(static::adminWhatsapp(), $subject."\n\n".$body);
+    }
+
+    protected static function adminEmail(): ?string
+    {
+        return setting('notify.email') ?: config('grafika.notify.email');
+    }
+
+    protected static function adminWhatsapp(): ?string
+    {
+        return setting('notify.whatsapp') ?: config('grafika.notify.whatsapp');
+    }
+
+    protected static function email(?string $to, string $subject, string $body): void
+    {
+        if (! $to) {
+            return;
+        }
+        try {
+            Mail::to($to)->send(new AdminAlertMail('['.setting('tenant.shortName', config('app.name')).'] '.$subject, $body));
+        } catch (Throwable $e) {
+            Log::warning('Notifikasi email gagal: '.$e->getMessage());
+        }
+    }
+
+    protected static function telegram(string $text): void
+    {
+        $token = config('services.telegram.token');
+        $chat = config('services.telegram.chat_id');
+        if (! $token || ! $chat) {
+            return;
+        }
+        try {
+            Http::timeout(5)->asForm()->post("https://api.telegram.org/bot{$token}/sendMessage", [
+                'chat_id' => $chat,
+                'text' => $text,
+                'disable_web_page_preview' => true,
+            ])->throw();
+        } catch (Throwable $e) {
+            Log::warning('Notifikasi Telegram gagal: '.$e->getMessage());
+        }
+    }
+
+    protected static function whatsapp(?string $number, string $text): void
+    {
+        $token = config('services.fonnte.token');
+        $target = static::normalizePhone($number);
+        if (! $token || ! $target) {
+            return;
+        }
+        try {
+            Http::timeout(8)->withHeaders(['Authorization' => $token])->asForm()->post('https://api.fonnte.com/send', [
+                'target' => $target,
+                'message' => $text,
+            ])->throw();
+        } catch (Throwable $e) {
+            Log::warning('Notifikasi WhatsApp gagal: '.$e->getMessage());
+        }
+    }
+
+    /** 0812-xxx / +62 812 xxx / 62812xxx -> 62812xxx. */
+    public static function normalizePhone(?string $number): ?string
+    {
+        $d = preg_replace('/\D+/', '', (string) $number);
+        if ($d === '') {
+            return null;
+        }
+        if (str_starts_with($d, '0')) {
+            $d = '62'.substr($d, 1);
+        } elseif (str_starts_with($d, '8')) {
+            $d = '62'.$d;
+        }
+
+        return strlen($d) >= 10 ? $d : null;
+    }
+}

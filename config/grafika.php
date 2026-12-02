@@ -31,6 +31,12 @@ return [
     // Berapa produk "terlaris" yang tampil di beranda.
     'home_featured_limit' => 8,
 
+    // Notifikasi. Alamat/nomor tujuan bisa diubah di Admin > Pengaturan (menimpa nilai ini).
+    'notify' => [
+        'email' => env('NOTIFY_EMAIL'),
+        'whatsapp' => env('NOTIFY_WHATSAPP'),
+    ],
+
     // Akun admin awal (dibuat oleh seeder). GANTI di .env untuk produksi.
     'admin' => [
         'name' => env('ADMIN_NAME', 'Admin'),
