@@ -34,7 +34,17 @@
                         <li class="summary-row"><span>{{ $it->name }} × {{ $it->qty }} {{ $it->unit }}</span><span>{{ rupiah($it->subtotal()) }}</span></li>
                     @endforeach
                 </ul>
+                <div class="summary-row"><span>Subtotal</span><span>{{ rupiah($order->subtotal) }}</span></div>
+                <div class="summary-row"><span>Ongkir{{ $order->courier ? ' ('.$order->courier.')' : '' }}</span><span>{{ $order->isShipped() ? rupiah($order->shipping_cost) : 'Gratis' }}</span></div>
                 <div class="summary-row total"><span>Estimasi total</span><span>{{ rupiah($order->total) }}</span></div>
+                <h3 class="h6 mt-4">Pengambilan / pengiriman</h3>
+                @if($order->isShipped())
+                    <p class="mb-1">{{ $order->courier }} • est. {{ $order->eta }}</p>
+                    <p class="mb-1 text-muted-x">{{ $order->address }}, {{ $order->region?->label() }}{{ $order->postal ? ' '.$order->postal : '' }}</p>
+                    <p class="mb-0">Nomor resi: <strong>{{ $order->resi ?: 'belum ada (diisi saat pesanan dikirim)' }}</strong></p>
+                @else
+                    <p class="mb-0">Ambil di toko — {{ setting('shipping.pickup.note') }}</p>
+                @endif
             </div>
         @endif
     </div>

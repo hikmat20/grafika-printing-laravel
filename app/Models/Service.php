@@ -10,7 +10,7 @@ class Service extends Model
 {
     protected $fillable = [
         'category_id', 'slug', 'name', 'featured', 'is_active', 'image', 'image_alt', 'short', 'description',
-        'price_from', 'unit', 'eta', 'specs', 'options', 'pricing', 'faqs', 'related', 'sort',
+        'price_from', 'unit', 'eta', 'weight_gram', 'specs', 'options', 'pricing', 'faqs', 'related', 'sort',
     ];
 
     protected function casts(): array

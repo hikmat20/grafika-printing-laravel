@@ -58,3 +58,5 @@ body.admin { background: #F4F6FA; font-family: var(--font); color: var(--c-text)
 .admin .help { font-size: .8rem; color: var(--c-muted); }
 .admin textarea.json { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }
 @media (max-width: 900px) { .admin-shell { grid-template-columns: 1fr; } .admin-side { position: static; height: auto; } }
+#courier-list label { cursor: pointer; }
+[hidden] { display: none !important; }

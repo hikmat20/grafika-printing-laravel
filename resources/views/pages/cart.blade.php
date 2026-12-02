@@ -42,13 +42,47 @@
                     </table>
                 </div>
                 <div class="col-lg-4">
-                    <form class="summary-card" method="post" action="{{ route('checkout') }}">
+                    <form class="summary-card" method="post" action="{{ route('checkout') }}" id="checkout-form"
+                          data-subtotal="{{ $total }}" data-quotes-url="{{ route('shipping.quotes') }}"
+                          data-old-courier="{{ old('courier') }}" data-old-region="{{ old('region') }}">
                         @csrf
                         <h2 class="h5 mb-3">Data pemesan</h2>
                         <div class="mb-3"><label class="form-label" for="customer_name">Nama</label><input class="form-control" id="customer_name" name="customer_name" value="{{ old('customer_name') }}" required>@error('customer_name')<div class="field-error">{{ $message }}</div>@enderror</div>
                         <div class="mb-3"><label class="form-label" for="customer_phone">Nomor WhatsApp</label><input class="form-control" id="customer_phone" name="customer_phone" inputmode="tel" value="{{ old('customer_phone') }}" placeholder="0812xxxxxxx" required>@error('customer_phone')<div class="field-error">{{ $message }}</div>@enderror</div>
-                        <div class="mb-3"><label class="form-label" for="note">Catatan (opsional)</label><textarea class="form-control" id="note" name="note" rows="3">{{ old('note') }}</textarea></div>
-                        <div class="summary-row total"><span>Estimasi total</span><span>{{ rupiah($total) }}</span></div>
+
+                        @php $delivery = old('delivery', $pickup ? 'pickup' : 'ship'); @endphp
+                        <fieldset class="mb-3">
+                            <legend class="form-label">Pengambilan</legend>
+                            @if($pickup)
+                                <div class="form-check"><input class="form-check-input" type="radio" name="delivery" id="d-pickup" value="pickup" @checked($delivery === 'pickup')><label class="form-check-label" for="d-pickup">{{ setting('shipping.pickup.label', 'Ambil di toko') }} <small class="text-muted-x">— gratis</small></label></div>
+                            @endif
+                            <div class="form-check"><input class="form-check-input" type="radio" name="delivery" id="d-ship" value="ship" @checked($delivery === 'ship')><label class="form-check-label" for="d-ship">Kirim ke alamat</label></div>
+                            @if($pickup)<p class="form-note mt-1 mb-0" id="pickup-note">{{ setting('shipping.pickup.note') }}</p>@endif
+                            @error('delivery')<div class="field-error">{{ $message }}</div>@enderror
+                        </fieldset>
+
+                        <div id="ship-fields" @if($delivery !== 'ship') hidden @endif>
+                            <div class="mb-3"><label class="form-label" for="region">Kota tujuan</label>
+                                <select class="form-select" id="region" name="region">
+                                    <option value="">— Pilih kota —</option>
+                                    @foreach($regions as $province => $items)
+                                        <optgroup label="{{ $province }}">@foreach($items as $r)<option value="{{ $r->slug }}" @selected(old('region') === $r->slug)>{{ $r->city }}</option>@endforeach</optgroup>
+                                    @endforeach
+                                </select>@error('region')<div class="field-error">{{ $message }}</div>@enderror</div>
+                            <div class="mb-3"><label class="form-label" for="address">Alamat lengkap</label><textarea class="form-control" id="address" name="address" rows="3" placeholder="Jalan, nomor, RT/RW, kelurahan, kecamatan">{{ old('address') }}</textarea>@error('address')<div class="field-error">{{ $message }}</div>@enderror</div>
+                            <div class="mb-3"><label class="form-label" for="postal">Kode pos (opsional)</label><input class="form-control" id="postal" name="postal" inputmode="numeric" maxlength="5" value="{{ old('postal') }}">@error('postal')<div class="field-error">{{ $message }}</div>@enderror</div>
+                            <fieldset class="mb-3">
+                                <legend class="form-label">Layanan pengiriman</legend>
+                                <p class="form-note mt-0" id="weight-note">Berat total ±{{ rtrim(rtrim(number_format($grams / 1000, 2, ',', '.'), '0'), ',') }} kg. Pilih kota untuk melihat ongkir.</p>
+                                <div id="courier-list" aria-live="polite"></div>
+                                @error('courier')<div class="field-error">{{ $message }}</div>@enderror
+                            </fieldset>
+                        </div>
+
+                        <div class="mb-3"><label class="form-label" for="note">Catatan (opsional)</label><textarea class="form-control" id="note" name="note" rows="2">{{ old('note') }}</textarea></div>
+                        <div class="summary-row"><span>Subtotal</span><span>{{ rupiah($total) }}</span></div>
+                        <div class="summary-row"><span>Ongkir</span><span id="sum-ship">Gratis</span></div>
+                        <div class="summary-row total"><span>Estimasi total</span><span id="sum-total">{{ rupiah($total) }}</span></div>
                         <p class="form-note">Harga final dikonfirmasi admin lewat WhatsApp.</p>
                         <button class="btn btn-wa btn-lg w-100" type="submit"><i data-lucide="message-circle" class="i"></i> Checkout via WhatsApp</button>
                         <p class="form-note mt-2 mb-0">{{ data_get($pt, 'successText') }}</p>
@@ -58,4 +92,56 @@
         @endif
     </div>
 </section>
+@push('scripts')
+<script>
+(function () {
+  var f = document.getElementById('checkout-form'); if (!f) return;
+  var $ = function (s) { return f.querySelector(s); };
+  var subtotal = +f.dataset.subtotal, shipBox = $('#ship-fields'), list = $('#courier-list');
+  var rp = function (n) { return 'Rp ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+  var cost = 0, wantCourier = f.dataset.oldCourier || '';
+
+  function totals() {
+    var ship = f.querySelector('input[name=delivery]:checked');
+    var isShip = ship && ship.value === 'ship';
+    $('#sum-ship').textContent = isShip ? (cost ? rp(cost) : 'Pilih layanan') : 'Gratis';
+    $('#sum-total').textContent = rp(subtotal + (isShip ? cost : 0));
+  }
+  function mode() {
+    var isShip = f.querySelector('input[name=delivery]:checked').value === 'ship';
+    shipBox.hidden = !isShip; if (!isShip) cost = 0;
+    var pn = $('#pickup-note'); if (pn) pn.hidden = isShip;
+    totals();
+  }
+  function render(data) {
+    var note = $('#weight-note');
+    note.textContent = 'Berat total ±' + data.weight_kg.toString().replace('.', ',') + ' kg (ditagih ' + data.bill_kg + ' kg)' + (data.region ? ' ke ' + data.region + '.' : '.');
+    list.innerHTML = '';
+    if (!data.quotes.length) { cost = 0; list.innerHTML = '<p class="form-note">' + (data.region ? 'Belum ada layanan pengiriman ke kota ini. Pilih kota lain atau ambil di toko.' : '') + '</p>'; totals(); return; }
+    var chosen = data.quotes.some(function (q) { return q.id === wantCourier; }) ? wantCourier : data.quotes[0].id;
+    data.quotes.forEach(function (q) {
+      var l = document.createElement('label'); l.className = 'form-check d-block mb-2';
+      l.innerHTML = '<input class="form-check-input" type="radio" name="courier"> <span class="form-check-label"><strong></strong> <small class="text-muted-x"></small></span>';
+      var i = l.querySelector('input'); i.value = q.id; i.dataset.cost = q.cost; i.checked = q.id === chosen;
+      l.querySelector('strong').textContent = q.label + ' — ' + rp(q.cost);
+      l.querySelector('small').textContent = (q.note ? q.note + ' • ' : '') + 'est. ' + q.eta;
+      list.appendChild(l);
+    });
+    pick();
+  }
+  function pick() { var c = list.querySelector('input:checked'); cost = c ? +c.dataset.cost : 0; wantCourier = c ? c.value : ''; totals(); }
+  function load() {
+    var r = $('#region').value; if (!r) { list.innerHTML = ''; cost = 0; totals(); return; }
+    fetch(f.dataset.quotesUrl + '?region=' + encodeURIComponent(r), { headers: { Accept: 'application/json' } })
+      .then(function (x) { return x.json(); }).then(render).catch(function () { list.innerHTML = '<p class="field-error">Gagal memuat ongkir. Coba lagi.</p>'; });
+  }
+  f.addEventListener('change', function (e) {
+    if (e.target.name === 'delivery') mode();
+    else if (e.target.id === 'region') { wantCourier = ''; load(); }
+    else if (e.target.name === 'courier') pick();
+  });
+  mode(); if ($('#region').value) load();
+})();
+</script>
+@endpush
 @endsection

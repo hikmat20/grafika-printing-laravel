@@ -2,19 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Region;
 use App\Models\Service;
 use App\Support\Cart;
+use App\Support\Shipping;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class CartController extends Controller
 {
-    public function index(Cart $cart): View
+    public function index(Cart $cart, Shipping $shipping): View
     {
         return view('pages.cart', [
             'lines' => $cart->lines(),
             'total' => $cart->total(),
+            'regions' => Region::orderBy('province')->orderBy('city')->get()->groupBy('province'),
+            'pickup' => $shipping->pickupEnabled(),
+            'grams' => $shipping->weightGram($cart->lines()),
             'seo' => [
                 'title' => setting('tenant.seo.pages.cart.title'),
                 'description' => setting('tenant.seo.pages.cart.description'),

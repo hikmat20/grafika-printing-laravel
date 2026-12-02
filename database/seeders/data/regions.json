@@ -1,0 +1,212 @@
+[
+ {
+  "slug": "jakarta-timur",
+  "province": "DKI Jakarta",
+  "city": "Jakarta Timur",
+  "group": "jabodetabek",
+  "sort": 0
+ },
+ {
+  "slug": "jakarta-selatan",
+  "province": "DKI Jakarta",
+  "city": "Jakarta Selatan",
+  "group": "jabodetabek",
+  "sort": 1
+ },
+ {
+  "slug": "jakarta-pusat",
+  "province": "DKI Jakarta",
+  "city": "Jakarta Pusat",
+  "group": "jabodetabek",
+  "sort": 2
+ },
+ {
+  "slug": "jakarta-barat",
+  "province": "DKI Jakarta",
+  "city": "Jakarta Barat",
+  "group": "jabodetabek",
+  "sort": 3
+ },
+ {
+  "slug": "jakarta-utara",
+  "province": "DKI Jakarta",
+  "city": "Jakarta Utara",
+  "group": "jabodetabek",
+  "sort": 4
+ },
+ {
+  "slug": "bekasi",
+  "province": "Jawa Barat",
+  "city": "Kota Bekasi",
+  "group": "jabodetabek",
+  "sort": 5
+ },
+ {
+  "slug": "depok",
+  "province": "Jawa Barat",
+  "city": "Kota Depok",
+  "group": "jabodetabek",
+  "sort": 6
+ },
+ {
+  "slug": "bogor",
+  "province": "Jawa Barat",
+  "city": "Kota Bogor",
+  "group": "jabodetabek",
+  "sort": 7
+ },
+ {
+  "slug": "tangerang",
+  "province": "Banten",
+  "city": "Kota Tangerang",
+  "group": "jabodetabek",
+  "sort": 8
+ },
+ {
+  "slug": "tangsel",
+  "province": "Banten",
+  "city": "Tangerang Selatan",
+  "group": "jabodetabek",
+  "sort": 9
+ },
+ {
+  "slug": "bandung",
+  "province": "Jawa Barat",
+  "city": "Kota Bandung",
+  "group": "jawa",
+  "sort": 10
+ },
+ {
+  "slug": "cirebon",
+  "province": "Jawa Barat",
+  "city": "Kota Cirebon",
+  "group": "jawa",
+  "sort": 11
+ },
+ {
+  "slug": "semarang",
+  "province": "Jawa Tengah",
+  "city": "Kota Semarang",
+  "group": "jawa",
+  "sort": 12
+ },
+ {
+  "slug": "yogyakarta",
+  "province": "DI Yogyakarta",
+  "city": "Kota Yogyakarta",
+  "group": "jawa",
+  "sort": 13
+ },
+ {
+  "slug": "surabaya",
+  "province": "Jawa Timur",
+  "city": "Kota Surabaya",
+  "group": "jawa",
+  "sort": 14
+ },
+ {
+  "slug": "malang",
+  "province": "Jawa Timur",
+  "city": "Kota Malang",
+  "group": "jawa",
+  "sort": 15
+ },
+ {
+  "slug": "medan",
+  "province": "Sumatera Utara",
+  "city": "Kota Medan",
+  "group": "sumatera",
+  "sort": 16
+ },
+ {
+  "slug": "padang",
+  "province": "Sumatera Barat",
+  "city": "Kota Padang",
+  "group": "sumatera",
+  "sort": 17
+ },
+ {
+  "slug": "pekanbaru",
+  "province": "Riau",
+  "city": "Kota Pekanbaru",
+  "group": "sumatera",
+  "sort": 18
+ },
+ {
+  "slug": "palembang",
+  "province": "Sumatera Selatan",
+  "city": "Kota Palembang",
+  "group": "sumatera",
+  "sort": 19
+ },
+ {
+  "slug": "bandar-lampung",
+  "province": "Lampung",
+  "city": "Kota Bandar Lampung",
+  "group": "sumatera",
+  "sort": 20
+ },
+ {
+  "slug": "denpasar",
+  "province": "Bali",
+  "city": "Kota Denpasar",
+  "group": "bali-nusa",
+  "sort": 21
+ },
+ {
+  "slug": "mataram",
+  "province": "Nusa Tenggara Barat",
+  "city": "Kota Mataram",
+  "group": "bali-nusa",
+  "sort": 22
+ },
+ {
+  "slug": "balikpapan",
+  "province": "Kalimantan Timur",
+  "city": "Kota Balikpapan",
+  "group": "kalimantan",
+  "sort": 23
+ },
+ {
+  "slug": "pontianak",
+  "province": "Kalimantan Barat",
+  "city": "Kota Pontianak",
+  "group": "kalimantan",
+  "sort": 24
+ },
+ {
+  "slug": "banjarmasin",
+  "province": "Kalimantan Selatan",
+  "city": "Kota Banjarmasin",
+  "group": "kalimantan",
+  "sort": 25
+ },
+ {
+  "slug": "makassar",
+  "province": "Sulawesi Selatan",
+  "city": "Kota Makassar",
+  "group": "sulawesi",
+  "sort": 26
+ },
+ {
+  "slug": "manado",
+  "province": "Sulawesi Utara",
+  "city": "Kota Manado",
+  "group": "sulawesi",
+  "sort": 27
+ },
+ {
+  "slug": "ambon",
+  "province": "Maluku",
+  "city": "Kota Ambon",
+  "group": "maluku-papua",
+  "sort": 28
+ },
+ {
+  "slug": "jayapura",
+  "province": "Papua",
+  "city": "Kota Jayapura",
+  "group": "maluku-papua",
+  "sort": 29
+ }
+]

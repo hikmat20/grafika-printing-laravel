@@ -26,6 +26,14 @@ class Notifier
             $lines[] = '- '.$it->name.($opts ? " ($opts)" : '').' x '.$it->qty.' '.$it->unit.' = '.rupiah($it->subtotal());
         }
         $lines[] = '';
+        $lines[] = 'Subtotal: '.rupiah($order->subtotal);
+        if ($order->isShipped()) {
+            $order->loadMissing('region');
+            $lines[] = "Kirim: {$order->courier} (".rupiah($order->shipping_cost).', est. '.$order->eta.')';
+            $lines[] = 'Alamat: '.$order->address.', '.$order->region?->label().($order->postal ? ' '.$order->postal : '');
+        } else {
+            $lines[] = 'Pengambilan: ambil di toko';
+        }
         $lines[] = 'Estimasi total: '.rupiah($order->total);
         $lines[] = "Pelanggan: {$order->customer_name} ({$order->customer_phone})";
         if ($order->note) {
@@ -55,6 +63,7 @@ class Notifier
         }
 
         $text = 'Halo '.$order->customer_name.', status pesanan '.$order->code.' di '.setting('tenant.name', config('app.name')).": *{$order->statusLabel()}*.\n"
+            .($order->resi ? "Nomor resi {$order->courier}: {$order->resi}\n" : '')
             .'Lacak: '.route('order.status', ['kode' => $order->code]);
 
         static::whatsapp($order->customer_phone, $text);

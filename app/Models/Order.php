@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
@@ -16,11 +17,24 @@ class Order extends Model
         'selesai' => 'Selesai',
     ];
 
-    protected $fillable = ['code', 'customer_name', 'customer_phone', 'note', 'status', 'total'];
+    protected $fillable = [
+        'code', 'customer_name', 'customer_phone', 'note', 'status', 'subtotal', 'shipping_cost', 'total',
+        'delivery', 'region_id', 'address', 'postal', 'courier', 'courier_code', 'weight_gram', 'eta', 'resi',
+    ];
 
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function region(): BelongsTo
+    {
+        return $this->belongsTo(Region::class);
+    }
+
+    public function isShipped(): bool
+    {
+        return $this->delivery === 'ship';
     }
 
     public function getRouteKeyName(): string

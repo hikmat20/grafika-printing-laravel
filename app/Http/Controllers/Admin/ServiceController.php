@@ -33,6 +33,7 @@ class ServiceController extends CrudController
             ['name' => 'price_from', 'label' => 'Harga mulai dari (Rp)', 'type' => 'number', 'rules' => ['required', 'integer', 'min:0']],
             ['name' => 'unit', 'label' => 'Satuan (lembar, pcs, m2, ...)', 'type' => 'text', 'rules' => ['required', 'max:40']],
             ['name' => 'eta', 'label' => 'Estimasi selesai', 'type' => 'text', 'rules' => ['nullable', 'max:120']],
+            ['name' => 'weight_gram', 'label' => 'Berat per satuan (gram) untuk ongkir; 0 = pakai berat bawaan', 'type' => 'number', 'rules' => ['nullable', 'integer', 'min:0', 'max:1000000']],
             ['name' => 'image', 'label' => 'Gambar', 'type' => 'image', 'rules' => ['nullable', 'max:255']],
             ['name' => 'image_alt', 'label' => 'Teks alternatif gambar', 'type' => 'text', 'rules' => ['nullable', 'max:255']],
             ['name' => 'featured', 'label' => 'Tampilkan di "Terlaris"', 'type' => 'checkbox'],

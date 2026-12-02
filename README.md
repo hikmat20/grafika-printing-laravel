@@ -6,6 +6,7 @@ Konten contoh: tenant dummy *Sinar Copy & Printing* (hasil port dari mockup `pri
 ## Fitur
 
 - **Situs publik**: beranda (banner, kategori, produk terlaris, jelajah per kategori, testimoni, artikel), daftar layanan + pencarian + filter kategori, detail layanan dengan konfigurator harga (opsi spesifikasi + jumlah), daftar harga, portofolio, tentang, kontak (formulir tersimpan), FAQ, blog, sitemap.xml, SEO dasar (title, meta, Open Graph).
+- **Ongkir & alamat antar**: pilihan ambil di toko (gratis) atau kirim ke alamat; ongkir dihitung server dari tabel tarif zona × kurir (JNE, J&T, SiCepat, GoSend contoh) berdasarkan berat tiap layanan, nomor resi diisi admin dan ikut dikabarkan ke pelanggan.
 - **Keranjang berbasis session** — harga selalu dihitung ulang di server dari database.
 - **Checkout via WhatsApp** — pesanan disimpan (kode `SC-YYMMDD-XXXX`), lalu WhatsApp terbuka dengan rincian pesanan dan tautan lacak.
 - **Lacak pesanan** dengan kode (4 tahap: diterima → diproses → siap → selesai).
@@ -90,6 +91,12 @@ Notifikasi dikirim saat **pesanan baru**, **pesan kontak baru** (ke admin), dan 
 
 Setelah mengubah `.env` di server: `php artisan config:cache` (Docker: restart container). Pesan ke pelanggan memakai nomor WhatsApp yang diisi di checkout; matikan lewat kotak centang di Pengaturan bila tidak diinginkan. Catatan: Fonnte adalah gateway tidak resmi; untuk jalur resmi gunakan WhatsApp Cloud API (belum termasuk).
 
+## Ongkir
+
+Tarif ada di **Admin → Ongkir** (zona, kurir, layanan), wilayah tujuan di **Admin → Wilayah Kirim**, dan berat per satuan di form **Layanan** (kosong/0 = berat bawaan). Rumus: `ceil500((base + perKg × kg ditagih) × faktor zona)`; berat ditagih dibulatkan ke atas per kg (minimal 1 kg). Ongkir selalu dihitung ulang di server saat checkout; nilai dari browser diabaikan.
+
+Tarif ini adalah **tabel contoh**, bukan tarif kurir sungguhan. Untuk tarif real-time, ganti isi `App\Support\Shipping::quotes()` dengan panggilan API RajaOngkir atau Biteship (butuh kode area tujuan, jadi tabel `regions` perlu diganti/dipetakan ke kode area kurir); bagian lain (validasi, penyimpanan pesanan, notifikasi) tidak perlu berubah.
+
 ## Struktur penting
 
 | Path | Isi |
@@ -97,6 +104,7 @@ Setelah mengubah `.env` di server: `php artisan config:cache` (Docker: restart c
 | `routes/web.php` | Semua rute (publik, keranjang, admin) |
 | `app/Http/Controllers` | `PageController`, `ServiceController`, `CartController`, `OrderController`, `Admin\*` |
 | `app/Support/Cart.php` | Keranjang session |
+| `app/Support/Shipping.php` | Hitung berat & ongkir (tabel tarif) |
 | `app/Support/Notifier.php` | Notifikasi email / Telegram / WhatsApp |
 | `app/Models/Service.php` | Perhitungan harga (`unitPrice`) dari opsi |
 | `resources/views` | Blade: `layouts/app`, `pages/*`, `partials/*`, `admin/*` |

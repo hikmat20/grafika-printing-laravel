@@ -29,6 +29,7 @@ Route::post('/keranjang', [CartController::class, 'add'])->name('cart.add');
 Route::patch('/keranjang/{key}', [CartController::class, 'update'])->name('cart.update');
 Route::delete('/keranjang/{key}', [CartController::class, 'remove'])->name('cart.remove');
 Route::post('/checkout', [OrderController::class, 'checkout'])->middleware('throttle:10,1')->name('checkout');
+Route::get('/ongkir', [OrderController::class, 'quotes'])->middleware('throttle:60,1')->name('shipping.quotes');
 Route::get('/status-pesanan', [OrderController::class, 'status'])->name('order.status');
 
 /* ------------------------------- Autentikasi ----------------------------- */
@@ -45,6 +46,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::resource('categories', Admin\CategoryController::class)->except('show');
     Route::resource('services', Admin\ServiceController::class)->except('show');
     Route::resource('articles', Admin\ArticleController::class)->except('show');
+    Route::resource('regions', Admin\RegionController::class)->except('show');
     Route::resource('banners', Admin\BannerController::class)->except('show');
     Route::resource('testimonials', Admin\TestimonialController::class)->except('show');
     Route::resource('faqs', Admin\FaqController::class)->except('show');
@@ -58,6 +60,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('messages', [Admin\MessageController::class, 'index'])->name('messages.index');
     Route::patch('messages/{message}', [Admin\MessageController::class, 'update'])->name('messages.update');
     Route::delete('messages/{message}', [Admin\MessageController::class, 'destroy'])->name('messages.destroy');
+
+    Route::get('shipping', [Admin\ShippingController::class, 'edit'])->name('shipping.edit');
+    Route::put('shipping', [Admin\ShippingController::class, 'update'])->name('shipping.update');
 
     Route::get('settings', [Admin\SettingController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [Admin\SettingController::class, 'update'])->name('settings.update');

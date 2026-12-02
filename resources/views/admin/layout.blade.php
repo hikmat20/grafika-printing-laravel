@@ -24,6 +24,8 @@
         ['Portofolio', 'admin.portfolio.index', 'palette', 'admin.portfolio.*'],
         ['Testimoni', 'admin.testimonials.index', 'star', 'admin.testimonials.*'],
         ['FAQ', 'admin.faqs.index', 'circle-help', 'admin.faqs.*'],
+        ['Ongkir', 'admin.shipping.edit', 'truck', 'admin.shipping.*'],
+        ['Wilayah Kirim', 'admin.regions.index', 'map-pin', 'admin.regions.*'],
         ['Pengaturan', 'admin.settings.edit', 'settings', 'admin.settings.*'],
     ];
 @endphp

@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Faq;
 use App\Models\FaqGroup;
 use App\Models\PortfolioItem;
+use App\Models\Region;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Models\Testimonial;
@@ -26,6 +27,7 @@ class SinarCopySeeder extends Seeder
         $d = json_decode(file_get_contents(__DIR__.'/data/sinar-copy.json'), true, 512, JSON_THROW_ON_ERROR);
 
         $this->settings($d);
+        $this->regions();
         $this->catalog($d);
         $this->content($d);
 
@@ -50,11 +52,20 @@ class SinarCopySeeder extends Seeder
             'clients' => $d['clients'],
             'facilities' => $d['facilities'],
             'orderStatus' => $d['orderStatus'],
+            'shipping' => Arr::except($d['shipping'], ['weightGram']),
         ];
 
         foreach ($pairs as $key => $value) {
             // Jangan timpa pengaturan yang sudah diubah admin bila seeder dijalankan ulang.
             Setting::firstOrCreate(['key' => $key], ['value' => $value]);
+        }
+    }
+
+    private function regions(): void
+    {
+        $rows = json_decode(file_get_contents(__DIR__.'/data/regions.json'), true, 512, JSON_THROW_ON_ERROR);
+        foreach ($rows as $r) {
+            Region::firstOrCreate(['slug' => $r['slug']], Arr::only($r, ['province', 'city', 'group', 'sort']));
         }
     }
 
@@ -83,6 +94,7 @@ class SinarCopySeeder extends Seeder
                 'price_from' => (int) $s['priceFrom'],
                 'unit' => $s['unit'],
                 'eta' => $s['eta'] ?? null,
+                'weight_gram' => $d['shipping']['weightGram'][$s['slug']] ?? null,
                 'specs' => $s['specs'] ?? [],
                 'options' => $s['options'] ?? [],
                 'pricing' => $s['pricing'] ?? [],
