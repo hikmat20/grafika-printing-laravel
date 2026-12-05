@@ -1,46 +1,238 @@
 @extends('admin.layout')
 @section('title', 'Pesanan '.$order->code)
+
+@push('styles')
+<link rel="stylesheet" href="{{ asset('assets/css/admin-crud.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/admin-ops.css') }}">
+@endpush
+
+@php
+    $wa = 'https://wa.me/'.preg_replace('/^0/', '62', preg_replace('/\D+/', '', $order->customer_phone))
+        .'?text='.rawurlencode('Halo '.$order->customer_name.', pesanan '.$order->code.' Anda: '.$order->statusLabel().'.');
+    $step = $order->stepIndex();
+    $statuses = \App\Models\Order::STATUSES;
+@endphp
+
 @section('content')
-<h1>Pesanan {{ $order->code }}</h1>
-<div class="row g-3">
-    <div class="col-lg-8">
-        <div class="admin-card">
-            <table>
-                <thead><tr><th>Layanan</th><th>Spesifikasi</th><th>Jumlah</th><th>Harga</th><th>Subtotal</th></tr></thead>
-                <tbody>
-                @foreach($order->items as $it)
-                    <tr><td>{{ $it->name }}</td><td>{{ collect($it->options ?? [])->map(fn ($v, $k) => "$k: $v")->implode(', ') }}</td><td>{{ $it->qty }} {{ $it->unit }}</td><td>{{ rupiah($it->unit_price) }}</td><td>{{ rupiah($it->subtotal()) }}</td></tr>
-                @endforeach
-                </tbody>
-            </table>
-            <p class="text-end mt-3 mb-0">Subtotal: {{ rupiah($order->subtotal) }}<br>Ongkir: {{ rupiah($order->shipping_cost) }}<br><strong>Total: {{ rupiah($order->total) }}</strong></p>
+<div class="crud-page ops-page">
+    <header class="crud-hero">
+        <div class="crud-hero-text">
+            <a class="crud-back" href="{{ route('admin.orders.index') }}">
+                <i data-lucide="arrow-left" class="i"></i> Kembali ke Pesanan
+            </a>
+            <span class="page-eyebrow"><i data-lucide="receipt-text" class="i"></i> Operasional</span>
+            <h1>Pesanan {{ $order->code }}</h1>
+            <p>
+                {{ $order->customer_name }} &bull; masuk {{ $order->created_at->format('d M Y, H:i') }} &bull;
+                {{ $order->isShipped() ? 'Dikirim ke '.$order->region?->label() : 'Ambil di toko' }}
+            </p>
         </div>
-    </div>
-    <div class="col-lg-4">
-        <div class="admin-card">
-            <p class="mb-1"><strong>{{ $order->customer_name }}</strong></p>
-            <p class="mb-1">{{ $order->customer_phone }}</p>
-            <a class="btn btn-wa btn-sm mb-3" target="_blank" rel="noopener" href="{{ 'https://wa.me/'.preg_replace('/^0/', '62', preg_replace('/\D+/', '', $order->customer_phone)).'?text='.rawurlencode('Halo '.$order->customer_name.', pesanan '.$order->code.' Anda: '.$order->statusLabel().'.') }}">Hubungi via WhatsApp</a>
-            @if($order->note)<p class="help">Catatan: {{ $order->note }}</p>@endif
-            <hr>
-            @if($order->isShipped())
-                <p class="mb-1"><strong>Kirim:</strong> {{ $order->courier }} • est. {{ $order->eta }} • {{ number_format($order->weight_gram / 1000, 2, ',', '.') }} kg</p>
-                <p class="mb-2">{{ $order->address }}, {{ $order->region?->label() }} {{ $order->postal }}</p>
-            @else
-                <p class="mb-2"><strong>Ambil di toko</strong></p>
+        <div class="crud-hero-actions">
+            <a class="btn btn-wa" href="{{ $wa }}" target="_blank" rel="noopener">
+                <i data-lucide="message-circle" class="i"></i><span>Hubungi WhatsApp</span>
+            </a>
+            <a class="btn btn-outline-brand" href="{{ route('admin.orders.index') }}">
+                <i data-lucide="list" class="i"></i><span>Daftar pesanan</span>
+            </a>
+        </div>
+    </header>
+
+    {{-- Progres status --}}
+    <section class="crud-card" aria-label="Progres pesanan">
+        <div class="ops-card-head">
+            <div>
+                <span class="ops-card-eyebrow"><i data-lucide="git-branch" class="i"></i> Progres</span>
+                <h2>{{ $order->statusLabel() }}</h2>
+                <p>Diperbarui {{ $order->updated_at->format('d M Y, H:i') }}. Perubahan status dikabarkan ke pelanggan lewat WhatsApp bila notifikasi aktif.</p>
+            </div>
+            <div class="ops-card-actions">
+                <span class="ops-status is-{{ $order->status }}">{{ $order->statusLabel() }}</span>
+            </div>
+        </div>
+        <div class="ops-card-body">
+            <ol class="ops-steps">
+                @foreach($statuses as $key => $label)
+                    <li class="ops-step {{ $loop->index < $step ? 'is-done' : ($loop->index === $step ? 'is-current' : '') }}">{{ $label }}</li>
+                @endforeach
+            </ol>
+        </div>
+    </section>
+
+    <div class="ops-detail">
+        <div class="ops-detail-main">
+            {{-- Item pesanan --}}
+            <section class="crud-card" aria-labelledby="items-title">
+                <div class="ops-card-head">
+                    <div>
+                        <span class="ops-card-eyebrow"><i data-lucide="shopping-cart" class="i"></i> Rincian</span>
+                        <h2 id="items-title">Item pesanan</h2>
+                        <p>{{ $order->items->count() }} item dalam pesanan ini.</p>
+                    </div>
+                </div>
+                <div class="crud-table-wrap">
+                    <table class="crud-table">
+                        <thead>
+                            <tr>
+                                <th class="col-no">No.</th>
+                                <th>Layanan</th>
+                                <th>Spesifikasi</th>
+                                <th>Jumlah</th>
+                                <th>Harga</th>
+                                <th>Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @forelse($order->items as $it)
+                            <tr>
+                                <td class="col-no"><span class="crud-no">{{ $loop->iteration }}</span></td>
+                                <td data-label="Layanan">
+                                    <div class="crud-primary">
+                                        <strong>{{ $it->name }}</strong>
+                                    </div>
+                                </td>
+                                <td data-label="Spesifikasi">
+                                    @php $opts = collect($it->options ?? [])->filter(); @endphp
+                                    @if($opts->isEmpty())
+                                        <span class="crud-empty-cell">—</span>
+                                    @else
+                                        @foreach($opts as $k => $v)
+                                            <span class="crud-inline"><i data-lucide="sliders-horizontal" class="i"></i> {{ $k }}: {{ $v }}</span>
+                                        @endforeach
+                                    @endif
+                                </td>
+                                <td data-label="Jumlah">{{ $it->qty }} {{ $it->unit }}</td>
+                                <td data-label="Harga"><span class="crud-price">{{ rupiah($it->unit_price) }}</span></td>
+                                <td data-label="Subtotal"><strong class="crud-price">{{ rupiah($it->subtotal()) }}</strong></td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6">
+                                    <div class="crud-empty">
+                                        <span class="crud-empty-ico"><i data-lucide="shopping-cart" class="i"></i></span>
+                                        <h3>Tidak ada item</h3>
+                                        <p>Pesanan ini tidak memiliki rincian item.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                <div class="ops-card-body">
+                    <div class="ops-summary">
+                        <div class="ops-summary-row"><span>Subtotal</span><strong>{{ rupiah($order->subtotal) }}</strong></div>
+                        <div class="ops-summary-row"><span>Ongkir{{ $order->courier ? ' · '.strtoupper($order->courier) : '' }}</span><strong>{{ rupiah($order->shipping_cost) }}</strong></div>
+                        <div class="ops-summary-row is-total"><span>Total</span><strong>{{ rupiah($order->total) }}</strong></div>
+                    </div>
+                </div>
+            </section>
+
+            @if($order->note)
+                <section class="crud-card" aria-labelledby="note-title">
+                    <div class="ops-card-head">
+                        <div>
+                            <span class="ops-card-eyebrow"><i data-lucide="message-square-text" class="i"></i> Catatan</span>
+                            <h2 id="note-title">Catatan pelanggan</h2>
+                        </div>
+                    </div>
+                    <div class="ops-card-body">
+                        <div class="ops-note">
+                            <i data-lucide="info" class="i"></i>
+                            <span>{{ $order->note }}</span>
+                        </div>
+                    </div>
+                </section>
             @endif
-            <form method="post" action="{{ route('admin.orders.update', $order) }}">@csrf @method('PATCH')
-                <label class="form-label" for="status">Status</label>
-                <select class="form-select mb-2" id="status" name="status">@foreach(\App\Models\Order::STATUSES as $k => $label)<option value="{{ $k }}" @selected($order->status === $k)>{{ $label }}</option>@endforeach</select>
-                @if($order->isShipped())
-                    <label class="form-label" for="resi">Nomor resi</label>
-                    <input class="form-control mb-2" id="resi" name="resi" value="{{ old('resi', $order->resi) }}" maxlength="80">
-                @endif
-                <button class="btn btn-brand w-100" type="submit">Perbarui</button>
-                <div class="help mt-1">Perubahan status/resi dikabarkan ke pelanggan lewat WhatsApp bila notifikasi aktif.</div>
-            </form>
-            <form class="mt-2" method="post" action="{{ route('admin.orders.destroy', $order) }}" onsubmit="return confirm('Hapus pesanan ini?')">@csrf @method('DELETE')<button class="btn btn-outline-danger w-100 btn-sm" type="submit">Hapus pesanan</button></form>
+        </div>
+
+        <div class="ops-detail-side">
+            {{-- Pelanggan --}}
+            <section class="crud-card" aria-labelledby="customer-title">
+                <div class="ops-card-head">
+                    <div>
+                        <span class="ops-card-eyebrow"><i data-lucide="user" class="i"></i> Pelanggan</span>
+                        <h2 id="customer-title">Data pembeli</h2>
+                    </div>
+                </div>
+                <div class="ops-card-body">
+                    <div class="ops-customer">
+                        <span class="ops-avatar">{{ strtoupper(substr($order->customer_name, 0, 1)) }}</span>
+                        <span class="ops-customer-body">
+                            <strong>{{ $order->customer_name }}</strong>
+                            <span>{{ $order->customer_phone }}</span>
+                        </span>
+                    </div>
+
+                    <a class="btn btn-wa w-100 mb-3" href="{{ $wa }}" target="_blank" rel="noopener">
+                        <i data-lucide="message-circle" class="i"></i> Chat WhatsApp
+                    </a>
+
+                    <dl class="ops-meta-list">
+                        <div><dt>Pengiriman</dt><dd>{{ $order->isShipped() ? 'Dikirim' : 'Ambil di toko' }}</dd></div>
+                        @if($order->isShipped())
+                            <div><dt>Kurir</dt><dd>{{ strtoupper($order->courier ?: '—') }}{{ $order->eta ? ' · '.$order->eta : '' }}</dd></div>
+                            <div><dt>Berat</dt><dd>{{ number_format($order->weight_gram / 1000, 2, ',', '.') }} kg</dd></div>
+                            <div><dt>Resi</dt><dd>{{ $order->resi ?: 'Belum ada' }}</dd></div>
+                            <div><dt>Alamat</dt><dd>{{ $order->address }}, {{ $order->region?->label() }} {{ $order->postal }}</dd></div>
+                        @endif
+                        <div><dt>Masuk</dt><dd>{{ $order->created_at->format('d/m/Y H:i') }}</dd></div>
+                    </dl>
+                </div>
+            </section>
+
+            {{-- Perbarui status --}}
+            <section class="crud-card" aria-labelledby="update-title">
+                <div class="ops-card-head">
+                    <div>
+                        <span class="ops-card-eyebrow"><i data-lucide="refresh-cw" class="i"></i> Tindakan</span>
+                        <h2 id="update-title">Perbarui status</h2>
+                        <p>Pilih status terbaru lalu simpan.</p>
+                    </div>
+                </div>
+                <div class="ops-card-body">
+                    <form method="post" action="{{ route('admin.orders.update', $order) }}">
+                        @csrf @method('PATCH')
+
+                        <label class="crud-label" for="status">Status pesanan</label>
+                        <select class="crud-input mb-2" id="status" name="status">
+                            @foreach($statuses as $k => $label)
+                                <option value="{{ $k }}" @selected($order->status === $k)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+
+                        @if($order->isShipped())
+                            <label class="crud-label" for="resi">Nomor resi</label>
+                            <input class="crud-input mb-2" id="resi" name="resi" value="{{ old('resi', $order->resi) }}" maxlength="80" placeholder="Contoh: JNE-0012345">
+                        @endif
+
+                        <button class="btn btn-brand w-100" type="submit">
+                            <i data-lucide="save" class="i"></i> Simpan perubahan
+                        </button>
+                        <p class="crud-help mt-2 mb-0">
+                            Perubahan status/resi dikabarkan ke pelanggan lewat WhatsApp bila notifikasi aktif.
+                        </p>
+                    </form>
+                </div>
+            </section>
+
+            <div class="ops-danger-zone">
+                <p>
+                    <strong>Hapus pesanan</strong>
+                    Menghapus pesanan {{ $order->code }} beserta itemnya. Tindakan ini tidak bisa dibatalkan.
+                </p>
+                <form method="post" action="{{ route('admin.orders.destroy', $order) }}"
+                      onsubmit="return confirm('Hapus pesanan {{ $order->code }}? Tindakan ini tidak bisa dibatalkan.')">
+                    @csrf @method('DELETE')
+                    <button class="btn btn-danger-ghost btn-sm" type="submit">
+                        <i data-lucide="trash-2" class="i"></i> Hapus pesanan
+                    </button>
+                </form>
+            </div>
         </div>
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script src="{{ asset('assets/js/admin-ops.js') }}"></script>
+@endpush

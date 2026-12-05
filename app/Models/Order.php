@@ -17,6 +17,14 @@ class Order extends Model
         'selesai' => 'Selesai',
     ];
 
+    /** Warna status untuk grafik dan lencana. */
+    public const STATUS_COLORS = [
+        'diterima' => '#1A6FEB',
+        'diproses' => '#F59E0B',
+        'siap' => '#7C3AED',
+        'selesai' => '#22A06B',
+    ];
+
     protected $fillable = [
         'code', 'customer_name', 'customer_phone', 'note', 'status', 'subtotal', 'shipping_cost', 'total',
         'delivery', 'region_id', 'address', 'postal', 'courier', 'courier_code', 'weight_gram', 'eta', 'resi',

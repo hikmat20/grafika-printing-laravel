@@ -11,7 +11,7 @@
         <div class="slider banner" data-slider data-banner>
             <div class="slider-track" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Banner promosi, geser untuk melihat lainnya">
                 @foreach($banners as $i => $b)
-                    <div class="slide banner-slide banner-tone-{{ $i % 3 }}" role="group" aria-roledescription="slide" aria-label="Banner {{ $i + 1 }} dari {{ $banners->count() }}">
+                    <div class="slide banner-slide banner-tone-{{ $i % 3 }}" data-banner-id="{{ $b->id }}" role="group" aria-roledescription="slide" aria-label="Banner {{ $i + 1 }} dari {{ $banners->count() }}">
                         <div class="banner-copy">
                             @if($b->eyebrow)<span class="banner-eyebrow">{{ $b->eyebrow }}</span>@endif
                             <h2>{{ $b->title }}</h2>

@@ -58,6 +58,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::delete('orders/{order}', [Admin\OrderController::class, 'destroy'])->name('orders.destroy');
 
     Route::get('messages', [Admin\MessageController::class, 'index'])->name('messages.index');
+    Route::patch('messages/read-all', [Admin\MessageController::class, 'markAllRead'])->name('messages.readAll');
     Route::patch('messages/{message}', [Admin\MessageController::class, 'update'])->name('messages.update');
     Route::delete('messages/{message}', [Admin\MessageController::class, 'destroy'])->name('messages.destroy');
 
@@ -66,4 +67,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     Route::get('settings', [Admin\SettingController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [Admin\SettingController::class, 'update'])->name('settings.update');
+
+    Route::get('profile', [Admin\ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('profile', [Admin\ProfileController::class, 'update'])->name('profile.update');
 });

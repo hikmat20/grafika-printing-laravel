@@ -1,11 +1,16 @@
 @php
     $siteName = setting('tenant.name', config('app.name'));
+    $brandLogoUrl = setting('tenant.logo') ? img(setting('tenant.logo')) : asset('assets/images/logo/logo-mark.svg');
     $title = $seo['title'] ?? $siteName;
+    $hoursSummary = (string) setting('tenant.hoursSummary', '');
+    $hoursText = $hoursSummary !== '' && $hoursSummary !== 'Tutup' ? 'Buka '.$hoursSummary : 'Tutup sementara';
+    $promoBar = trim((string) setting('tenant.promoBar', ''));
     $desc = $seo['description'] ?? setting('tenant.seo.defaultDescription');
     $ogImage = img($seo['image'] ?? setting('tenant.seo.ogImage'));
     $cartCount = app(\App\Support\Cart::class)->count();
     $cartTotal = app(\App\Support\Cart::class)->total();
-    $themeStyle = collect(config('grafika.theme'))->map(fn ($v, $k) => "$k: $v")->implode('; ');
+    $theme = array_merge(config('grafika.theme'), (array) setting('tenant.theme', []));
+    $themeStyle = collect($theme)->map(fn ($v, $k) => "$k: $v")->implode('; ');
     $navCategories = \App\Models\Category::with('services')->orderBy('sort')->get();
     $tileCols = min(max($navCategories->count(), 1), 6);
 @endphp
@@ -16,7 +21,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }}</title>
     @if($desc)<meta name="description" content="{{ $desc }}">@endif
-    <meta name="theme-color" content="{{ config('grafika.theme.--c-primary') }}">
+    <meta name="theme-color" content="{{ $theme['--c-primary'] ?? config('grafika.theme.--c-primary') }}">
     <link rel="canonical" href="{{ url()->current() }}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="{{ $siteName }}">
@@ -25,7 +30,8 @@
     @if($desc)<meta property="og:description" content="{{ $desc }}">@endif
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:image" content="{{ $ogImage }}">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('assets/images/logo/logo-mark.svg') }}">
+    <link rel="icon" href="{{ $brandLogoUrl }}">
+    <link rel="apple-touch-icon" href="{{ $brandLogoUrl }}">
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/fonts.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
@@ -38,11 +44,20 @@
 <body>
 <a class="skip-link" href="#main">Lewati ke konten</a>
 
+@if($promoBar !== '')
+    <div class="promo-bar" role="region" aria-label="Informasi promosi">
+        <div class="container">
+            <i data-lucide="megaphone" class="i"></i>
+            <span>{{ $promoBar }}</span>
+        </div>
+    </div>
+@endif
+
 <header class="site-header">
     <div class="container">
         <div class="header-inner market-inner">
             <a class="brand" href="{{ route('home') }}" aria-label="{{ $siteName }} — Beranda">
-                <img src="{{ asset('assets/images/logo/logo-mark.svg') }}" alt="" width="42" height="42">
+                <img src="{{ $brandLogoUrl }}" alt="" width="42" height="42">
                 <span class="brand-text"><span>{{ $siteName }}</span><small>{{ setting('tenant.tagline') }}</small></span>
             </a>
             <form class="store-search store-search--market" role="search" action="{{ route('services.index') }}" method="get">
@@ -167,7 +182,7 @@
                     <li>{{ setting('tenant.address') }}</li>
                     <li><a href="tel:+{{ setting('tenant.phone') }}">{{ setting('tenant.phoneDisplay') }}</a></li>
                     <li><a href="mailto:{{ setting('tenant.email') }}">{{ setting('tenant.email') }}</a></li>
-                    <li>Buka {{ setting('tenant.hoursSummary') }}</li>
+                    <li>{{ $hoursText }}</li>
                 </ul>
             </div>
         </div>
@@ -180,7 +195,7 @@
 <div class="mobile-overlay" id="mobile-overlay"></div>
 <div class="mobile-menu" id="mobile-menu" aria-label="Menu">
     <div class="mobile-menu-head">
-        <span class="brand"><img src="{{ asset('assets/images/logo/logo-mark.svg') }}" alt="" width="42" height="42"><span class="brand-text"><span>{{ setting('tenant.shortName', $siteName) }}</span></span></span>
+        <span class="brand"><img src="{{ $brandLogoUrl }}" alt="" width="42" height="42"><span class="brand-text"><span>{{ setting('tenant.shortName', $siteName) }}</span></span></span>
         <button type="button" class="menu-btn" id="menu-close" aria-label="Tutup menu"><i data-lucide="x" class="i"></i></button>
     </div>
     <div class="mobile-menu-body">
@@ -200,7 +215,7 @@
         <a class="btn btn-outline-brand btn-sm w-100 mb-2" href="{{ route('cart.index') }}"><i data-lucide="shopping-cart" class="i"></i> Keranjang @if($cartCount)({{ $cartCount }})@endif</a>
         <a class="btn header-login btn-outline-brand w-100 mb-2" href="{{ auth()->check() && auth()->user()->is_admin ? route('admin.dashboard') : route('login') }}"><i data-lucide="user" class="i"></i> {{ auth()->check() ? 'Admin' : 'Masuk' }}</a>
         <a class="btn btn-wa w-100" href="{{ wa_url('Halo '.$siteName.', saya ingin bertanya.') }}" target="_blank" rel="noopener noreferrer"><i data-lucide="message-circle" class="i"></i> Chat Admin</a>
-        <p class="form-note text-center mt-2 mb-0">Buka {{ setting('tenant.hoursSummary') }} • {{ setting('tenant.city') }}</p>
+        <p class="form-note text-center mt-2 mb-0">{{ $hoursText }} • {{ setting('tenant.city') }}</p>
     </div>
 </div>
 <a class="wa-float" href="{{ wa_url('Halo '.$siteName.', saya ingin bertanya.') }}" target="_blank" rel="noopener noreferrer" aria-label="Chat WhatsApp"><i data-lucide="message-circle" class="i"></i><span>Chat</span></a>

@@ -1,4 +1,8 @@
 /* app.css — tambahan khusus versi Laravel: keranjang, checkout, lacak pesanan, admin, formulir, toast. */
+
+/* Skala teks dasar (basis rem). 90% = ~14.4px dari 16px bawaan,
+   membuat tampilan lebih lega. Ubah ke 93.75% (15px) atau 100% (16px) bila perlu. */
+html { font-size: 90%; }
 .cart-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1080; background: var(--c-primary-dark); color: #fff; padding: .75rem 1.25rem; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.25); display: flex; gap: .75rem; align-items: center; max-width: calc(100vw - 32px); }
 .cart-toast a { color: var(--c-accent); font-weight: 700; white-space: nowrap; }
 .form-inline-add { display: inline; margin: 0; }
@@ -39,11 +43,39 @@
 /* ---------- Panel admin ---------- */
 body.admin { background: #F4F6FA; font-family: var(--font); color: var(--c-text); }
 .admin-shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
-.admin-side { background: var(--c-overlay); color: #fff; padding: 1.25rem 1rem; position: sticky; top: 0; height: 100vh; overflow: auto; }
-.admin-side .brand-admin { font-family: var(--font-heading); font-weight: 800; font-size: 1.1rem; margin-bottom: 1.25rem; display: block; color: #fff; text-decoration: none; }
-.admin-side a.nav-a { display: flex; gap: .6rem; align-items: center; padding: .55rem .75rem; border-radius: 10px; color: var(--c-on-dark-muted); text-decoration: none; margin-bottom: 2px; font-size: .95rem; }
-.admin-side a.nav-a:hover, .admin-side a.nav-a.is-active { background: rgba(255,255,255,.12); color: #fff; }
-.admin-side .nav-group { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--c-on-dark-faint); margin: 1rem .75rem .35rem; }
+.admin-side { background: var(--c-overlay); color: #fff; padding: 1.25rem 1rem; position: sticky; top: 0; height: 100vh; overflow: auto; display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: transparent transparent; scroll-behavior: smooth; transition: scrollbar-color .25s ease; }
+.admin-side:hover, .admin-side:focus-within { scrollbar-color: rgba(255,255,255,.46) transparent; }
+.admin-side::-webkit-scrollbar { width: 8px; }
+.admin-side::-webkit-scrollbar-track { background: transparent; }
+.admin-side::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 999px; background: transparent; background-clip: padding-box; transition: background-color .25s ease; }
+.admin-side:hover::-webkit-scrollbar-thumb, .admin-side:focus-within::-webkit-scrollbar-thumb { background-color: rgba(255,255,255,.46); }
+.admin-side .brand-admin { font-family: var(--font-heading); font-weight: 800; font-size: 1.1rem; margin-bottom: .7rem; display: flex; align-items: center; gap: .55rem; color: #fff; text-decoration: none; flex: none; }
+.admin-side .brand-admin-logo { width: 32px; height: 32px; flex: none; object-fit: contain; border-radius: 7px; background: rgba(255,255,255,.95); }
+.admin-side a.nav-a,
+.admin-side button.nav-a { display: flex; gap: .6rem; align-items: center; width: 100%; padding: .55rem .75rem; border: 0; border-radius: 10px; background: transparent; color: var(--c-on-dark-muted); text-decoration: none; margin-bottom: 2px; font: inherit; font-size: .95rem; text-align: left; cursor: pointer; }
+.admin-side a.nav-a:hover,
+.admin-side button.nav-a:hover,
+.admin-side a.nav-a.is-active,
+.admin-side button.nav-a.is-active { background: rgba(255,255,255,.12); color: #fff; }
+.admin-side .nav-a .i,
+.admin-side .side-user .i { width: 18px; height: 18px; flex: none; }
+.admin-side .side-home { flex: none; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: #fff; font-weight: 600; }
+.admin-side .side-home:hover { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.32); }
+.admin-side .nav-group { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--c-on-dark-faint); margin: 1rem .75rem .35rem; flex: none; }
+
+/* Kartu pengguna di bawah sidebar */
+.admin-side .side-user { margin-top: auto; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,.16); flex: none; }
+.admin-side .side-user-card { display: flex; align-items: center; gap: .65rem; padding: .55rem .6rem; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; background: rgba(255,255,255,.06); color: #fff; text-decoration: none; transition: background .15s, border-color .15s; }
+.admin-side .side-user-card:hover,
+.admin-side .side-user-card.is-active { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.34); }
+.admin-side .side-user-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #E8F1FD; border: 2px solid rgba(255,255,255,.4); }
+.admin-side .side-user-text { display: grid; gap: .05rem; min-width: 0; flex: 1; }
+.admin-side .side-user-text strong { font-size: .88rem; font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-side .side-user-text small { font-size: .68rem; color: var(--c-on-dark-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-side .side-user-setting { display: inline-flex; align-items: center; gap: .25rem; margin-top: .1rem; font-size: .66rem; font-weight: 600; color: var(--c-on-dark-faint); }
+.admin-side .side-user-setting .i { width: 12px; height: 12px; }
+.admin-side .side-user-ico { width: 15px !important; height: 15px !important; color: var(--c-on-dark-faint); }
+.admin-side .side-logout { margin-top: .4rem; }
 .admin-main { padding: 1.5rem clamp(1rem, 3vw, 2.5rem); min-width: 0; }
 .admin-main h1 { font-size: 1.5rem; margin-bottom: 1rem; }
 .admin-card { background: #fff; border-radius: 14px; padding: 1.25rem; box-shadow: 0 2px 10px rgba(10,45,98,.06); margin-bottom: 1.25rem; }
@@ -60,3 +92,13 @@ body.admin { background: #F4F6FA; font-family: var(--font); color: var(--c-text)
 @media (max-width: 900px) { .admin-shell { grid-template-columns: 1fr; } .admin-side { position: static; height: auto; } }
 #courier-list label { cursor: pointer; }
 [hidden] { display: none !important; }
+
+/* ---------- Bar promo di atas header situs ---------- */
+.promo-bar .container { text-align: center; }
+.promo-bar .container > span { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 767.98px) {
+    .promo-bar { display: block; }
+    .promo-bar .container { min-height: 32px; padding-block: .4rem; justify-content: center; }
+    .promo-bar .container > span { font-size: .75rem; line-height: 1.35; }
+    .promo-bar .i { flex: none; }
+}

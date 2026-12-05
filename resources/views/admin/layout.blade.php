@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" style="{{ collect(config('grafika.theme'))->map(fn ($v, $k) => "$k: $v")->implode('; ') }}">
+<html lang="id" style="{{ collect(array_merge(config('grafika.theme'), (array) setting('tenant.theme', [])))->map(fn ($v, $k) => "$k: $v")->implode('; ') }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/fonts.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}">
+    @stack('styles')
 </head>
 <body class="admin">
 @php
@@ -28,10 +29,18 @@
         ['Wilayah Kirim', 'admin.regions.index', 'map-pin', 'admin.regions.*'],
         ['Pengaturan', 'admin.settings.edit', 'settings', 'admin.settings.*'],
     ];
+    $user = auth()->user();
 @endphp
 <div class="admin-shell">
     <aside class="admin-side">
-        <a class="brand-admin" href="{{ route('admin.dashboard') }}">{{ setting('tenant.shortName', 'Admin') }} · Admin</a>
+        <a class="brand-admin" href="{{ route('admin.dashboard') }}">
+            <img class="brand-admin-logo" src="{{ setting('tenant.logo') ? img(setting('tenant.logo')) : asset('assets/images/logo/logo-mark.svg') }}"
+                 alt="" width="32" height="32">
+            <span>{{ setting('tenant.shortName', 'Admin') }} · Admin</span>
+        </a>
+        <a class="nav-a side-home" href="{{ route('home') }}" target="_blank" rel="noopener">
+            <i data-lucide="external-link" class="i"></i>Lihat situs
+        </a>
         <div class="nav-group">Operasional</div>
         @foreach($nav as [$label, $route, $icon, $pattern])
             <a class="nav-a {{ request()->routeIs($pattern) ? 'is-active' : '' }}" href="{{ route($route) }}"><i data-lucide="{{ $icon }}" class="i"></i>{{ $label }}</a>
@@ -40,9 +49,22 @@
         @foreach($content as [$label, $route, $icon, $pattern])
             <a class="nav-a {{ request()->routeIs($pattern) ? 'is-active' : '' }}" href="{{ route($route) }}"><i data-lucide="{{ $icon }}" class="i"></i>{{ $label }}</a>
         @endforeach
-        <div class="nav-group">Situs</div>
-        <a class="nav-a" href="{{ route('home') }}" target="_blank"><i data-lucide="store" class="i"></i>Lihat situs</a>
-        <form method="post" action="{{ route('logout') }}">@csrf<button class="nav-a w-100 border-0 bg-transparent text-start" type="submit"><i data-lucide="x" class="i"></i>Keluar</button></form>
+        <div class="side-user">
+            <a class="side-user-card {{ request()->routeIs('admin.profile.*') ? 'is-active' : '' }}" href="{{ route('admin.profile.edit') }}"
+               title="Pengaturan akun">
+                <img class="side-user-avatar" src="{{ $user->avatarUrl() }}" alt="Avatar {{ $user->name }}">
+                <span class="side-user-text">
+                    <strong>{{ $user->name }}</strong>
+                    <small>{{ $user->email }}</small>
+                    <span class="side-user-setting"><i data-lucide="user-cog" class="i"></i> Pengaturan akun</span>
+                </span>
+                <i data-lucide="settings-2" class="i side-user-ico"></i>
+            </a>
+            <form method="post" action="{{ route('logout') }}">
+                @csrf
+                <button class="nav-a side-logout" type="submit"><i data-lucide="log-out" class="i"></i>Keluar</button>
+            </form>
+        </div>
     </aside>
     <div class="admin-main">
         @if(session('status'))<div class="flash" role="status">{{ session('status') }}</div>@endif
@@ -52,5 +74,6 @@
 </div>
 <script src="{{ asset('assets/vendor/lucide.min.js') }}"></script>
 <script>window.lucide && window.lucide.createIcons();</script>
+@stack('scripts')
 </body>
 </html>

@@ -31,6 +31,24 @@ abstract class CrudController extends Controller
     /** Kolom tabel: field => label. */
     protected array $columns = [];
 
+    /** Kolom yang dipakai saat pencarian teks (q). Kosong = ambil dari kolom tabel. */
+    protected array $searchColumns = [];
+
+    /** Susunan kartu pada form. Kosong = satu kartu berisi semua field. */
+    protected array $formSections = [];
+
+    /** Kalimat pembuka pada halaman daftar. */
+    protected string $indexDescription = '';
+
+    /** Jenis pratinjau formulir: service | banner | generic. */
+    protected string $previewKind = 'generic';
+
+    /** URL halaman publik yang dipakai sebagai pratinjau iframe. */
+    protected function previewUrl(Model $record): ?string
+    {
+        return route('home');
+    }
+
     /** Field slug yang dibuat otomatis dari field ini bila dikosongkan. */
     protected ?string $slugFrom = null;
 
@@ -39,13 +57,56 @@ abstract class CrudController extends Controller
     /** @return array<int, array<string, mixed>> */
     abstract protected function fields(?Model $record = null): array;
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $rows = $this->model::query()->with($this->with())->orderBy($this->orderBy)->paginate(20);
+        $query = $this->model::query()->with($this->with());
+
+        $q = trim((string) $request->query('q', ''));
+        $searchColumns = $this->searchable();
+        if ($q !== '' && $searchColumns) {
+            $query->where(function ($w) use ($searchColumns, $q) {
+                foreach ($searchColumns as $column) {
+                    $w->orWhere($column, 'like', '%'.$q.'%');
+                }
+            });
+        }
+
+        $status = (string) $request->query('status', '');
+        $hasStatus = array_key_exists('is_active', $this->columns);
+        if ($status !== '' && $hasStatus) {
+            $query->where('is_active', $status === '1');
+        }
+
+        $activeFilters = [];
+        $filters = $this->filters();
+        foreach ($filters as $key => $filter) {
+            $value = (string) $request->query('filter_'.$key, '');
+            if ($value !== '') {
+                $query->where($filter['column'], $value);
+                $activeFilters[$key] = $value;
+            }
+        }
+
+        $perPage = (int) $request->query('per_page', 10);
+        if (! in_array($perPage, [10, 25, 50, 100], true)) {
+            $perPage = 10;
+        }
+
+        $rows = $query->orderBy($this->orderBy)->paginate($perPage)->withQueryString();
+
+        $imageFields = [];
+        foreach (array_keys($this->columns) as $field) {
+            if ($field === 'image' || str_ends_with($field, '_image') || in_array($field, ['photo', 'thumbnail'], true)) {
+                $imageFields[] = $field;
+            }
+        }
 
         return view('admin.crud.index', [
             'rows' => $rows, 'columns' => $this->columns, 'route' => $this->route,
             'title' => $this->title, 'singular' => $this->singular,
+            'q' => $q, 'status' => $status, 'filters' => $filters, 'activeFilters' => $activeFilters,
+            'hasStatus' => $hasStatus, 'perPage' => $perPage, 'imageFields' => $imageFields,
+            'description' => $this->indexDescription,
         ]);
     }
 
@@ -87,32 +148,127 @@ abstract class CrudController extends Controller
         return [];
     }
 
+    /** Filter tambahan pada halaman daftar. */
+    protected function filters(): array
+    {
+        return [];
+    }
+
+    /**
+     * Kolom pencarian teks. Bila tidak diatur, pakai kolom tabel yang bukan
+     * relasi/angka/status/tanggal.
+     */
+    protected function searchable(): array
+    {
+        if ($this->searchColumns) {
+            return $this->searchColumns;
+        }
+
+        $skip = ['created_at', 'updated_at', 'is_active', 'is_published', 'featured', 'sort',
+            'price_from', 'rating', 'read_time', 'weight_gram'];
+
+        return array_values(array_filter(array_keys($this->columns), function (string $column) use ($skip) {
+            return ! str_contains($column, '.') && ! in_array($column, $skip, true);
+        }));
+    }
+
     protected function form(Model $record): View
     {
+        $fields = $this->fields($record);
+        $fieldMap = [];
+        foreach ($fields as $field) {
+            $fieldMap[$field['name']] = $field;
+        }
+
         return view('admin.crud.form', [
-            'record' => $record, 'fields' => $this->fields($record), 'route' => $this->route,
-            'title' => $this->title, 'singular' => $this->singular,
+            'record' => $record, 'fields' => $fields, 'fieldMap' => $fieldMap,
+            'sections' => $this->buildSections($fields),
+            'route' => $this->route, 'title' => $this->title, 'singular' => $this->singular,
+            'description' => $this->indexDescription, 'previewKind' => $this->previewKind,
+            'previewUrl' => $this->previewUrl($record),
         ]);
+    }
+
+    /**
+     * Pastikan setiap field masuk tepat satu kartu. Field yang belum dipetakan
+     * otomatis masuk kartu "Pengaturan tambahan".
+     *
+     * @param  array<int, array<string, mixed>>  $fields
+     * @return array<int, array<string, mixed>>
+     */
+    protected function buildSections(array $fields): array
+    {
+        $names = array_column($fields, 'name');
+
+        $sections = $this->formSections ?: [[
+            'id' => 'utama', 'title' => 'Detail '.$this->singular, 'icon' => 'file-text',
+            'desc' => 'Lengkapi informasi di bawah ini, lalu simpan perubahan.',
+            'fields' => $names,
+        ]];
+
+        $used = [];
+        foreach ($sections as &$section) {
+            $section['fields'] = array_values(array_intersect($section['fields'] ?? [], $names));
+            $used = array_merge($used, $section['fields']);
+        }
+        unset($section);
+
+        $left = array_values(array_diff($names, $used));
+        if ($left) {
+            $sections[] = [
+                'id' => 'lainnya', 'title' => 'Pengaturan tambahan', 'icon' => 'sliders-horizontal',
+                'desc' => 'Opsi lanjutan. Buka bagian ini hanya bila diperlukan.',
+                'fields' => $left, 'collapsible' => true,
+            ];
+        }
+
+        return $sections;
     }
 
     protected function save(Request $request, Model $record): void
     {
         $fields = $this->fields($record);
         $rules = [];
+        $attributes = [];
+
         foreach ($fields as $f) {
-            $rules[$f['name']] = $f['rules'] ?? ['nullable'];
+            $name = $f['name'];
+            $fieldRules = (array) ($f['rules'] ?? ['nullable']);
+
+            // Teks tanpa batas eksplisit memakai 300 karakter agar aman & konsisten.
+            if (in_array($f['type'], ['text', 'textarea'], true) && ! $this->hasRule($fieldRules, 'max:')) {
+                $fieldRules[] = 'max:300';
+            }
+
+            $rules[$name] = $fieldRules;
+            $attributes[$name] = mb_strtolower($f['label'] ?? $name);
+
             if ($f['type'] === 'json') {
-                $rules[$f['name']] = array_merge((array) $rules[$f['name']], ['json']);
+                $rules[$name] = array_merge((array) $rules[$name], ['json']);
             }
             if ($f['type'] === 'image') {
-                $rules[$f['name'].'_file'] = ['nullable', 'image', 'max:4096'];
+                $rules[$name.'_file'] = ['nullable', 'image', 'max:4096'];
+                $attributes[$name.'_file'] = 'file '.$attributes[$name];
             }
             if ($f['type'] === 'checkbox') {
-                $rules[$f['name']] = ['nullable', 'boolean'];
+                $rules[$name] = ['nullable', 'boolean'];
             }
         }
 
-        $validated = $request->validate($rules);
+        $validated = $request->validate($rules, [
+            'required' => ':attribute wajib diisi.',
+            'max' => ':attribute maksimal :max karakter.',
+            'integer' => ':attribute harus berupa angka bulat.',
+            'min' => ':attribute minimal :min.',
+            'boolean' => ':attribute tidak valid.',
+            'image' => ':attribute harus berupa file gambar.',
+            'exists' => ':attribute yang dipilih tidak valid.',
+            'date' => ':attribute harus berupa tanggal yang valid.',
+            'json' => ':attribute harus berupa JSON yang valid.',
+            'alpha_dash' => ':attribute hanya boleh berisi huruf, angka, tanda hubung, dan garis bawah.',
+            'unique' => ':attribute sudah dipakai.',
+        ], $attributes);
+
         $data = [];
 
         foreach ($fields as $f) {
@@ -125,7 +281,7 @@ abstract class CrudController extends Controller
                 'number' => $value === null || $value === '' ? 0 : (int) $value,
                 'image' => $request->hasFile($name.'_file')
                     ? 'storage/'.$request->file($name.'_file')->store('uploads', 'public')
-                    : $value,
+                    : ($value === '' ? null : $value),
                 default => $value === '' ? null : $value,
             };
         }
@@ -135,6 +291,18 @@ abstract class CrudController extends Controller
         }
 
         $record->fill($data)->save();
+    }
+
+    /** @param  array<int, mixed>  $rules */
+    protected function hasRule(array $rules, string $prefix): bool
+    {
+        foreach ($rules as $rule) {
+            if (is_string($rule) && str_starts_with($rule, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function uniqueSlug(string $source, Model $record): string
