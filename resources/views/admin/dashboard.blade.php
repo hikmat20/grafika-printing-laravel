@@ -20,9 +20,11 @@
             <p>Pantau pesanan, pendapatan, dan pesan masuk {{ setting('tenant.name') }} dalam satu layar. Gunakan pintasan di bawah untuk menuju pekerjaan yang paling sering Anda buka.</p>
         </div>
         <div class="crud-hero-actions">
-            <a class="btn btn-outline-brand" href="{{ route('admin.messages.index') }}">
-                <i data-lucide="mail" class="i"></i><span>Pesan{{ $unreadMessages ? ' ('.$unreadMessages.')' : '' }}</span>
-            </a>
+            @if(auth()->user()->canAccessAdminModule('messages'))
+                <a class="btn btn-outline-brand" href="{{ route('admin.messages.index') }}">
+                    <i data-lucide="mail" class="i"></i><span>Pesan{{ $unreadMessages ? ' ('.$unreadMessages.')' : '' }}</span>
+                </a>
+            @endif
             <a class="btn btn-brand" href="{{ route('admin.orders.index') }}">
                 <i data-lucide="receipt-text" class="i"></i><span>Kelola pesanan</span>
             </a>
@@ -37,7 +39,9 @@
                 <strong>Sedang dikerjakan</strong>
                 <small>Dikerjakan tim</small>
             </span>
-            <span class="ops-shortcut-count">{{ $processingOrders }}</span>
+            @if($processingOrders > 0)
+                <span class="ops-shortcut-count" aria-label="{{ $processingOrders }} pesanan">{{ $processingOrders }}</span>
+            @endif
         </a>
 
         <a class="ops-shortcut is-ok" href="{{ route('admin.orders.index', ['status' => 'siap']) }}">
@@ -46,17 +50,23 @@
                 <strong>Siap dikirim</strong>
                 <small>Menunggu serah terima</small>
             </span>
-            <span class="ops-shortcut-count">{{ $readyOrders }}</span>
+            @if($readyOrders > 0)
+                <span class="ops-shortcut-count" aria-label="{{ $readyOrders }} pesanan">{{ $readyOrders }}</span>
+            @endif
         </a>
 
-        <a class="ops-shortcut {{ $unreadMessages ? 'is-danger' : 'is-plain' }}" href="{{ route('admin.messages.index', $unreadMessages ? ['read' => '0'] : []) }}">
-            <span class="ops-shortcut-ico"><i data-lucide="mail" class="i"></i></span>
-            <span class="ops-shortcut-body">
-                <strong>Pesan belum dibaca</strong>
-                <small>{{ $unreadMessages ? 'Segera dibalas' : 'Semua sudah dibaca' }}</small>
-            </span>
-            <span class="ops-shortcut-count">{{ $unreadMessages }}</span>
-        </a>
+        @if(auth()->user()->canAccessAdminModule('messages'))
+            <a class="ops-shortcut {{ $unreadMessages ? 'is-danger' : 'is-plain' }}" href="{{ route('admin.messages.index', $unreadMessages ? ['read' => '0'] : []) }}">
+                <span class="ops-shortcut-ico"><i data-lucide="mail" class="i"></i></span>
+                <span class="ops-shortcut-body">
+                    <strong>Pesan belum dibaca</strong>
+                    <small>{{ $unreadMessages ? 'Segera dibalas' : 'Semua sudah dibaca' }}</small>
+                </span>
+                @if($unreadMessages > 0)
+                    <span class="ops-shortcut-count" aria-label="{{ $unreadMessages }} pesan belum dibaca">{{ $unreadMessages }}</span>
+                @endif
+            </a>
+        @endif
 
         <a class="ops-shortcut is-plain" href="{{ route('admin.services.create') }}">
             <span class="ops-shortcut-ico"><i data-lucide="plus" class="i"></i></span>
@@ -103,12 +113,14 @@
             <strong class="ops-stat-value">{{ number_format($ordersInPeriod) }}</strong>
             <span class="ops-stat-meta">{{ rupiah($revenueInPeriod) }} masuk</span>
         </div>
-        <div class="ops-stat {{ $unreadMessages ? 'is-warn' : 'is-muted' }}">
+        @if(auth()->user()->canAccessAdminModule('messages'))
+        <a class="ops-stat ops-stat-message {{ $unreadMessages ? 'is-danger' : 'is-muted' }}" href="{{ route('admin.messages.index', $unreadMessages ? ['read' => '0'] : []) }}">
             <span class="ops-stat-ico"><i data-lucide="mail" class="i"></i></span>
             <span class="ops-stat-label">Pesan masuk</span>
             <strong class="ops-stat-value">{{ number_format($messageCount) }}</strong>
-            <span class="ops-stat-meta">{{ $unreadMessages }} belum dibaca</span>
-        </div>
+            <span class="ops-stat-meta"><span class="ops-unread-badge">{{ number_format($unreadMessages) }} belum dibaca</span></span>
+        </a>
+        @endif
         <div class="ops-stat is-muted">
             <span class="ops-stat-ico"><i data-lucide="printer" class="i"></i></span>
             <span class="ops-stat-label">Layanan</span>
@@ -349,6 +361,7 @@
     </section>
 
     {{-- Pesan terbaru --}}
+    @if(auth()->user()->canAccessAdminModule('messages'))
     <section class="crud-card" aria-labelledby="latest-messages-title">
         <div class="ops-card-head">
             <div>
@@ -393,6 +406,7 @@
             @endif
         </div>
     </section>
+    @endif
 </div>
 @endsection
 
