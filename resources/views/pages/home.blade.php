@@ -90,14 +90,14 @@
             <div class="tab-panel" role="tabpanel">
                 <div class="row g-3 g-lg-4">
                     @foreach(($featured->isNotEmpty() ? $featured : $latest) as $s)
-                        <div class="col-12 col-sm-6 col-lg-3">@include('partials.service-card', ['s' => $s])</div>
+                        <div class="col-6 col-lg-3">@include('partials.service-card', ['s' => $s])</div>
                     @endforeach
                 </div>
             </div>
             <div class="tab-panel" role="tabpanel" hidden>
                 <div class="row g-3 g-lg-4">
                     @foreach($latest as $s)
-                        <div class="col-12 col-sm-6 col-lg-3">@include('partials.service-card', ['s' => $s])</div>
+                        <div class="col-6 col-lg-3">@include('partials.service-card', ['s' => $s])</div>
                     @endforeach
                 </div>
             </div>
@@ -137,7 +137,7 @@
                         <div class="col-lg-9">
                             <div class="row g-3 g-lg-4">
                                 @foreach($c->services as $s)
-                                    <div class="col-12 col-sm-6 col-lg-4">@include('partials.service-card', ['s' => $s])</div>
+                                    <div class="col-6 col-lg-4">@include('partials.service-card', ['s' => $s])</div>
                                 @endforeach
                             </div>
                         </div>

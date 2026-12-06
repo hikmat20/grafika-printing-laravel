@@ -216,6 +216,44 @@ main .h3, main .h4, main .h5 { font-family: var(--font-heading); font-weight: 70
 .filter-bar .chips--scroll .chip { white-space: nowrap; }
 .filter-bar .chips--scroll { margin-bottom: 0; }
 
+/* Checkout keranjang: tabel menjadi kartu yang mudah dibaca di layar kecil. */
+.cart-checkout-grid > [class*="col-"] { min-width: 0; }
+.checkout-card { min-width: 0; }
+.checkout-card :is(input, select, textarea, button) { max-width: 100%; }
+.checkout-card .summary-row { align-items: baseline; }
+.checkout-card .summary-row > :last-child { text-align: right; overflow-wrap: anywhere; }
+@media (max-width: 767.98px) {
+  .cart-checkout-grid { --bs-gutter-y: 1.25rem; }
+  .cart-checkout-grid > .col-lg-8,
+  .cart-checkout-grid > .col-lg-4 { width: 100%; }
+  .cart-table,
+  .cart-table tbody { display: block; width: 100%; }
+  .cart-table thead { display: none; }
+  .cart-table tbody { display: grid; gap: .85rem; }
+  .cart-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .65rem .85rem; padding: .9rem; border: 1px solid var(--c-border); border-radius: var(--r-card); background: var(--c-card); box-shadow: var(--shadow-sm); }
+  .cart-table td { min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+  .cart-table td:first-child { grid-column: 1 / -1; padding-bottom: .7rem; border-bottom: 1px solid var(--c-border); }
+  .cart-table td:first-child::before { content: none; }
+  .cart-table td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; margin-bottom: .2rem; color: var(--c-muted); font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .cart-table td[data-label="Jumlah"] { grid-column: 1 / -1; }
+  .cart-table td[data-label="Jumlah"]::before { margin-bottom: .35rem; }
+  .cart-table td[data-label=" "] { grid-column: 2; grid-row: 2; justify-self: end; align-self: end; }
+  .cart-table .cart-item { gap: .7rem; align-items: center; }
+  .cart-table .cart-item img { flex: 0 0 64px; width: 64px; height: 56px; }
+  .cart-table .cart-item > div { min-width: 0; overflow-wrap: anywhere; }
+  .cart-table .cart-opts { font-size: .75rem; }
+  .cart-table .qty-form { flex-wrap: wrap; }
+  .cart-table .qty-form input { width: 88px; }
+  .checkout-card { padding: 1rem; border-radius: var(--r-card); }
+  .checkout-card fieldset { min-width: 0; }
+  .checkout-card .form-check-label { overflow-wrap: anywhere; }
+}
+@media (max-width: 359.98px) {
+  .cart-checkout-grid .container { padding-inline: .75rem; }
+  .cart-table tr { padding: .75rem; }
+  .checkout-card { padding: .85rem; }
+}
+
 /* Konfigurator pesanan (halaman layanan): langkah bernomor */
 .cfg-steps { list-style: none; margin: 0 0 1rem; padding: 0; counter-reset: cfg; }
 .cfg-step { position: relative; counter-increment: cfg; margin: 0 0 1.1rem; padding-left: 2.2rem; min-width: 0; }

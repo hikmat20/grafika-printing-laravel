@@ -27,7 +27,7 @@
         @else
             <div class="row g-3 g-lg-4">
                 @foreach($services as $s)
-                    <div class="col-12 col-sm-6 col-lg-3">@include('partials.service-card', ['s' => $s])</div>
+                    <div class="col-6 col-lg-3">@include('partials.service-card', ['s' => $s])</div>
                 @endforeach
             </div>
         @endif
