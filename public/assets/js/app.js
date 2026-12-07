@@ -130,7 +130,17 @@
       var mobileBuyPrice = $('[data-mobile-buy-price]');
       if (mobileBuyPrice) mobileBuyPrice.textContent = rupiah(unit * qty);
     };
-    cfg.addEventListener('change', calc); if (qtyEl) qtyEl.addEventListener('input', calc); calc();
+    cfg.addEventListener('change', calc); if (qtyEl) qtyEl.addEventListener('input', calc);
+    cfg.addEventListener('click', function (event) {
+      var stepButton = event.target.closest('[data-qty-step]');
+      if (!stepButton || !qtyEl || !cfg.contains(stepButton)) return;
+      var min = parseInt(qtyEl.min, 10) || 1;
+      var max = parseInt(qtyEl.max, 10) || 999;
+      var current = parseInt(qtyEl.value, 10) || min;
+      qtyEl.value = Math.min(max, Math.max(min, current + (parseInt(stepButton.getAttribute('data-qty-step'), 10) || 0)));
+      qtyEl.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    calc();
 
     var orderPanel = cfg.closest('[data-order-panel]');
     var orderBackdrop = document.querySelector('.mobile-order-backdrop');

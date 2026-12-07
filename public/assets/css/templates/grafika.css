@@ -33,11 +33,53 @@
 [data-template="grafika"] .trust-item h3 { color: var(--c-primary); }
 [data-template="grafika"] .trust-item p { color: var(--c-muted); }
 [data-template="grafika"] .trust-item .ico { background: var(--c-accent-tint); color: var(--c-accent-dark); }
+@media (max-width: 767.98px) {
+  [data-template="grafika"] .trust-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  [data-template="grafika"] .trust-item {
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: .65rem;
+    padding: 1rem .65rem;
+    text-align: center;
+  }
+  [data-template="grafika"] .trust-item .ico { width: 48px; height: 48px; }
+  [data-template="grafika"] .trust-item > div { min-width: 0; }
+  [data-template="grafika"] .trust-item h3 { font-size: .95rem; }
+  [data-template="grafika"] .trust-item p { font-size: .8rem; }
+}
 
 /* Kartu produk */
-[data-template="grafika"] .service-card .card-media { aspect-ratio: 1 / 1; }
+[data-template="grafika"] .service-card .card-media { aspect-ratio: 4 / 3; background: var(--c-surface); }
+[data-template="grafika"] .service-card .card-media img { object-fit: cover; padding: 0; }
+[data-template="grafika"] .service-card .card-media .tag { display: none; }
+[data-template="grafika"] .service-card-category {
+  display: block;
+  margin: 0 0 .2rem;
+  color: var(--c-muted);
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
 [data-template="grafika"] .service-card .price-from strong { color: var(--c-accent-dark); }
 [data-template="grafika"] .service-card:hover { transform: translateY(-4px); }
+[data-template="grafika"] .service-card-foot { display: flex; align-items: end; justify-content: space-between; gap: .5rem; margin-top: auto; }
+[data-template="grafika"] .service-card-foot .price-from { min-width: 0; margin: 0; }
+[data-template="grafika"] .service-card-foot .price-from strong { overflow-wrap: anywhere; }
+[data-template="grafika"] .service-card-foot .card-actions { flex: none; margin: 0; }
+[data-template="grafika"] .service-card-foot .card-actions > a { display: none; }
+[data-template="grafika"] .service-card-foot .btn-icon { width: 33px; min-height: 33px; padding: .3rem; border-radius: 9px; }
+[data-template="grafika"] .service-card .card-body-x p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 11pt;
+}
+[data-template="grafika"] .service-grid > [class*="col-"] { display: flex; min-width: 0; }
+[data-template="grafika"] .service-grid .service-card { width: 100%; }
+[data-template="grafika"] .service-card .card-body-x { min-width: 0; padding: .9rem; }
+[data-template="grafika"] .service-card .card-body-x h3 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; }
 [data-template="grafika"] .flag-new { display: inline-block; position: absolute; right: .75rem; top: .75rem; padding: .2rem .6rem; border-radius: 999px; background: var(--c-accent); color: var(--c-on-accent); font-size: .6875rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
 [data-template="grafika"] .card-body-x h3 { font-weight: 700; }
 

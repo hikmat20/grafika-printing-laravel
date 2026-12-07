@@ -94,7 +94,11 @@
                             @endif
                             <li class="cfg-step">
                                 <h3>Jumlah ({{ $service->unit }})</h3>
-                                <input class="form-control" type="number" name="qty" min="1" max="{{ \App\Support\Cart::MAX_QTY }}" value="1" data-cfg-qty aria-label="Jumlah">
+                                <div class="cfg-qty-control">
+                                    <button type="button" data-qty-step="-1" aria-label="Kurangi jumlah"><i data-lucide="minus" class="i"></i></button>
+                                    <input class="form-control" type="number" name="qty" min="1" max="{{ \App\Support\Cart::MAX_QTY }}" value="1" data-cfg-qty aria-label="Jumlah">
+                                    <button type="button" data-qty-step="1" aria-label="Tambah jumlah"><i data-lucide="plus" class="i"></i></button>
+                                </div>
                             </li>
                         </ol>
                         <dl class="cfg-sum">
@@ -117,7 +121,7 @@
                     <i data-lucide="shopping-cart" class="i"></i><span>Masuk keranjang</span>
                 </button>
                 <button class="mobile-order-buy" type="button" data-open-order data-order-intent="buy">
-                    <i data-lucide="zap" class="i"></i><span>Beli sekarang</span><small data-mobile-buy-price>{{ rupiah($service->price_from) }}</small>
+                    <i data-lucide="zap" class="i"></i><span>Beli sekarang</span><span class="mobile-buy-price" data-mobile-buy-price>{{ rupiah($service->price_from) }}</span>
                 </button>
             </div>
         </div>

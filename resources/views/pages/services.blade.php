@@ -25,7 +25,7 @@
                 <a class="btn btn-wa" href="{{ wa_url('Halo, saya mencari layanan: '.$q) }}" target="_blank" rel="noopener">{{ data_get($pt, 'empty.button') }}</a>
             </div>
         @else
-            <div class="row g-3 g-lg-4">
+            <div class="row g-3 g-lg-4 service-grid">
                 @foreach($services as $s)
                     <div class="col-6 col-lg-3">@include('partials.service-card', ['s' => $s])</div>
                 @endforeach
