@@ -61,6 +61,21 @@ class AdminTest extends TestCase
         $this->get('/admin/services/'.Service::first()->id.'/edit')->assertOk();
     }
 
+    public function test_jumlah_pesanan_baru_muncul_di_menu_sidebar(): void
+    {
+        Order::create([
+            'code' => 'ORD-SIDEBAR-001',
+            'customer_name' => 'Pelanggan Baru',
+            'customer_phone' => '081234567890',
+            'status' => 'diterima',
+            'total' => 150000,
+        ]);
+
+        $this->actingAs($this->admin())->get('/admin')
+            ->assertOk()
+            ->assertSee('1 pesanan baru', false);
+    }
+
     public function test_crud_kategori(): void
     {
         $this->actingAs($this->admin());

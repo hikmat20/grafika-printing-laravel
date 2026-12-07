@@ -67,6 +67,11 @@ body.admin { background: #F4F6FA; font-family: var(--font); color: var(--c-text)
 .admin-side button.nav-a.is-active { background: rgba(255,255,255,.12); color: #fff; }
 .admin-side .nav-a .i,
 .admin-side .side-user .i { width: 18px; height: 18px; flex: none; }
+.admin-side .side-nav-unread-badge {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 21px; height: 21px; margin-left: auto; padding: 0 .35rem;
+    border: 1px solid rgba(255,255,255,.2); border-radius: 999px; background: #E5484D; color: #fff;
+    font-size: .68rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px rgba(229,72,77,.25);
+}
 .admin-side .side-home { flex: none; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: #fff; font-weight: 600; }
 .admin-side .side-home:hover { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.32); }
 .admin-side .nav-group { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--c-on-dark-faint); margin: 1rem .75rem .35rem; flex: none; }

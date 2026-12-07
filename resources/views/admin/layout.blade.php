@@ -30,6 +30,7 @@
         ['Pengaturan', 'admin.settings.edit', 'settings', 'admin.settings.*'],
     ];
     $user = auth()->user();
+    $newOrderCount = \App\Models\Order::where('status', 'diterima')->count();
 @endphp
 <div class="admin-shell">
     <aside class="admin-side">
@@ -43,7 +44,7 @@
         </a>
         <div class="nav-group">Operasional</div>
         @foreach($nav as [$label, $route, $icon, $pattern])
-            <a class="nav-a {{ request()->routeIs($pattern) ? 'is-active' : '' }}" href="{{ route($route) }}"><i data-lucide="{{ $icon }}" class="i"></i>{{ $label }}</a>
+            <a class="nav-a {{ request()->routeIs($pattern) ? 'is-active' : '' }}" href="{{ route($route) }}"><i data-lucide="{{ $icon }}" class="i"></i>{{ $label }}@if($route === 'admin.orders.index' && $newOrderCount > 0)<span class="side-nav-unread-badge" aria-label="{{ $newOrderCount }} pesanan baru">{{ $newOrderCount > 99 ? '99+' : $newOrderCount }}</span>@endif</a>
         @endforeach
         <div class="nav-group">Konten</div>
         @foreach($content as [$label, $route, $icon, $pattern])
