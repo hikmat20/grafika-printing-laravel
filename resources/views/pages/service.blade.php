@@ -62,7 +62,12 @@
             </div>
 
             <div class="col-lg-4">
-                <aside class="order-card order-card--config" aria-labelledby="order-title">
+                <button class="mobile-order-backdrop" type="button" data-close-order aria-label="Tutup pilihan pesanan"></button>
+                <aside class="order-card order-card--config" aria-labelledby="order-title" data-order-panel>
+                    <div class="mobile-order-panel-head">
+                        <span class="mobile-order-handle" aria-hidden="true"></span>
+                        <button class="mobile-order-close" type="button" data-close-order aria-label="Tutup pilihan pesanan">&times;</button>
+                    </div>
                     <h2 id="order-title" class="h5">{{ data_get($pt, 'orderTitle', 'Pesan layanan ini') }}</h2>
                     @if($service->eta)<p class="eta"><i data-lucide="timer" class="i"></i><span>{{ $service->eta }}</span></p>@endif
                     <form method="post" action="{{ route('cart.add') }}" data-config data-base="{{ $service->price_from }}" data-prices='@json($prices)'>
@@ -97,10 +102,23 @@
                             <div class="cfg-total"><dt>Estimasi total</dt><dd data-cfg-total role="status" aria-live="polite">{{ rupiah($service->price_from) }}</dd></div>
                         </dl>
                         <p class="form-note">Estimasi untuk pilihan di atas; harga final dikonfirmasi admin setelah file desain diperiksa.</p>
-                        <button type="submit" class="btn btn-brand btn-lg w-100"><i data-lucide="shopping-cart" class="i"></i> {{ data_get($pt, 'orderButton', 'Tambah ke Keranjang') }}</button>
-                        <button type="submit" name="go" value="1" class="btn btn-outline-brand btn-lg w-100 mt-2">Beli Sekarang</button>
+                        <button type="submit" class="btn btn-brand btn-lg w-100" data-submit-cart><i data-lucide="shopping-cart" class="i"></i> {{ data_get($pt, 'orderButton', 'Tambah ke Keranjang') }}</button>
+                        <button type="submit" name="go" value="1" class="btn btn-outline-brand btn-lg w-100 mt-2" data-submit-buy>Beli Sekarang</button>
                     </form>
                 </aside>
+            </div>
+        </div>
+        <div class="mobile-order-dock" data-order-dock>
+            <div class="mobile-order-dock-actions">
+                <a class="mobile-order-chat" href="{{ wa_url('Halo '.setting('tenant.name').', saya ingin bertanya tentang layanan '.$service->name.'.') }}" target="_blank" rel="noopener noreferrer" aria-label="Chat tentang layanan ini di WhatsApp">
+                    <i data-lucide="message-circle" class="i"></i><span>Chat</span>
+                </a>
+                <button class="mobile-order-add" type="button" data-open-order data-order-intent="cart">
+                    <i data-lucide="shopping-cart" class="i"></i><span>Masuk keranjang</span>
+                </button>
+                <button class="mobile-order-buy" type="button" data-open-order data-order-intent="buy">
+                    <i data-lucide="zap" class="i"></i><span>Beli sekarang</span><small data-mobile-buy-price>{{ rupiah($service->price_from) }}</small>
+                </button>
             </div>
         </div>
     </div>
@@ -110,9 +128,9 @@
 <section class="section section-alt" aria-labelledby="related-title">
     <div class="container">
         <h2 id="related-title" class="h3 mb-4">{{ data_get($pt, 'relatedTitle', 'Layanan terkait') }}</h2>
-        <div class="row g-3 g-lg-4">
+        <div class="related-services-track" role="list" aria-label="{{ data_get($pt, 'relatedTitle', 'Layanan terkait') }}">
             @foreach($related as $s)
-                <div class="col-12 col-md-6 col-lg-4">@include('partials.service-card', ['s' => $s])</div>
+                <div class="related-service-card" role="listitem">@include('partials.service-card', ['s' => $s])</div>
             @endforeach
         </div>
     </div>

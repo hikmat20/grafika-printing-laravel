@@ -73,8 +73,8 @@
             @endauth
             <a class="header-cart header-cart--market" href="{{ route('cart.index') }}" aria-label="Keranjang">
                 <span class="hc-ico"><i data-lucide="shopping-cart" class="i"></i>
-                    <span class="inq-count" data-always @if(!$cartCount) hidden @endif>{{ $cartCount }}</span></span>
-                <span class="hc-text"><small>Keranjang</small><strong>{{ rupiah($cartTotal) }}</strong></span>
+                    <span class="inq-count" data-always data-cart-count @if(!$cartCount) hidden @endif>{{ $cartCount }}</span></span>
+                <span class="hc-text"><small>Keranjang</small><strong data-cart-total>{{ rupiah($cartTotal) }}</strong></span>
             </a>
             <button type="button" class="menu-btn" id="menu-open" aria-label="Buka menu" aria-expanded="false" aria-controls="mobile-menu"><i data-lucide="menu" class="i"></i></button>
         </div>
@@ -127,7 +127,7 @@
 </header>
 
 @if(session('cart_added'))
-    <div class="cart-toast" role="status"><span>{{ session('cart_added') }}</span><a href="{{ route('cart.index') }}">Lihat keranjang</a></div>
+    <div class="cart-toast is-compact" role="status"><span>{{ session('cart_added') }}</span><a href="{{ route('cart.index') }}">Lihat keranjang</a></div>
 @endif
 
 <main id="main">

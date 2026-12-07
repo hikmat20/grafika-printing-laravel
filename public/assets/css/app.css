@@ -3,8 +3,16 @@
 /* Skala teks dasar (basis rem). 90% = ~14.4px dari 16px bawaan,
    membuat tampilan lebih lega. Ubah ke 93.75% (15px) atau 100% (16px) bila perlu. */
 html { font-size: 90%; }
-.cart-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1080; background: var(--c-primary-dark); color: #fff; padding: .75rem 1.25rem; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.25); display: flex; gap: .75rem; align-items: center; max-width: calc(100vw - 32px); }
+.cart-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 1080; background: var(--c-primary-dark); color: #fff; padding: .55rem .75rem; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.2); display: flex; gap: .65rem; align-items: center; width: max-content; max-width: calc(100vw - 24px); font-size: .82rem; line-height: 1.3; transition: opacity .2s, transform .2s; }
+.cart-toast span { min-width: 0; overflow-wrap: anywhere; }
 .cart-toast a { color: var(--c-accent); font-weight: 700; white-space: nowrap; }
+.cart-toast.is-leaving { opacity: 0; transform: translate(-50%, 8px); }
+.cart-flyer { position: fixed; z-index: 2000; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; pointer-events: none; box-shadow: 0 8px 20px rgba(0,0,0,.28); border: 2px solid #fff; }
+.header-cart .hc-ico.is-cart-bounce { animation: cart-bounce .52s cubic-bezier(.2,.8,.3,1); }
+@keyframes cart-bounce { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.24) rotate(-8deg); } 70% { transform: scale(.92) rotate(5deg); } }
+@media (max-width: 991.98px) {
+    body:has(.mobile-order-dock) .cart-toast { bottom: calc(78px + env(safe-area-inset-bottom)); }
+}
 .form-inline-add { display: inline; margin: 0; }
 .cart-table { width: 100%; border-collapse: collapse; }
 .cart-table th { text-align: left; font-size: .8rem; color: var(--c-muted); text-transform: uppercase; letter-spacing: .04em; padding: .5rem .75rem; border-bottom: 1px solid rgba(0,0,0,.1); }

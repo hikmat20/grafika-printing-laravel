@@ -40,6 +40,22 @@ class CartCheckoutTest extends TestCase
         $this->get('/keranjang')->assertSee('Keranjang masih kosong', false);
     }
 
+    public function test_tambah_keranjang_mendukung_respons_ajax_dan_beli_sekarang(): void
+    {
+        $this->postJson('/keranjang', ['slug' => 'fotocopy', 'qty' => 2, 'options' => ['Ukuran' => 'F4']])
+            ->assertOk()
+            ->assertJsonPath('message', 'Layanan berhasil ditambahkan ke keranjang.')
+            ->assertJsonPath('count', 2)
+            ->assertJsonPath('total', 600)
+            ->assertJsonPath('redirect', null);
+
+        $this->postJson('/keranjang', ['slug' => 'fotocopy', 'qty' => 1, 'go' => 1, 'options' => ['Ukuran' => 'A3']])
+            ->assertOk()
+            ->assertJsonPath('count', 3)
+            ->assertJsonPath('total', 1600)
+            ->assertJsonPath('redirect', route('cart.index'));
+    }
+
     public function test_slug_tidak_valid_ditolak(): void
     {
         $this->post('/keranjang', ['slug' => 'tidak-ada'])->assertSessionHasErrors('slug');

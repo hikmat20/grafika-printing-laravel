@@ -7,6 +7,7 @@ use App\Models\Service;
 use App\Support\Cart;
 use App\Support\Shipping;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -27,7 +28,7 @@ class CartController extends Controller
         ]);
     }
 
-    public function add(Request $request, Cart $cart): RedirectResponse
+    public function add(Request $request, Cart $cart): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'slug' => ['required', 'string', 'exists:services,slug'],
@@ -40,11 +41,20 @@ class CartController extends Controller
         $service = Service::active()->where('slug', $data['slug'])->firstOrFail();
         $cart->add($service, $data['options'] ?? [], (int) ($data['qty'] ?? 1));
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Layanan berhasil ditambahkan ke keranjang.',
+                'count' => $cart->count(),
+                'total' => $cart->total(),
+                'redirect' => $request->boolean('go') ? route('cart.index') : null,
+            ]);
+        }
+
         if ($request->boolean('go')) {
             return redirect()->route('cart.index');
         }
 
-        return back()->with('cart_added', $service->name.' ditambahkan ke keranjang.');
+        return back()->with('cart_added', 'Layanan berhasil ditambahkan ke keranjang.');
     }
 
     public function update(Request $request, string $key, Cart $cart): RedirectResponse
