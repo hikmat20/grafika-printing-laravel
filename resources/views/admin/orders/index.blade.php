@@ -36,7 +36,9 @@
                 <strong>Semua pesanan</strong>
                 <small>Seluruh riwayat</small>
             </span>
-            <span class="ops-shortcut-count">{{ number_format($totalOrders) }}</span>
+            @if($totalOrders > 0)
+                <span class="ops-shortcut-count" aria-label="{{ number_format($totalOrders) }} pesanan">{{ number_format($totalOrders) }}</span>
+            @endif
         </a>
 
         @foreach($statusLabels as $key => $label)
@@ -46,7 +48,9 @@
                     <strong>{{ $label }}</strong>
                     <small>{{ ['diterima' => 'Perlu diproses', 'diproses' => 'Sedang dikerjakan', 'siap' => 'Menunggu serah terima', 'selesai' => 'Sudah beres'][$key] }}</small>
                 </span>
-                <span class="ops-shortcut-count">{{ number_format($statusCounts[$key] ?? 0) }}</span>
+                @if(($statusCounts[$key] ?? 0) > 0)
+                    <span class="ops-shortcut-count" aria-label="{{ number_format($statusCounts[$key]) }} pesanan">{{ number_format($statusCounts[$key]) }}</span>
+                @endif
             </a>
         @endforeach
     </section>
