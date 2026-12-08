@@ -23,14 +23,17 @@
                                 <td data-label="Layanan">
                                     <div class="cart-item">
                                         <img src="{{ img($l->service->image) }}" alt="" width="72" height="54">
-                                        <div><a href="{{ route('services.show', $l->service) }}"><strong>{{ $l->service->name }}</strong></a>
+                                        <div class="cart-item-info"><a href="{{ route('services.show', $l->service) }}"><strong>{{ $l->service->name }}</strong></a>
                                             @if($l->options)<p class="cart-opts">{{ collect($l->options)->map(fn ($v, $k) => "$k: $v")->implode(' • ') }}</p>@endif</div>
+                                            <span class="cart-item-price">{{ rupiah($l->unit_price) }} <small>/ {{ $l->service->unit }}</small></span>
                                     </div>
                                 </td>
                                 <td data-label="Harga">{{ rupiah($l->unit_price) }}<br><small class="text-muted-x">/ {{ $l->service->unit }}</small></td>
                                 <td data-label="Jumlah">
                                     <form class="qty-form" method="post" action="{{ route('cart.update', $l->key) }}">@csrf @method('PATCH')
+                                        <button class="cart-qty-step" type="button" data-cart-qty-step="-1" aria-label="Kurangi jumlah {{ $l->service->name }}">−</button>
                                         <input class="form-control form-control-sm" type="number" name="qty" min="0" max="{{ \App\Support\Cart::MAX_QTY }}" value="{{ $l->qty }}" aria-label="Jumlah {{ $l->service->name }}">
+                                        <button class="cart-qty-step" type="button" data-cart-qty-step="1" aria-label="Tambah jumlah {{ $l->service->name }}">+</button>
                                         <button class="btn btn-outline-brand btn-sm" type="submit">Ubah</button>
                                     </form>
                                 </td>

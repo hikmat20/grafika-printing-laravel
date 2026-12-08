@@ -21,6 +21,20 @@
 .filter-bar > * { min-width: 0; max-width: 100%; }
 .filter-bar .search-input { max-width: 460px; }
 .result-count { margin: 0 0 1.25rem; font-size: .875rem; color: var(--c-muted); }
+.cart-item-price { display: none; }
+.cart-qty-step { display: none; }
+@media (max-width: 991.98px) {
+  html[data-template="grafika"] .footer-trust ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-template="grafika"] .footer-trust li {
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: .65rem;
+    text-align: center;
+  }
+  html[data-template="grafika"] .footer-trust li .i { width: 1.75rem; height: 1.75rem; }
+  html[data-template="grafika"] .footer-trust li span { min-width: 0; }
+}
 
 .svc-list .service-card { height: 100%; }
 .related-services-track {
@@ -273,16 +287,24 @@ main .h3, main .h4, main .h5 { font-family: var(--font-heading); font-weight: 70
   .cart-table td { min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
   .cart-table td:first-child { grid-column: 1 / -1; padding-bottom: .7rem; border-bottom: 1px solid var(--c-border); }
   .cart-table td:first-child::before { content: none; }
-  .cart-table td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; margin-bottom: .2rem; color: var(--c-muted); font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-  .cart-table td[data-label="Jumlah"] { grid-column: 1 / -1; }
-  .cart-table td[data-label="Jumlah"]::before { margin-bottom: .35rem; }
-  .cart-table td[data-label=" "] { grid-column: 2; grid-row: 2; justify-self: end; align-self: end; }
-  .cart-table .cart-item { gap: .7rem; align-items: center; }
-  .cart-table .cart-item img { flex: 0 0 64px; width: 64px; height: 56px; }
-  .cart-table .cart-item > div { min-width: 0; overflow-wrap: anywhere; }
+  .cart-table td[data-label]:not(:first-child)::before { content: none; }
+  .cart-table td[data-label="Harga"],
+  .cart-table td[data-label="Subtotal"] { display: none; }
+  .cart-table td[data-label="Jumlah"] { grid-column: 1; grid-row: 2; align-self: center; }
+  .cart-table td[data-label=" "] { grid-column: 2; grid-row: 2; justify-self: end; align-self: center; }
+  .cart-table .cart-item { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: .7rem; align-items: center; }
+  .cart-table .cart-item img { grid-row: span 2; flex: none; width: 72px; height: 72px; object-fit: cover; border-radius: 10px; }
+  .cart-table .cart-item-info { min-width: 0; overflow-wrap: anywhere; }
+  .cart-table .cart-item-price { grid-column: 2; font-size: .95rem; font-weight: 800; color: var(--c-text); }
+  .cart-table .cart-item-price small { color: var(--c-muted); font-size: .75rem; font-weight: 500; }
   .cart-table .cart-opts { font-size: .75rem; }
-  .cart-table .qty-form { flex-wrap: wrap; }
-  .cart-table .qty-form input { width: 88px; }
+  .cart-table .qty-form { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0; overflow: hidden; border: 1px solid var(--c-border); border-radius: 999px; background: var(--c-surface); }
+  .cart-table .qty-form input { width: 34px; min-height: 32px; padding: .2rem 0; border: 0; border-radius: 0; background: transparent; text-align: center; -moz-appearance: textfield; }
+  .cart-table .qty-form input::-webkit-outer-spin-button,
+  .cart-table .qty-form input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .cart-table .cart-qty-step { display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--c-text); font-size: 1.15rem; line-height: 1; cursor: pointer; }
+  .cart-table .qty-form > .btn[type="submit"] { display: none; }
+  .cart-table td[data-label=" "] .btn { display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; padding: 0; border-radius: 50%; background: var(--c-surface); }
   .checkout-card { padding: 1rem; border-radius: var(--r-card); }
   .checkout-card fieldset { min-width: 0; }
   .checkout-card .form-check-label { overflow-wrap: anywhere; }

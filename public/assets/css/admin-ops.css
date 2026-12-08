@@ -200,6 +200,23 @@
 .ops-stat.is-warn::before { background: #F59E0B; }
 .ops-stat.is-ok::before { background: #22A06B; }
 .ops-stat.is-muted::before { background: #9AA7B8; }
+.ops-stat.is-danger::before { background: #E5484D; }
+.ops-stat-message { color: inherit; text-decoration: none; transition: transform .15s, box-shadow .15s; }
+.ops-stat-message:hover { color: inherit; transform: translateY(-2px); box-shadow: 0 7px 18px rgba(229,72,77,.12); }
+.ops-stat.is-danger .ops-stat-ico { background: #FDEBEC; color: #D92D36; }
+.ops-stat.is-danger .ops-stat-value { color: #C62832; }
+.ops-unread-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 21px;
+    padding: .2rem .5rem;
+    border-radius: 999px;
+    background: #FDEBEC;
+    color: #C62832;
+    font-size: .64rem;
+    font-weight: 800;
+    line-height: 1;
+}
 
 .ops-stat-ico {
     grid-row: span 2;

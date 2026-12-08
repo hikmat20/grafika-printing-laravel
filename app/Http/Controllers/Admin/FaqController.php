@@ -13,7 +13,7 @@ class FaqController extends CrudController
     protected string $title = 'FAQ';
     protected string $singular = 'FAQ';
     protected string $orderBy = 'sort';
-    protected array $columns = ['question' => 'Pertanyaan', 'group.name' => 'Grup', 'featured' => 'Di beranda', 'sort' => 'Urutan'];
+    protected array $columns = ['question' => 'Pertanyaan', 'group.name' => 'Grup', 'featured' => 'Di beranda'];
 
     protected function with(): array
     {
@@ -28,7 +28,6 @@ class FaqController extends CrudController
             ['name' => 'question', 'label' => 'Pertanyaan', 'type' => 'text', 'rules' => ['required', 'max:255']],
             ['name' => 'answer', 'label' => 'Jawaban', 'type' => 'textarea', 'rules' => ['required', 'max:3000']],
             ['name' => 'featured', 'label' => 'Tampilkan di beranda', 'type' => 'checkbox'],
-            ['name' => 'sort', 'label' => 'Urutan', 'type' => 'number', 'rules' => ['nullable', 'integer', 'min:0']],
         ];
     }
 }

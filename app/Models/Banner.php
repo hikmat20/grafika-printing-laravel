@@ -6,7 +6,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class Banner extends Model
 {
-    protected $fillable = ['eyebrow', 'title', 'text', 'image', 'image_alt', 'cta_label', 'cta_url', 'is_active', 'sort'];
+    protected $fillable = [
+        'eyebrow', 'title', 'text', 'layout', 'background_color', 'image_position', 'image', 'image_mobile',
+        'image_alt', 'image_link', 'mobile_layout', 'mobile_image_position',
+        'cta_label', 'cta_url', 'is_active', 'sort',
+    ];
 
     protected function casts(): array
     {

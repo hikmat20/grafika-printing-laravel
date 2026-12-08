@@ -24,7 +24,6 @@ class RegionController extends CrudController
             ['name' => 'province', 'label' => 'Provinsi', 'type' => 'text', 'rules' => ['required', 'max:120']],
             ['name' => 'group', 'label' => 'Zona tarif', 'type' => 'select', 'rules' => ['required', 'string', 'max:40'], 'options' => $groups],
             ['name' => 'slug', 'label' => 'Slug (kosongkan agar otomatis)', 'type' => 'text', 'rules' => $this->slugRules($record, 'regions')],
-            ['name' => 'sort', 'label' => 'Urutan', 'type' => 'number', 'rules' => ['nullable', 'integer', 'min:0']],
         ];
     }
 }

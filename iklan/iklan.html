@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Smart Printing — Iklan</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1080px; height:1920px; overflow:hidden; }
+  body {
+    font-family: "Segoe UI", "Arial", sans-serif;
+    background:
+      radial-gradient(1200px 900px at 50% 30%, #ffffff 0%, #f4f8ff 55%, #eaf1fb 100%);
+    position:relative;
+    display:flex; flex-direction:column; align-items:center;
+  }
+
+  /* --- aksen brand halus, tidak mengalihkan --- */
+  .accent { position:absolute; border-radius:50%; filter:blur(60px); opacity:.35; pointer-events:none; }
+  .a1 { width:420px; height:420px; background:#ffd23f; top:-140px; right:-160px; }
+  .a2 { width:520px; height:520px; background:#1a53b0; bottom:-220px; left:-200px; opacity:.18; }
+
+  /* --- brand bar --- */
+  .brand {
+    margin-top:70px; display:flex; align-items:center; gap:22px;
+    opacity:0; animation:fadeIn .9s ease .3s forwards; z-index:5;
+  }
+  .logo-mark { width:96px; height:96px; position:relative; }
+  .logo-mark svg { width:100%; height:100%; }
+  .brand-name { font-size:56px; font-weight:800; color:#12458f; line-height:1; letter-spacing:-1px; }
+  .brand-name span { color:#f5b400; }
+
+  /* --- hero produk: fokus sepanjang iklan --- */
+  .hero {
+    width:820px; margin-top:36px; position:relative; z-index:4;
+    opacity:0; transform:scale(.9) translateY(40px);
+    animation:heroIn 1.2s cubic-bezier(.2,.8,.25,1) .5s forwards;
+  }
+  .hero img {
+    width:100%; display:block; border-radius:26px;
+    box-shadow:0 40px 80px -30px rgba(18,60,120,.35), 0 8px 24px rgba(18,60,120,.10);
+    animation:float 5s ease-in-out 1.7s infinite;
+  }
+  .hero .shine {
+    position:absolute; inset:0; border-radius:26px; overflow:hidden; pointer-events:none;
+  }
+  .hero .shine::after {
+    content:""; position:absolute; top:-60%; left:-120%; width:60%; height:220%;
+    background:linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent);
+    transform:rotate(8deg);
+    animation:sweep 2.2s ease 2.4s 2;
+  }
+
+  /* --- panggung teks --- */
+  .stage {
+    position:absolute; left:0; right:0; bottom:0; height:660px; z-index:6;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+    padding:0 70px;
+  }
+  .panel { position:absolute; left:70px; right:70px; text-align:center; opacity:0; }
+
+  .headline { font-size:78px; font-weight:800; color:#0f2f63; line-height:1.08; letter-spacing:-2px; }
+  .headline em { font-style:normal; color:#1a53b0; }
+  .sub { margin-top:22px; font-size:36px; color:#48607f; font-weight:500; }
+
+  .panel.h1 { top:60px; animation:panel 3.0s ease 1.4s forwards; }
+
+  /* fitur */
+  .feats { top:60px; display:flex; flex-direction:column; gap:26px; align-items:center; }
+  .feats .label { font-size:40px; font-weight:700; color:#12458f; letter-spacing:6px; text-transform:uppercase; margin-bottom:6px; }
+  .chip {
+    display:flex; align-items:center; gap:20px; width:100%; max-width:840px;
+    background:#ffffff; border:2px solid #dce8f8; border-radius:24px;
+    padding:26px 36px; text-align:left;
+    box-shadow:0 18px 40px -22px rgba(18,60,120,.45);
+    opacity:0; transform:translateX(-50px);
+  }
+  .chip .ico {
+    width:74px; height:74px; border-radius:18px; flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center; font-size:38px;
+    background:linear-gradient(135deg,#1a53b0,#2f6fd0); color:#fff;
+  }
+  .chip:nth-child(3) .ico { background:linear-gradient(135deg,#f5b400,#ffd23f); color:#5a4200; }
+  .chip .txt b { display:block; font-size:38px; color:#0f2f63; font-weight:800; }
+  .chip .txt span { font-size:28px; color:#5d7391; }
+  .panel.f1 { animation:panel 3.2s ease 4.4s forwards; }
+  .panel.f1 .chip:nth-child(2) { animation:chipIn .7s cubic-bezier(.2,.8,.25,1) 5.0s forwards; }
+  .panel.f1 .chip:nth-child(3) { animation:chipIn .7s cubic-bezier(.2,.8,.25,1) 5.5s forwards; }
+  .panel.f1 .chip:nth-child(4) { animation:chipIn .7s cubic-bezier(.2,.8,.25,1) 6.0s forwards; }
+
+  /* kepuasan */
+  .panel.s1 { top:90px; animation:panel 2.6s ease 8.0s forwards; }
+  .panel.s1 .big { font-size:64px; font-weight:800; color:#0f2f63; line-height:1.15; }
+  .panel.s1 .big i { font-style:normal; color:#f5b400; }
+  .panel.s1 .small { margin-top:20px; font-size:34px; color:#48607f; }
+
+  /* CTA */
+  .panel.c1 { top:60px; animation:panelLast 1.1s ease 10.4s forwards; }
+  .panel.c1 .cta-title { font-size:70px; font-weight:800; color:#0f2f63; line-height:1.1; letter-spacing:-1.5px; }
+  .panel.c1 .price {
+    margin-top:24px; display:inline-flex; align-items:center; gap:16px;
+    background:#fff7dd; border:2px solid #ffe08a; color:#8a6100;
+    font-size:34px; font-weight:700; padding:16px 34px; border-radius:999px;
+  }
+  .btn {
+    margin-top:34px; display:flex; gap:26px; justify-content:center; width:100%;
+  }
+  .btn .primary {
+    background:linear-gradient(135deg,#1a53b0,#2f6fd0); color:#fff;
+    font-size:36px; font-weight:800; padding:28px 46px; border-radius:999px;
+    white-space:nowrap;
+    box-shadow:0 24px 50px -18px rgba(26,83,176,.75);
+    animation:pulse 1.6s ease 11s infinite;
+  }
+  .btn .ghost {
+    background:#fff; color:#12458f; border:3px solid #12458f;
+    font-size:36px; font-weight:800; padding:25px 42px; border-radius:999px;
+    white-space:nowrap;
+  }
+  .brandline { margin-top:30px; font-size:30px; color:#7a8ca6; letter-spacing:3px; text-transform:uppercase; }
+
+  @keyframes fadeIn { to { opacity:1; } }
+  @keyframes heroIn { to { opacity:1; transform:scale(1) translateY(0); } }
+  @keyframes float { 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-18px); } }
+  @keyframes sweep { 0%{ left:-120%; } 100%{ left:160%; } }
+  @keyframes panel {
+    0% { opacity:0; transform:translateY(26px); }
+    12%,84% { opacity:1; transform:translateY(0); }
+    100% { opacity:0; transform:translateY(-18px); }
+  }
+  @keyframes panelLast {
+    0% { opacity:0; transform:translateY(26px); }
+    100% { opacity:1; transform:translateY(0); }
+  }
+  @keyframes chipIn { to { opacity:1; transform:translateX(0); } }
+  @keyframes pulse {
+    0%,100% { transform:scale(1); }
+    50% { transform:scale(1.05); }
+  }
+</style>
+</head>
+<body>
+  <div class="accent a1"></div>
+  <div class="accent a2"></div>
+
+  <div class="brand">
+    <div class="logo-mark">
+      <svg viewBox="0 0 100 100">
+        <path d="M62 22 C62 12, 46 10, 38 16 C28 24, 34 38, 46 42 C60 47, 64 60, 54 70 C46 78, 30 76, 26 68"
+              fill="none" stroke="#12458f" stroke-width="13" stroke-linecap="round"/>
+        <path d="M26 68 C22 60, 30 52, 42 54"
+              fill="none" stroke="#f5b400" stroke-width="13" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="brand-name">Smart<span>Printing</span></div>
+  </div>
+
+  <div class="hero">
+    <img src="product.jpg" alt="Tas cetak Smart Printing">
+    <div class="shine"></div>
+  </div>
+
+  <div class="stage">
+    <div class="panel h1">
+      <div class="headline">Cetak Apa Pun,<br><em>Jadi Lebih Mudah</em></div>
+      <div class="sub">Digital printing premium untuk semua kebutuhan</div>
+    </div>
+
+    <div class="panel f1 feats">
+      <div class="label">Kenapa Smart Printing</div>
+      <div class="chip">
+        <div class="ico">&#9635;</div>
+        <div class="txt"><b>Bahan Premium</b><span>Kertas tebal &amp; laminasi rapi, awet dipakai</span></div>
+      </div>
+      <div class="chip">
+        <div class="ico">&#10022;</div>
+        <div class="txt"><b>Cetakan Tajam</b><span>Warna cerah &amp; presisi di setiap detail</span></div>
+      </div>
+      <div class="chip">
+        <div class="ico">&#9733;</div>
+        <div class="txt"><b>Harga Terjangkau</b><span>Kualitas premium, tetap ramah di kantong</span></div>
+      </div>
+    </div>
+
+    <div class="panel s1">
+      <div class="big">Kepuasan Pelanggan<br>adalah <i>Prioritas Kami</i></div>
+      <div class="small">Ribuan pelanggan puas dengan hasil cetak kami</div>
+    </div>
+
+    <div class="panel c1">
+      <div class="cta-title">Pesan Cetak Anda<br>Hari Ini</div>
+      <div class="price">Mulai terjangkau &mdash; gratis konsultasi desain</div>
+      <div class="btn">
+        <div class="primary">Belanja Sekarang</div>
+        <div class="ghost">Pelajari Lebih Lanjut</div>
+      </div>
+      <div class="brandline">Smart Printing</div>
+    </div>
+  </div>
+</body>
+</html>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\Article;
+use App\Models\Service;
 use Illuminate\Database\Eloquent\Model;
 
 class ArticleController extends CrudController
@@ -27,9 +28,11 @@ class ArticleController extends CrudController
             ['name' => 'image', 'label' => 'Gambar', 'type' => 'image', 'rules' => ['nullable', 'max:255']],
             ['name' => 'image_alt', 'label' => 'Teks alternatif gambar', 'type' => 'text', 'rules' => ['nullable', 'max:255']],
             ['name' => 'excerpt', 'label' => 'Ringkasan', 'type' => 'textarea', 'rules' => ['nullable', 'max:600']],
-            ['name' => 'body', 'label' => 'Isi artikel (JSON blok)', 'type' => 'json', 'rows' => 14,
-                'help' => 'Daftar blok: {"type":"p","text":"..."}, {"type":"h2","text":"..."}, {"type":"ul","items":["..."]}, {"type":"note","text":"..."}'],
-            ['name' => 'services', 'label' => 'Layanan terkait (JSON daftar slug)', 'type' => 'json', 'rows' => 2, 'help' => 'Contoh: ["print-a4"]'],
+            ['name' => 'body', 'label' => 'Isi artikel', 'type' => 'json', 'editor' => 'article-body',
+                'help' => 'Susun artikel per blok. Untuk daftar poin, tulis satu poin per baris.'],
+            ['name' => 'services', 'label' => 'Layanan terkait', 'type' => 'json', 'editor' => 'service-list',
+                'options' => Service::query()->orderBy('name')->get()->mapWithKeys(fn (Service $service) => [$service->slug => $service->name.' — '.$service->slug])->all(),
+                'help' => 'Pilih layanan yang ingin ditautkan pada artikel ini.'],
             ['name' => 'is_published', 'label' => 'Terbitkan', 'type' => 'checkbox'],
         ];
     }

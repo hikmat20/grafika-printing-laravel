@@ -105,6 +105,85 @@
     }
 
     /* ======================================================================
+       2. Halaman daftar: drag-and-drop untuk mengatur urutan tampil
+       ====================================================================== */
+    $$('[data-crud-reorder]').forEach(function (body) {
+        var dragged = null;
+        var rows = function () { return $$('[data-reorder-row]', body); };
+
+        function updateNumbers() {
+            rows().forEach(function (row, index) {
+                var number = $('[data-row-number]', row);
+                if (number) { number.textContent = String(index + 1); }
+            });
+        }
+
+        rows().forEach(function (row) {
+            row.addEventListener('dragstart', function (event) {
+                if (!event.target.closest('.crud-drag-handle')) {
+                    event.preventDefault();
+                    return;
+                }
+                dragged = row;
+                row.classList.add('is-dragging');
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', row.getAttribute('data-reorder-id'));
+            });
+            row.addEventListener('dragend', function () {
+                row.classList.remove('is-dragging');
+                rows().forEach(function (item) { item.classList.remove('is-drop-target'); });
+                dragged = null;
+            });
+            row.addEventListener('dragover', function (event) {
+                if (!dragged || dragged === row) { return; }
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+                row.classList.add('is-drop-target');
+            });
+            row.addEventListener('dragleave', function (event) {
+                if (!row.contains(event.relatedTarget)) { row.classList.remove('is-drop-target'); }
+            });
+            row.addEventListener('drop', function (event) {
+                event.preventDefault();
+                row.classList.remove('is-drop-target');
+                if (!dragged || dragged === row) { return; }
+                var bounds = row.getBoundingClientRect();
+                body.insertBefore(dragged, event.clientY < bounds.top + bounds.height / 2 ? row : row.nextElementSibling);
+                updateNumbers();
+            });
+        });
+
+        body.addEventListener('dragend', function (event) {
+            if (!event.target.closest('[data-reorder-row]')) { return; }
+            var ids = rows().map(function (row) { return row.getAttribute('data-reorder-id'); });
+            fetch(body.getAttribute('data-reorder-url'), {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': body.getAttribute('data-reorder-token'),
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ ids: ids })
+            }).then(function (response) {
+                if (!response.ok) { throw new Error('Gagal menyimpan urutan. Muat ulang halaman lalu coba lagi.'); }
+                return response.json();
+            }).then(function (result) {
+                var status = document.createElement('div');
+                status.className = 'crud-reorder-saved';
+                status.setAttribute('role', 'status');
+                status.textContent = result.message || 'Urutan berhasil disimpan.';
+                body.closest('.crud-card').prepend(status);
+                window.setTimeout(function () { status.classList.add('is-hidden'); }, 2200);
+                window.setTimeout(function () { status.remove(); }, 2600);
+            }).catch(function (error) {
+                window.alert(error.message);
+                window.location.reload();
+            });
+        });
+    });
+
+    /* ======================================================================
        3. Halaman formulir
        ====================================================================== */
     var page = $('.crud-form-page');
@@ -113,6 +192,484 @@
     var form = document.getElementById('crud-form');
     var hint = $('[data-save-hint]');
     var dirty = false;
+
+    /* ---------- Editor tabel untuk field yang disimpan sebagai JSON ---------- */
+    function initJsonTable(wrapper) {
+        var source = $('[data-json-source]', wrapper);
+        var ui = $('[data-json-editor-ui]', wrapper);
+        var kind = wrapper.getAttribute('data-json-editor');
+        if (!source || !ui) { return; }
+
+        var options = {};
+        var rows = [];
+        try { options = JSON.parse(wrapper.getAttribute('data-json-options') || '{}'); } catch (e) { options = {}; }
+        try { rows = JSON.parse(source.value || '[]'); } catch (e) { rows = []; }
+        if (kind === 'variants') {
+            initVariantBuilder();
+            return;
+        }
+        if (!Array.isArray(rows)) { rows = []; }
+
+        function initVariantBuilder() {
+            var defaultPrice = parseInt(wrapper.getAttribute('data-json-default-price') || '0', 10) || 0;
+            var legacyOptions = [];
+            var config = {};
+            try { legacyOptions = JSON.parse(wrapper.getAttribute('data-json-legacy-options') || '[]'); } catch (e) { legacyOptions = []; }
+            try { config = JSON.parse(source.value || '{}'); } catch (e) { config = {}; }
+            var hasGeneratedVariants = !!(config && Array.isArray(config.combinations) && config.combinations.length);
+            var dimensions = hasGeneratedVariants && Array.isArray(config.dimensions)
+                ? config.dimensions
+                : (legacyOptions.length
+                    ? legacyOptions.map(function (option) { return { label: option.label || '', choices: option.choices || [] }; })
+                    : [{ label: 'Jenis bahan', choices: [] }, { label: 'Ukuran', choices: [] }, { label: 'Warna', choices: [] }]);
+            var combinations = hasGeneratedVariants ? config.combinations : [];
+
+            function el(tag, className, text) {
+                var node = document.createElement(tag);
+                if (className) { node.className = className; }
+                if (text != null) { node.textContent = text; }
+                return node;
+            }
+            function parseChoices(value) {
+                return Array.from(new Set(String(value || '').split(/[,\n\r]+/).map(function (item) { return item.trim(); }).filter(Boolean)));
+            }
+            function createDimensionRow(dimension) {
+                var row = el('tr', 'crud-variant-dimension');
+                var labelCell = el('td');
+                var label = el('input', 'form-control crud-json-control');
+                label.type = 'text';
+                label.maxLength = 40;
+                label.placeholder = 'Contoh: Jenis bahan';
+                label.value = dimension.label || '';
+                label.setAttribute('aria-label', 'Nama dimensi varian');
+                labelCell.appendChild(label);
+                var valuesCell = el('td');
+                var values = el('textarea', 'form-control crud-json-control');
+                values.rows = 2;
+                values.placeholder = 'Ketik pilihan, pisahkan dengan koma atau baris baru';
+                values.value = Array.isArray(dimension.choices) ? dimension.choices.join(', ') : '';
+                values.setAttribute('aria-label', 'Nilai dimensi varian');
+                valuesCell.appendChild(values);
+                var actionCell = el('td', 'crud-json-actions');
+                var remove = el('button', 'crud-json-remove', 'Hapus');
+                remove.type = 'button';
+                remove.addEventListener('click', function () {
+                    row.remove();
+                    markNeedsGenerate();
+                });
+                actionCell.appendChild(remove);
+                row.append(labelCell, valuesCell, actionCell);
+                row._label = label;
+                row._values = values;
+                [label, values].forEach(function (control) {
+                    control.addEventListener('input', markNeedsGenerate);
+                });
+                return row;
+            }
+
+            function currentDimensions(showErrors) {
+                var dims = [];
+                var invalid = false;
+                Array.from(dimensionBody.querySelectorAll('.crud-variant-dimension')).forEach(function (row) {
+                    var label = row._label.value.trim();
+                    var choices = parseChoices(row._values.value);
+                    if (!label && !choices.length) { return; }
+                    if (!label || !choices.length) { invalid = true; }
+                    dims.push({ label: label, choices: choices });
+                });
+                if (showErrors && invalid) { showError('Lengkapi nama dimensi dan nilainya, atau hapus baris yang kosong.'); }
+                return invalid ? null : dims;
+            }
+
+            var shell = el('div', 'crud-variant-builder');
+            var intro = el('div', 'crud-variant-intro');
+            intro.appendChild(el('strong', '', '1. Atur dimensi pilihan'));
+            intro.appendChild(el('p', '', 'Contoh: Jenis bahan, Ukuran, dan Warna. Setiap nilai dipisahkan dengan koma atau baris baru. Dimensi lain seperti finishing juga bisa ditambahkan.'));
+            shell.appendChild(intro);
+
+            var legacyNotice = el('div', 'crud-variant-legacy');
+            legacyNotice.textContent = 'Layanan ini masih memakai opsi/harga lama. Setelah kombinasi digenerate dan disimpan, data varian baru menjadi sumber pilihan dan harga.';
+            if (!legacyOptions.length || hasGeneratedVariants) { legacyNotice.hidden = true; }
+            shell.appendChild(legacyNotice);
+
+            var dimensionWrap = el('div', 'crud-json-table-wrap');
+            var dimensionTable = el('table', 'crud-json-table crud-variant-dimensions');
+            var dimensionHead = el('thead');
+            var dimensionHeadRow = el('tr');
+            ['Nama dimensi', 'Nilai pilihan', ''].forEach(function (text) { dimensionHeadRow.appendChild(el('th', '', text)); });
+            dimensionHead.appendChild(dimensionHeadRow);
+            var dimensionBody = el('tbody');
+            dimensionTable.append(dimensionHead, dimensionBody);
+            dimensionWrap.appendChild(dimensionTable);
+            shell.appendChild(dimensionWrap);
+
+            var dimensionActions = el('div', 'crud-variant-actions');
+            var addDimension = el('button', 'btn btn-outline-brand crud-json-add', '＋ Tambah dimensi');
+            addDimension.type = 'button';
+            dimensionActions.appendChild(addDimension);
+            var generate = el('button', 'btn btn-brand crud-variant-generate', 'Generate kombinasi');
+            generate.type = 'button';
+            generate.appendChild(el('span', '', ''));
+            dimensionActions.appendChild(generate);
+            shell.appendChild(dimensionActions);
+
+            var matrixTitle = el('div', 'crud-variant-matrix-title');
+            matrixTitle.appendChild(el('strong', '', '2. Isi harga setiap kombinasi'));
+            matrixTitle.appendChild(el('p', '', 'Harga di tabel ini dipakai sekaligus untuk pilihan pelanggan dan daftar harga di situs.'));
+            shell.appendChild(matrixTitle);
+            var matrixWrap = el('div', 'crud-json-table-wrap crud-variant-matrix-wrap');
+            var matrix = el('table', 'crud-json-table crud-variant-matrix');
+            var matrixHead = el('thead');
+            var matrixBody = el('tbody');
+            matrix.append(matrixHead, matrixBody);
+            matrixWrap.appendChild(matrix);
+            shell.appendChild(matrixWrap);
+            var matrixEmpty = el('p', 'crud-json-empty', 'Belum ada kombinasi. Atur dimensi lalu tekan “Generate kombinasi”.');
+            shell.appendChild(matrixEmpty);
+            var error = el('p', 'crud-error crud-variant-error');
+            error.hidden = true;
+            shell.appendChild(error);
+            ui.appendChild(shell);
+
+            function showError(message) {
+                error.textContent = message || '';
+                error.hidden = !message;
+            }
+            function markNeedsGenerate() {
+                wrapper.setAttribute('data-variants-needs-generate', 'true');
+                showError('');
+            }
+            function dimensionsFromRows() {
+                return Array.from(dimensionBody.querySelectorAll('.crud-variant-dimension')).map(function (row) {
+                    return { label: row._label.value.trim(), choices: parseChoices(row._values.value) };
+                });
+            }
+            function sync() {
+                var dims = currentDimensions(false) || [];
+                var combos = Array.from(matrixBody.querySelectorAll('tr[data-variant-row]')).map(function (row) {
+                    var values = {};
+                    dims.forEach(function (dimension, index) {
+                        values[dimension.label] = row.querySelector('[data-variant-value="' + index + '"]').textContent;
+                    });
+                    return {
+                        values: values,
+                        price: parseInt(row.querySelector('[data-variant-price]').value || '0', 10) || 0,
+                        note: row.querySelector('[data-variant-note]').value.trim()
+                    };
+                });
+                if (combos.length && wrapper.getAttribute('data-variants-needs-generate') !== 'true') {
+                    config = { dimensions: dims, combinations: combos };
+                    source.value = JSON.stringify(config, null, 2);
+                } else if (!combos.length) {
+                    source.value = '[]';
+                }
+                matrixEmpty.hidden = combos.length > 0;
+                matrixWrap.hidden = combos.length === 0;
+            }
+            function renderMatrix(dims, combos) {
+                matrixHead.innerHTML = '';
+                matrixBody.innerHTML = '';
+                var headRow = el('tr');
+                dims.forEach(function (dimension) { headRow.appendChild(el('th', '', dimension.label)); });
+                ['Harga (Rp)', 'Catatan'].forEach(function (label) { headRow.appendChild(el('th', '', label)); });
+                matrixHead.appendChild(headRow);
+                combos.forEach(function (combination) {
+                    var row = el('tr');
+                    row.setAttribute('data-variant-row', '');
+                    dims.forEach(function (dimension, index) {
+                        var cell = el('td');
+                        cell.appendChild(el('span', 'crud-variant-value', combination.values[dimension.label] || ''));
+                        cell.querySelector('span').setAttribute('data-variant-value', String(index));
+                        row.appendChild(cell);
+                    });
+                    var priceCell = el('td');
+                    var price = el('input', 'form-control crud-json-control');
+                    price.type = 'number'; price.min = '0'; price.step = '1'; price.inputMode = 'numeric';
+                    price.value = combination.price == null ? defaultPrice : combination.price;
+                    price.setAttribute('data-variant-price', '');
+                    price.setAttribute('aria-label', 'Harga varian');
+                    priceCell.appendChild(price); row.appendChild(priceCell);
+                    var noteCell = el('td');
+                    var note = el('input', 'form-control crud-json-control');
+                    note.type = 'text'; note.maxLength = 120; note.value = combination.note || '';
+                    note.placeholder = 'Opsional'; note.setAttribute('data-variant-note', ''); note.setAttribute('aria-label', 'Catatan varian');
+                    noteCell.appendChild(note); row.appendChild(noteCell);
+                    matrixBody.appendChild(row);
+                    [price, note].forEach(function (control) {
+                        control.addEventListener('input', sync);
+                        control.addEventListener('change', sync);
+                    });
+                });
+                sync();
+            }
+            function signature(values, dims) {
+                return JSON.stringify(dims.map(function (dimension) { return values[dimension.label] || ''; }));
+            }
+            function generateMatrix() {
+                var dims = currentDimensions(true);
+                if (!dims || !dims.length) { showError('Tambahkan minimal satu dimensi beserta nilai pilihannya.'); return; }
+                if (dims.length > 6) { showError('Maksimal 6 dimensi dapat digabungkan.'); return; }
+                var labels = dims.map(function (dimension) { return dimension.label.toLowerCase(); });
+                if (new Set(labels).size !== labels.length) { showError('Nama dimensi tidak boleh berulang.'); return; }
+                var total = dims.reduce(function (amount, dimension) { return amount * dimension.choices.length; }, 1);
+                if (dims.some(function (dimension) { return dimension.choices.length > 30; }) || total > 500) {
+                    showError('Kombinasi maksimal 500. Kurangi jumlah pilihan pada dimensi.'); return;
+                }
+
+                var prior = {};
+                if (config && Array.isArray(config.combinations) && Array.isArray(config.dimensions)) {
+                    config.combinations.forEach(function (combination) {
+                        prior[signature(combination.values || {}, config.dimensions)] = combination;
+                    });
+                } else {
+                    Array.from(matrixBody.querySelectorAll('tr[data-variant-row]')).forEach(function (row) {
+                        var values = {};
+                        dims.forEach(function (dimension, index) {
+                            var cell = row.querySelector('[data-variant-value="' + index + '"]');
+                            if (cell) { values[dimension.label] = cell.textContent; }
+                        });
+                        var priceInput = row.querySelector('[data-variant-price]');
+                        if (priceInput) { prior[signature(values, dims)] = { price: priceInput.value }; }
+                    });
+                }
+
+                var products = [{}];
+                dims.forEach(function (dimension) {
+                    var next = [];
+                    products.forEach(function (product) {
+                        dimension.choices.forEach(function (choice) {
+                            var values = Object.assign({}, product);
+                            values[dimension.label] = choice;
+                            next.push(values);
+                        });
+                    });
+                    products = next;
+                });
+                var generated = products.map(function (values) {
+                    var old = prior[signature(values, dims)];
+                    return {
+                        values: values,
+                        price: old && old.price != null ? old.price : defaultPrice,
+                        note: old && old.note ? old.note : ''
+                    };
+                });
+                dimensions = dims;
+                combinations = generated;
+                config = { dimensions: dims, combinations: generated };
+                wrapper.removeAttribute('data-variants-needs-generate');
+                showError('');
+                legacyNotice.hidden = true;
+                renderMatrix(dims, generated);
+            }
+
+            dimensions.forEach(function (dimension) { dimensionBody.appendChild(createDimensionRow(dimension)); });
+            addDimension.addEventListener('click', function () {
+                var row = createDimensionRow({ label: '', choices: [] });
+                dimensionBody.appendChild(row);
+                row._label.focus();
+                markNeedsGenerate();
+            });
+            generate.addEventListener('click', generateMatrix);
+            if (hasGeneratedVariants) {
+                renderMatrix(config.dimensions, config.combinations);
+            } else {
+                matrixWrap.hidden = true;
+                matrixEmpty.hidden = false;
+            }
+            wrapper.classList.add('is-enhanced');
+            source.setAttribute('aria-hidden', 'true');
+            source.setAttribute('tabindex', '-1');
+            form.addEventListener('submit', function (event) {
+                if (wrapper.getAttribute('data-variants-needs-generate') === 'true') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    showError('Perubahan dimensi belum diterapkan. Tekan “Generate kombinasi” sebelum menyimpan.');
+                    generate.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                    generate.focus();
+                }
+            });
+        }
+
+        var schemas = {
+            specs: [
+                { key: 'label', label: 'Nama informasi', placeholder: 'Contoh: Ukuran' },
+                { key: 'value', label: 'Nilai', placeholder: 'Contoh: A4' }
+            ],
+            pricing: [
+                { key: 'spec', label: 'Spesifikasi', placeholder: 'Contoh: A4 hitam putih' },
+                { key: 'unit', label: 'Satuan', placeholder: 'Contoh: lembar' },
+                { key: 'price', label: 'Harga (Rp)', type: 'number', placeholder: '250' },
+                { key: 'note', label: 'Catatan', placeholder: 'Opsional' }
+            ],
+            faqs: [
+                { key: 'q', label: 'Pertanyaan', type: 'textarea', placeholder: 'Tulis pertanyaan pelanggan' },
+                { key: 'a', label: 'Jawaban', type: 'textarea', placeholder: 'Tulis jawaban singkat' }
+            ],
+            options: [
+                { key: 'label', label: 'Nama pilihan', placeholder: 'Contoh: Ukuran' },
+                { key: 'choices', label: 'Pilihan (pisahkan dengan koma)', placeholder: 'Contoh: A4, F4' },
+                { key: 'prices', label: 'Tambahan harga (opsional)', placeholder: 'Contoh: F4=500, A3=1000' }
+            ],
+            'service-list': [
+                { key: 'slug', label: 'Pilih layanan', type: 'select' }
+            ]
+        };
+        var schema = schemas[kind] || [];
+
+        function element(tag, className, text) {
+            var node = document.createElement(tag);
+            if (className) { node.className = className; }
+            if (text != null) { node.textContent = text; }
+            return node;
+        }
+
+        function parseOptions(data) {
+            if (kind === 'options') {
+                var choices = String(data.choices || '');
+                if (Array.isArray(data.choices)) { choices = data.choices.join(', '); }
+                var priceText = data.prices && typeof data.prices === 'object'
+                    ? Object.keys(data.prices).map(function (key) { return key + '=' + data.prices[key]; }).join(', ')
+                    : '';
+                return { label: data.label || '', choices: choices, prices: priceText };
+            }
+            if (kind === 'article-body') {
+                return { type: data.type || 'p', text: data.type === 'ul' ? (data.items || []).join('\n') : (data.text || '') };
+            }
+            if (kind === 'service-list') { return { slug: typeof data === 'string' ? data : '' }; }
+            return data && typeof data === 'object' ? data : {};
+        }
+
+        function columns() {
+            return kind === 'article-body'
+                ? [{ key: 'type', label: 'Jenis blok', type: 'block-type' }, { key: 'text', label: 'Isi teks / daftar poin', type: 'textarea', placeholder: 'Tulis konten. Jika memilih daftar, tulis satu poin per baris.' }]
+                : schema;
+        }
+
+        function makeControl(column, value) {
+            var control;
+            if (column.type === 'textarea') {
+                control = element('textarea', 'form-control crud-json-control');
+                control.rows = column.key === 'text' ? 3 : 2;
+            } else if (column.type === 'select' || column.type === 'block-type') {
+                control = element('select', 'form-select crud-json-control');
+                var selectOptions = column.type === 'block-type'
+                    ? { p: 'Paragraf', h2: 'Subjudul', ul: 'Daftar poin', note: 'Catatan' }
+                    : options;
+                Object.keys(selectOptions).forEach(function (key) {
+                    var option = element('option', '', selectOptions[key]);
+                    option.value = key;
+                    control.appendChild(option);
+                });
+                if (!Object.keys(selectOptions).length) {
+                    var none = element('option', '', 'Belum ada layanan');
+                    none.value = '';
+                    control.appendChild(none);
+                }
+            } else {
+                control = element('input', 'form-control crud-json-control');
+                control.type = column.type || 'text';
+                if (column.type === 'number') { control.min = '0'; control.step = '1'; control.inputMode = 'numeric'; }
+            }
+            control.value = value == null ? '' : value;
+            control.placeholder = column.placeholder || '';
+            control.setAttribute('data-json-column', column.key);
+            control.setAttribute('aria-label', column.label);
+            return control;
+        }
+
+        var shell = element('div', 'crud-json-table-shell');
+        var tableWrap = element('div', 'crud-json-table-wrap');
+        var table = element('table', 'crud-json-table');
+        var head = element('thead');
+        var headRow = element('tr');
+        columns().forEach(function (column) { headRow.appendChild(element('th', '', column.label)); });
+        headRow.appendChild(element('th', 'crud-json-actions-head', ''));
+        head.appendChild(headRow);
+        var body = element('tbody');
+        table.appendChild(head);
+        table.appendChild(body);
+        tableWrap.appendChild(table);
+        shell.appendChild(tableWrap);
+        var empty = element('p', 'crud-json-empty', 'Belum ada data. Gunakan tombol di bawah untuk menambahkan baris.');
+        var add = element('button', 'btn btn-outline-brand crud-json-add', '＋ Tambah baris');
+        add.type = 'button';
+        shell.appendChild(empty);
+        shell.appendChild(add);
+        ui.appendChild(shell);
+        wrapper.classList.add('is-enhanced');
+        source.setAttribute('aria-hidden', 'true');
+        source.setAttribute('tabindex', '-1');
+
+        function serialize() {
+            return Array.prototype.map.call(body.querySelectorAll('tr[data-json-row]'), function (tr) {
+                var data = {};
+                $$('[data-json-column]', tr).forEach(function (control) {
+                    data[control.getAttribute('data-json-column')] = control.value.trim();
+                });
+                if (kind === 'options') {
+                    var choices = data.choices.split(',').map(function (item) { return item.trim(); }).filter(Boolean);
+                    var prices = {};
+                    data.prices.split(',').forEach(function (item) {
+                        var splitAt = item.indexOf('=');
+                        if (splitAt < 1) { return; }
+                        var choice = item.slice(0, splitAt).trim();
+                        var amount = parseInt(item.slice(splitAt + 1).replace(/[^\d-]/g, ''), 10);
+                        if (choice && !isNaN(amount) && amount >= 0) { prices[choice] = amount; }
+                    });
+                    return { label: data.label, choices: choices, prices: prices };
+                }
+                if (kind === 'article-body') {
+                    return data.type === 'ul'
+                        ? { type: 'ul', items: data.text.split(/\r?\n/).map(function (item) { return item.trim(); }).filter(Boolean) }
+                        : { type: data.type, text: data.text };
+                }
+                if (kind === 'service-list') { return data.slug; }
+                if (kind === 'pricing') {
+                    data.price = parseInt(data.price || '0', 10) || 0;
+                    return data;
+                }
+                return data;
+            }).filter(function (item) {
+                if (typeof item === 'string') { return item !== ''; }
+                return Object.keys(item).some(function (key) {
+                    return Array.isArray(item[key]) ? item[key].length > 0 : String(item[key] || '').trim() !== '';
+                });
+            });
+        }
+
+        function sync() {
+            source.value = JSON.stringify(serialize(), null, 2);
+            empty.hidden = body.children.length > 0;
+        }
+
+        function addRow(initial) {
+            var data = parseOptions(initial || {});
+            var tr = element('tr');
+            tr.setAttribute('data-json-row', '');
+            columns().forEach(function (column) {
+                var td = element('td');
+                td.appendChild(makeControl(column, data[column.key]));
+                tr.appendChild(td);
+            });
+            var actionCell = element('td', 'crud-json-actions');
+            var remove = element('button', 'crud-json-remove', 'Hapus');
+            remove.type = 'button';
+            remove.setAttribute('aria-label', 'Hapus baris');
+            remove.addEventListener('click', function () { tr.remove(); sync(); });
+            actionCell.appendChild(remove);
+            tr.appendChild(actionCell);
+            body.appendChild(tr);
+            tr.addEventListener('input', sync);
+            tr.addEventListener('change', sync);
+            sync();
+        }
+
+        rows.forEach(addRow);
+        add.addEventListener('click', function () { addRow({}); });
+        sync();
+    }
+
+    $$('[data-json-editor]').forEach(initJsonTable);
 
     function setDirty(value) {
         dirty = value;
@@ -377,12 +934,14 @@
         return select && select.selectedIndex >= 0 ? select.options[select.selectedIndex].text : '';
     }
 
-    function currentImage() {
-        var wrapper = document.querySelector('[data-image-field]');
+    function currentImage(name) {
+        var fieldName = name || 'image';
+        var field = document.querySelector('[data-field-name="' + fieldName + '"]');
+        var wrapper = field ? $('[data-image-field]', field) : null;
         var objectUrl = wrapper ? wrapper.getAttribute('data-object-url') : '';
         if (objectUrl) { return objectUrl; }
 
-        var path = get('image') || get('photo') || get('thumbnail');
+        var path = name ? get(name) : (get('image') || get('photo') || get('thumbnail'));
         if (!path) { return page.getAttribute('data-image-fallback') || ''; }
         if (/^(https?:)?\/\//i.test(path) || path.charAt(0) === '/') { return path; }
         return (page.getAttribute('data-image-base') || '') + path.replace(/^\/+/, '');
@@ -503,17 +1062,56 @@
             img.alt = get('image_alt') || title || img.alt;
         }
 
-        var cta = get('cta_label');
+        var mobileImage = get('image_mobile') ? currentImage('image_mobile') : image;
+        var mobileSource = slide.querySelector('.banner-art source');
+        if (mobileSource) {
+            if (get('image_mobile')) { mobileSource.setAttribute('srcset', mobileImage); }
+            else { mobileSource.removeAttribute('srcset'); }
+        }
+
+        var layout = get('layout') || 'split';
+        var mobileLayout = get('mobile_layout') || 'inherit';
+        if (mobileLayout === 'inherit') { mobileLayout = layout; }
+        slide.classList.remove('banner-layout-image', 'banner-layout-split', 'banner-image-left', 'banner-image-right',
+            'banner-mobile-layout-image', 'banner-mobile-layout-split', 'banner-mobile-image-left', 'banner-mobile-image-right');
+        slide.classList.add('banner-layout-' + layout, 'banner-image-' + (get('image_position') || 'right'),
+            'banner-mobile-layout-' + mobileLayout, 'banner-mobile-image-' + (get('mobile_image_position') || get('image_position') || 'right'));
+        var backgroundColor = get('background_color');
+        slide.classList.toggle('banner-has-background', /^#[0-9a-f]{6}$/i.test(backgroundColor));
+        if (backgroundColor) { slide.style.setProperty('--banner-background', backgroundColor); }
+        else { slide.style.removeProperty('--banner-background'); }
+
+        var art = slide.querySelector('.banner-art');
+        var picture = art ? art.querySelector('picture') : null;
+        var link = art ? art.querySelector('.banner-art-link') : null;
+        var imageLink = get('image_link');
+        if (art && picture && imageLink && !link) {
+            link = doc.createElement('a');
+            link.className = 'banner-art-link';
+            art.replaceChild(link, picture);
+            link.appendChild(picture);
+        } else if (art && picture && !imageLink && link) {
+            art.replaceChild(picture, link);
+            link = null;
+        }
+        if (link && imageLink) { link.href = imageLink; }
+
+        var cta = get('cta_label'), ctaUrl = get('cta_url');
         var button = slide.querySelector('.banner-copy .btn');
-        if (button && cta) {
-            var replaced = false;
-            Array.prototype.forEach.call(button.childNodes, function (node) {
-                if (!replaced && node.nodeType === 3 && node.textContent.trim()) {
-                    node.textContent = ' ' + cta + ' ';
-                    replaced = true;
-                }
-            });
-            if (!replaced) { button.insertBefore(doc.createTextNode(cta + ' '), button.firstChild); }
+        if (cta && ctaUrl) {
+            if (!button) {
+                button = doc.createElement('a');
+                button.className = 'btn btn-brand btn-lg';
+                slide.querySelector('.banner-copy').appendChild(button);
+            }
+            button.href = ctaUrl;
+            button.textContent = cta + ' ';
+            var arrow = doc.createElement('i');
+            arrow.setAttribute('data-lucide', 'arrow-right');
+            arrow.className = 'i';
+            button.appendChild(arrow);
+        } else if (button) {
+            button.remove();
         }
     }
 

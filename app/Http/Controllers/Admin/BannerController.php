@@ -21,7 +21,6 @@ class BannerController extends CrudController
         'title' => 'Judul',
         'cta_label' => 'Tombol',
         'is_active' => 'Status',
-        'sort' => 'Urutan',
         'created_at' => 'Dibuat',
     ];
 
@@ -34,9 +33,14 @@ class BannerController extends CrudController
             'fields' => ['eyebrow', 'title', 'text'],
         ],
         [
-            'id' => 'gambar', 'title' => 'Gambar Banner', 'icon' => 'image',
-            'desc' => 'Unggah gambar promosi. Bisa drag & drop, tempel, atau pilih file.',
-            'fields' => ['image', 'image_alt'],
+            'id' => 'desktop', 'title' => 'Tampilan Desktop', 'icon' => 'monitor',
+            'desc' => 'Pilih banner gambar penuh yang bisa diklik, atau layout teks dan gambar.',
+            'fields' => ['layout', 'background_color', 'image_position', 'image', 'image_alt', 'image_link'],
+        ],
+        [
+            'id' => 'mobile', 'title' => 'Tampilan Mobile', 'icon' => 'smartphone',
+            'desc' => 'Opsional: unggah desain khusus mobile dan pilih layout yang sesuai. Jika gambar kosong, gambar desktop akan dipakai.',
+            'fields' => ['mobile_layout', 'mobile_image_position', 'image_mobile'],
         ],
         [
             'id' => 'tombol', 'title' => 'Tombol Ajakan', 'icon' => 'mouse-pointer-click',
@@ -45,8 +49,8 @@ class BannerController extends CrudController
         ],
         [
             'id' => 'tampilan', 'title' => 'Tampilan & Urutan', 'icon' => 'layout-panel-top',
-            'desc' => 'Atur status tampil dan urutan banner di beranda.',
-            'fields' => ['is_active', 'sort'],
+            'desc' => 'Atur status tampil banner di beranda.',
+            'fields' => ['is_active'],
         ],
     ];
 
@@ -57,7 +61,8 @@ class BannerController extends CrudController
 
     protected function fields(?Model $record = null): array
     {
-        return [            ['name' => 'eyebrow', 'label' => 'Label kecil di atas judul', 'type' => 'text', 'rules' => ['nullable', 'max:80'],
+        return [
+            ['name' => 'eyebrow', 'label' => 'Label kecil di atas judul', 'type' => 'text', 'rules' => ['nullable', 'max:80'],
                 'placeholder' => 'Contoh: Promo Bulan Ini',
                 'help' => 'Teks pendek berhuruf kapital di atas judul. Boleh dikosongkan.'],
             ['name' => 'title', 'label' => 'Judul banner', 'type' => 'text', 'rules' => ['required', 'max:150'],
@@ -67,22 +72,39 @@ class BannerController extends CrudController
                 'rules' => ['nullable', 'max:300'],
                 'placeholder' => 'Jelaskan promo atau keunggulan dalam 1–2 kalimat.',
                 'help' => 'Tampil di bawah judul. Maksimal 300 karakter.'],
-            ['name' => 'image', 'label' => 'Gambar banner', 'type' => 'image', 'rules' => ['nullable', 'max:255'],
-                'help' => 'Format JPG, PNG, WEBP, atau GIF. Maksimal 4 MB. Rasio ideal 16:9.'],
+            ['name' => 'layout', 'label' => 'Mode desktop', 'type' => 'select', 'rules' => ['required', 'in:image,split'],
+                'options' => ['split' => 'Teks + gambar', 'image' => 'Gambar penuh (bisa diklik)'],
+                'help' => 'Gambar penuh cocok untuk desain promosi yang sudah jadi.'],
+            ['name' => 'background_color', 'label' => 'Warna latar gambar penuh', 'type' => 'color',
+                'rules' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'], 'default' => '#253B82',
+                'help' => 'Pilih warna yang senada dengan desain gambar. Dipakai pada mode Gambar penuh.'],
+            ['name' => 'image_position', 'label' => 'Posisi gambar desktop', 'type' => 'select', 'rules' => ['required', 'in:left,right'],
+                'options' => ['right' => 'Kanan', 'left' => 'Kiri'],
+                'help' => 'Dipakai saat mode desktop adalah Teks + gambar.'],
+            ['name' => 'image', 'label' => 'Gambar desktop', 'type' => 'image', 'rules' => ['nullable', 'max:255'],
+                'help' => 'Format JPG, PNG transparan, WEBP, atau GIF. Maksimal 4 MB. Untuk Teks + gambar, gunakan gambar objek tanpa frame. Untuk Gambar penuh, gunakan desain promosi utuh.'],
             ['name' => 'image_alt', 'label' => 'Teks alternatif gambar', 'type' => 'text', 'rules' => ['nullable', 'max:255'],
                 'placeholder' => 'Contoh: Banner promo cetak murah',
                 'help' => 'Deskripsi singkat gambar untuk pembaca layar dan mesin pencari.'],
+            ['name' => 'image_link', 'label' => 'Tautan gambar', 'type' => 'text', 'rules' => ['nullable', 'max:255', 'regex:/^(\/(?!\/)|https?:\/\/)/i'],
+                'placeholder' => '/layanan/cetak-banner',
+                'help' => 'Opsional. Gambar bisa diklik ke halaman atau URL ini.'],
+            ['name' => 'mobile_layout', 'label' => 'Mode mobile', 'type' => 'select', 'rules' => ['required', 'in:inherit,image,split'],
+                'options' => ['inherit' => 'Ikuti mode desktop', 'split' => 'Teks + gambar', 'image' => 'Gambar penuh (bisa diklik)'],
+                'help' => 'Atur mode mobile terpisah atau ikuti pilihan desktop.'],
+            ['name' => 'mobile_image_position', 'label' => 'Posisi gambar mobile', 'type' => 'select', 'rules' => ['required', 'in:left,right'],
+                'options' => ['right' => 'Kanan', 'left' => 'Kiri'],
+                'help' => 'Dipakai saat mode mobile adalah Teks + gambar.'],
+            ['name' => 'image_mobile', 'label' => 'Gambar khusus mobile', 'type' => 'image', 'rules' => ['nullable', 'max:255'],
+                'help' => 'Opsional, format JPG, PNG, WEBP, atau GIF maksimal 4 MB. Jika kosong, gambar desktop digunakan.'],
             ['name' => 'cta_label', 'label' => 'Teks tombol', 'type' => 'text', 'rules' => ['nullable', 'max:60'],
                 'placeholder' => 'Contoh: Lihat Promo',
-                'help' => 'Kosongkan bila banner tidak perlu tombol.'],
+                'help' => 'Opsional. Kosongkan bila tidak ingin menampilkan tombol.'],
             ['name' => 'cta_url', 'label' => 'Tautan tombol', 'type' => 'text', 'rules' => ['nullable', 'max:255'],
                 'placeholder' => '/layanan/cetak-banner',
-                'help' => 'Bisa berupa alamat halaman (diawali /) atau tautan lengkap https://.'],
+                'help' => 'Opsional. Bisa berupa alamat halaman (diawali /) atau tautan lengkap https://. Tombol tampil jika label dan tautan diisi.'],
             ['name' => 'is_active', 'label' => 'Aktif dan tampil di beranda', 'type' => 'checkbox',
                 'help' => 'Matikan untuk menyembunyikan banner tanpa menghapusnya.'],
-            ['name' => 'sort', 'label' => 'Urutan tampil', 'type' => 'number', 'rules' => ['nullable', 'integer', 'min:0'],
-                'placeholder' => '0',
-                'help' => 'Angka kecil tampil lebih dulu.'],
         ];
     }
 }

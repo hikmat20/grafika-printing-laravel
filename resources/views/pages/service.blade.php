@@ -4,9 +4,10 @@
 @php
     $pt = setting('pageText.service', []);
     $prices = [];
-    foreach ($service->options ?? [] as $o) {
+    foreach ($service->optionGroups() as $o) {
         foreach (($o['prices'] ?? []) as $choice => $delta) { $prices[($o['label'] ?? '').'||'.$choice] = $delta; }
     }
+    $variantPrices = $service->variantPriceMap();
 @endphp
 @include('partials.page-head', ['crumbs' => ['Layanan' => route('services.index')], 'current' => $service->name, 'heading' => $service->name, 'lead' => $service->short])
 <section class="section pt-4">
@@ -29,13 +30,13 @@
                     </dl>
                 @endif
 
-                @if(!empty($service->pricing))
+                @if(!empty($service->priceRows()))
                     <h2 class="h4 mt-5" id="pricing-title">{{ data_get($pt, 'pricingTitle', 'Daftar harga') }}</h2>
                     <table class="price-table">
                         <caption class="visually-hidden">Daftar harga {{ $service->name }}</caption>
                         <thead><tr><th scope="col">Spesifikasi</th><th scope="col">Satuan</th><th scope="col">Harga</th><th scope="col">Catatan</th></tr></thead>
                         <tbody>
-                        @foreach($service->pricing as $r)
+                        @foreach($service->priceRows() as $r)
                             <tr>
                                 <td data-label="Spesifikasi">{{ $r['spec'] }}</td>
                                 <td data-label="Satuan">{{ $r['unit'] ?? $service->unit }}</td>
@@ -70,14 +71,14 @@
                     </div>
                     <h2 id="order-title" class="h5">{{ data_get($pt, 'orderTitle', 'Pesan layanan ini') }}</h2>
                     @if($service->eta)<p class="eta"><i data-lucide="timer" class="i"></i><span>{{ $service->eta }}</span></p>@endif
-                    <form method="post" action="{{ route('cart.add') }}" data-config data-base="{{ $service->price_from }}" data-prices='@json($prices)'>
+                    <form method="post" action="{{ route('cart.add') }}" data-config data-cart-add data-base="{{ $service->price_from }}" data-prices='@json($prices)' data-variant-prices="{{ json_encode($variantPrices, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) }}">
                         @csrf
                         <input type="hidden" name="slug" value="{{ $service->slug }}">
                         <ol class="cfg-steps">
-                            @if(!empty($service->options))
+                            @if(!empty($service->optionGroups()))
                             <li class="cfg-step">
                                 <h3>Pilih spesifikasi</h3>
-                                @foreach($service->options as $oi => $o)
+                                @foreach($service->optionGroups() as $oi => $o)
                                     <fieldset class="cfg-group">
                                         <legend>{{ $o['label'] }}</legend>
                                         <div class="cfg-choices">

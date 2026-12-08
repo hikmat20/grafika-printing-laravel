@@ -306,6 +306,53 @@
 .crud-table th.col-no { left: 0; }
 .crud-table tbody tr:hover td.col-actions,
 .crud-table tbody tr:hover td.col-no { background: #FBFDFF; }
+.crud-table tbody[data-crud-reorder] tr.is-dragging { opacity: .4; }
+.crud-table tbody[data-crud-reorder] tr.is-drop-target td { box-shadow: inset 0 2px 0 var(--cr-primary); }
+.crud-table tbody[data-crud-reorder] tr.is-drop-target td.col-no { box-shadow: inset 0 2px 0 var(--cr-primary); }
+.crud-reorder-hint {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    margin: .1rem 0 .65rem;
+    padding: .55rem .7rem;
+    border: 1px solid #DCE8F6;
+    border-radius: 9px;
+    background: #F7FAFE;
+    color: var(--cr-muted);
+    font-size: .72rem;
+}
+.crud-reorder-hint .i { width: 15px; height: 15px; color: var(--cr-primary); }
+.crud-reorder-hint strong { color: var(--cr-primary); letter-spacing: -.1em; }
+.crud-drag-handle {
+    display: inline-block;
+    margin-right: .25rem;
+    color: #93A0B2;
+    cursor: grab;
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: -.12em;
+    line-height: 1;
+    vertical-align: middle;
+    user-select: none;
+}
+.crud-drag-handle:active { cursor: grabbing; }
+.crud-reorder-saved {
+    position: fixed;
+    z-index: 1990;
+    top: 18px;
+    left: 50%;
+    padding: .65rem 1rem;
+    transform: translateX(-50%);
+    border: 1px solid #B9E8C6;
+    border-radius: 999px;
+    background: #F0FFF4;
+    color: #176B34;
+    box-shadow: 0 8px 24px rgba(17, 75, 38, .16);
+    font-size: .78rem;
+    font-weight: 700;
+    transition: opacity .25s, transform .25s;
+}
+.crud-reorder-saved.is-hidden { opacity: 0; transform: translate(-50%, -10px); }
 
 .crud-thumb {
     position: relative;
@@ -619,6 +666,54 @@ textarea.crud-input { min-height: 96px; resize: vertical; }
     line-height: 1.55;
     tab-size: 2;
 }
+.crud-json-editor.is-enhanced .crud-json-source {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+.crud-json-table-shell { display: grid; gap: .65rem; min-width: 0; }
+.crud-json-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #E4E9F0; border-radius: 12px; }
+.crud-json-table { width: 100%; min-width: 580px; border-collapse: separate; border-spacing: 0; background: #fff; }
+.crud-json-table th {
+    padding: .6rem .65rem;
+    border-bottom: 1px solid #E4E9F0;
+    background: #F8FAFD;
+    color: #6C798B;
+    font-size: .66rem;
+    font-weight: 750;
+    text-align: left;
+}
+.crud-json-table td { padding: .45rem; border-bottom: 1px solid #EEF1F5; vertical-align: top; }
+.crud-json-table tr:last-child td { border-bottom: 0; }
+.crud-json-table .crud-json-control { width: 100%; min-width: 100px; min-height: 38px; padding: .45rem .55rem; font-size: .76rem; }
+.crud-json-table textarea.crud-json-control { min-height: 62px; resize: vertical; }
+.crud-json-actions-head, .crud-json-actions { width: 1%; text-align: center !important; white-space: nowrap; }
+.crud-json-remove { padding: .4rem .5rem; border: 1px solid #F1D5D6; border-radius: 8px; background: #FFF7F7; color: #A63741; font: inherit; font-size: .68rem; font-weight: 700; cursor: pointer; }
+.crud-json-remove:hover { border-color: #A63741; background: #A63741; color: white; }
+.crud-json-empty { margin: 0; color: var(--cr-muted); font-size: .72rem; }
+.crud-json-add { justify-self: start; font-size: .75rem !important; }
+.crud-variant-builder { display: grid; gap: .85rem; }
+.crud-variant-intro, .crud-variant-matrix-title { display: grid; gap: .18rem; }
+.crud-variant-intro strong, .crud-variant-matrix-title strong { color: var(--cr-primary-dark); font-size: .78rem; }
+.crud-variant-intro p, .crud-variant-matrix-title p { margin: 0; color: var(--cr-muted); font-size: .72rem; line-height: 1.5; }
+.crud-variant-dimensions { min-width: 520px; }
+.crud-variant-dimensions .crud-json-control { min-width: 160px; }
+.crud-variant-dimensions textarea.crud-json-control { min-height: 62px; }
+.crud-variant-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .55rem; }
+.crud-variant-generate { font-size: .76rem !important; }
+.crud-variant-legacy { padding: .65rem .75rem; border: 1px solid #F2D6A1; border-radius: 10px; background: #FFFAEB; color: #8A5B13; font-size: .7rem; line-height: 1.45; }
+.crud-variant-matrix-wrap { max-height: 480px; }
+.crud-variant-matrix { min-width: 600px; }
+.crud-variant-matrix th { position: sticky; top: 0; z-index: 1; }
+.crud-variant-matrix .crud-json-control { min-width: 90px; }
+.crud-variant-value { display: inline-flex; padding: .28rem .48rem; border: 1px solid #E5EAF1; border-radius: 7px; background: #F8FAFD; color: #425168; font-size: .72rem; white-space: nowrap; }
+.crud-variant-error { margin: 0; }
 .crud-input::placeholder { color: #AAB4C2; }
 .crud-input:focus {
     outline: none;

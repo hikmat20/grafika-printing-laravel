@@ -225,7 +225,15 @@
                                         @if($max)<span class="set-count" data-count-for="{{ $id }}">{{ mb_strlen((string) $value) }}/{{ $max }}</span>@endif
                                     </div>
 
-                                    @if($type === 'textarea')
+                                    @if($type === 'select')
+                                        <select class="form-select set-input" id="{{ $id }}" name="{{ $id }}"
+                                                @if($required) data-required @endif
+                                                data-field="{{ $path }}" @if($complete) data-completion @endif>
+                                            @foreach(($meta['options'] ?? []) as $optionValue => $optionLabel)
+                                                <option value="{{ $optionValue }}" @selected((string) $value === (string) $optionValue)>{{ $optionLabel }}</option>
+                                            @endforeach
+                                        </select>
+                                    @elseif($type === 'textarea')
                                         <textarea class="form-control set-input" id="{{ $id }}" name="{{ $id }}" rows="{{ $meta['rows'] ?? 3 }}"
                                                   placeholder="{{ $meta['placeholder'] ?? '' }}" @if($max) maxlength="{{ $max }}" @endif
                                                   @if($required) data-required @endif

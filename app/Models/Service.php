@@ -10,7 +10,7 @@ class Service extends Model
 {
     protected $fillable = [
         'category_id', 'slug', 'name', 'featured', 'is_active', 'image', 'image_alt', 'short', 'description',
-        'price_from', 'unit', 'eta', 'weight_gram', 'specs', 'options', 'pricing', 'faqs', 'related', 'sort',
+        'price_from', 'unit', 'eta', 'weight_gram', 'specs', 'options', 'variants', 'pricing', 'faqs', 'related', 'sort',
     ];
 
     protected function casts(): array
@@ -21,6 +21,7 @@ class Service extends Model
             'price_from' => 'integer',
             'specs' => 'array',
             'options' => 'array',
+            'variants' => 'array',
             'pricing' => 'array',
             'faqs' => 'array',
             'related' => 'array',
@@ -51,7 +52,7 @@ class Service extends Model
     public function normalizeSelection(array $input = []): array
     {
         $out = [];
-        foreach ($this->options ?? [] as $opt) {
+        foreach ($this->optionGroups() as $opt) {
             $label = $opt['label'] ?? null;
             $choices = $opt['choices'] ?? [];
             if (! $label || ! $choices) {
@@ -67,6 +68,17 @@ class Service extends Model
     /** Harga satuan = harga mulai dari + tambahan tiap pilihan. */
     public function unitPrice(array $selection = []): int
     {
+        if ($this->usesGeneratedVariants()) {
+            $selection = $this->normalizeSelection($selection);
+            foreach ($this->variants['combinations'] as $combination) {
+                if (($combination['values'] ?? []) === $selection) {
+                    return (int) ($combination['price'] ?? $this->price_from);
+                }
+            }
+
+            return (int) $this->price_from;
+        }
+
         $price = (int) $this->price_from;
         foreach ($this->options ?? [] as $opt) {
             $choice = $selection[$opt['label'] ?? ''] ?? null;
@@ -76,5 +88,69 @@ class Service extends Model
         }
 
         return $price;
+    }
+
+    /** @return array<int, array{label:string,choices:array<int,string>}> */
+    public function optionGroups(): array
+    {
+        if ($this->usesGeneratedVariants()) {
+            return array_map(fn ($dimension) => [
+                'label' => $dimension['label'],
+                'choices' => $dimension['choices'],
+            ], $this->variants['dimensions']);
+        }
+
+        return $this->options ?? [];
+    }
+
+    /** @return array<string, int> Exact prices indexed by selected option values in dimension order. */
+    public function variantPriceMap(): array
+    {
+        if (! $this->usesGeneratedVariants()) {
+            return [];
+        }
+
+        $prices = [];
+        foreach ($this->variants['combinations'] as $combination) {
+            $values = array_map(
+                fn ($dimension) => $combination['values'][$dimension['label']] ?? '',
+                $this->variants['dimensions']
+            );
+            $prices[json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)] = (int) $combination['price'];
+        }
+
+        return $prices;
+    }
+
+    /** Daftar harga publik dari varian, atau daftar manual lama untuk layanan existing. */
+    public function priceRows(): array
+    {
+        if (! $this->usesGeneratedVariants()) {
+            return $this->pricing ?? [];
+        }
+
+        return array_map(function ($combination) {
+            $parts = [];
+            foreach ($this->variants['dimensions'] as $dimension) {
+                $value = $combination['values'][$dimension['label']] ?? '';
+                if ($value !== '') {
+                    $parts[] = $dimension['label'].': '.$value;
+                }
+            }
+
+            return [
+                'spec' => implode(' · ', $parts),
+                'unit' => $this->unit,
+                'price' => (int) $combination['price'],
+                'note' => $combination['note'] ?? '',
+            ];
+        }, $this->variants['combinations']);
+    }
+
+    public function usesGeneratedVariants(): bool
+    {
+        return is_array($this->variants)
+            && ! empty($this->variants['dimensions'])
+            && ! empty($this->variants['combinations']);
     }
 }

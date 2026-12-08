@@ -13,7 +13,7 @@ class PortfolioController extends CrudController
     protected string $singular = 'Portofolio';
     protected string $orderBy = 'sort';
     protected ?string $slugFrom = 'title';
-    protected array $columns = ['title' => 'Judul', 'category' => 'Kategori', 'client' => 'Klien', 'sort' => 'Urutan'];
+    protected array $columns = ['title' => 'Judul', 'category' => 'Kategori', 'client' => 'Klien'];
 
     protected function fields(?Model $record = null): array
     {
@@ -25,7 +25,6 @@ class PortfolioController extends CrudController
             ['name' => 'image', 'label' => 'Gambar', 'type' => 'image', 'rules' => ['nullable', 'max:255']],
             ['name' => 'image_alt', 'label' => 'Teks alternatif gambar', 'type' => 'text', 'rules' => ['nullable', 'max:255']],
             ['name' => 'description', 'label' => 'Deskripsi', 'type' => 'textarea', 'rules' => ['nullable', 'max:1000']],
-            ['name' => 'sort', 'label' => 'Urutan', 'type' => 'number', 'rules' => ['nullable', 'integer', 'min:0']],
         ];
     }
 }

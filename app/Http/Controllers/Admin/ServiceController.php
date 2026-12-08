@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Models\Category;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 class ServiceController extends CrudController
 {
@@ -47,7 +48,7 @@ class ServiceController extends CrudController
         [
             'id' => 'tampilan', 'title' => 'Tampilan & Urutan', 'icon' => 'layout-panel-top',
             'desc' => 'Atur apakah layanan tampil di situs dan posisinya di daftar.',
-            'fields' => ['featured', 'is_active', 'sort'],
+            'fields' => ['featured', 'is_active'],
         ],
         [
             'id' => 'lanjutan', 'title' => 'Detail Tambahan', 'icon' => 'braces',
@@ -125,19 +126,131 @@ class ServiceController extends CrudController
                 'help' => 'Layanan unggulan akan disorot di beranda.'],
             ['name' => 'is_active', 'label' => 'Aktif dan tampil di situs', 'type' => 'checkbox',
                 'help' => 'Matikan untuk menyembunyikan layanan tanpa menghapus datanya.'],
-            ['name' => 'sort', 'label' => 'Urutan tampil', 'type' => 'number', 'rules' => ['nullable', 'integer', 'min:0'],
-                'placeholder' => '0',
-                'help' => 'Angka kecil tampil lebih dulu.'],
-            ['name' => 'specs', 'label' => 'Spesifikasi (JSON)', 'type' => 'json', 'rows' => 6,
-                'help' => 'Contoh: [{"label":"Ukuran","value":"A4, F4"}]'],
-            ['name' => 'options', 'label' => 'Opsi pesanan (JSON)', 'type' => 'json', 'rows' => 8,
-                'help' => 'Contoh: [{"label":"Ukuran","choices":["A4","F4"],"prices":{"F4":50}}] — "prices" = tambahan harga per satuan.'],
-            ['name' => 'pricing', 'label' => 'Tabel harga (JSON)', 'type' => 'json', 'rows' => 8,
-                'help' => 'Contoh: [{"spec":"A4 hitam putih","unit":"lembar","price":250,"note":""}]'],
-            ['name' => 'faqs', 'label' => 'FAQ layanan (JSON)', 'type' => 'json', 'rows' => 6,
-                'help' => 'Contoh: [{"q":"Pertanyaan?","a":"Jawaban."}]'],
-            ['name' => 'related', 'label' => 'Layanan terkait (JSON daftar slug)', 'type' => 'json', 'rows' => 2,
-                'help' => 'Contoh: ["print-a4","laminating"]'],
+            ['name' => 'specs', 'label' => 'Spesifikasi', 'type' => 'json', 'editor' => 'specs',
+                'help' => 'Tambahkan pasangan informasi, misalnya Ukuran — A4 atau Bahan — Art Paper.'],
+            ['name' => 'variants', 'label' => 'Varian & daftar harga', 'type' => 'json', 'editor' => 'variants',
+                'legacy_options' => $record?->options ?? [],
+                'default_price' => (int) ($record?->price_from ?? 0),
+                'default_unit' => (string) ($record?->unit ?? ''),
+                'help' => 'Isi pilihan bahan, ukuran, warna, atau dimensi lain lalu generate kombinasi. Harga tiap kombinasi ini sekaligus menjadi harga di tabel situs dan harga saat dipesan.'],
+            ['name' => 'faqs', 'label' => 'Pertanyaan umum layanan', 'type' => 'json', 'editor' => 'faqs',
+                'help' => 'Tambahkan pertanyaan yang sering diajukan beserta jawabannya.'],
+            ['name' => 'related', 'label' => 'Layanan terkait', 'type' => 'json', 'editor' => 'service-list',
+                'options' => Service::query()->where('id', '!=', $record?->getKey() ?? 0)->orderBy('name')->get()->mapWithKeys(fn (Service $service) => [$service->slug => $service->name.' — '.$service->slug])->all(),
+                'help' => 'Pilih layanan lain yang ingin direkomendasikan pada halaman ini.'],
         ];
+    }
+
+    protected function normalizeFieldValue(string $name, mixed $value, Model $record): mixed
+    {
+        if ($name !== 'variants' || $value === []) {
+            return $value;
+        }
+
+        if (! is_array($value)
+            || ! is_array($value['dimensions'] ?? null)
+            || ! is_array($value['combinations'] ?? null)
+            || count($value['dimensions']) < 1
+            || count($value['dimensions']) > 6
+            || count($value['combinations']) > 500) {
+            throw ValidationException::withMessages(['variants' => 'Data varian tidak lengkap atau melebihi batas. Generate ulang kombinasi varian.']);
+        }
+
+        $dimensions = [];
+        $labels = [];
+        $combinationCount = 1;
+        foreach ($value['dimensions'] as $dimension) {
+            if (! is_array($dimension)) {
+                throw ValidationException::withMessages(['variants' => 'Format dimensi varian tidak valid.']);
+            }
+            if (! is_scalar($dimension['label'] ?? null) || ! is_array($dimension['choices'] ?? null)) {
+                throw ValidationException::withMessages(['variants' => 'Nama dimensi dan daftar pilihannya tidak valid.']);
+            }
+            $label = trim((string) ($dimension['label'] ?? ''));
+            $choices = [];
+            foreach ($dimension['choices'] as $choice) {
+                if (! is_scalar($choice)) {
+                    throw ValidationException::withMessages(['variants' => 'Nilai pilihan harus berupa teks.']);
+                }
+                $choice = trim((string) $choice);
+                if ($choice !== '') {
+                    $choices[] = $choice;
+                }
+            }
+            $choices = array_values(array_unique($choices));
+            $normalizedLabel = mb_strtolower($label);
+
+            if ($label === '' || mb_strlen($label) > 40 || isset($labels[$normalizedLabel])
+                || count($choices) < 1 || count($choices) > 30
+                || collect($choices)->contains(fn ($choice) => mb_strlen($choice) > 80)) {
+                throw ValidationException::withMessages(['variants' => 'Nama dimensi dan nilai pilihannya harus lengkap dan tidak boleh berulang.']);
+            }
+
+            $labels[$normalizedLabel] = true;
+            $combinationCount *= count($choices);
+            if ($combinationCount > 500) {
+                throw ValidationException::withMessages(['variants' => 'Kombinasi varian maksimal 500. Kurangi jumlah pilihan.']);
+            }
+            $dimensions[] = ['label' => $label, 'choices' => $choices];
+        }
+
+        if (count($value['combinations']) !== $combinationCount) {
+            throw ValidationException::withMessages(['variants' => 'Jumlah kombinasi belum sesuai. Klik Generate kombinasi sebelum menyimpan.']);
+        }
+
+        $combinations = [];
+        $seen = [];
+        foreach ($value['combinations'] as $combination) {
+            if (! is_array($combination)) {
+                throw ValidationException::withMessages(['variants' => 'Format kombinasi varian tidak valid.']);
+            }
+            $values = $combination['values'] ?? null;
+            if (! is_array($values) || count($values) !== count($dimensions)
+                || ! is_scalar($combination['price'] ?? null)
+                || ! is_scalar($combination['note'] ?? '')) {
+                throw ValidationException::withMessages(['variants' => 'Data nilai varian tidak lengkap. Generate ulang kombinasi.']);
+            }
+
+            $normalizedValues = [];
+            foreach ($dimensions as $dimension) {
+                if (! is_scalar($values[$dimension['label']] ?? null)) {
+                    throw ValidationException::withMessages(['variants' => 'Setiap kombinasi harus memiliki nilai untuk semua dimensi.']);
+                }
+                $choice = (string) ($values[$dimension['label']] ?? '');
+                if (! in_array($choice, $dimension['choices'], true)) {
+                    throw ValidationException::withMessages(['variants' => 'Nilai varian tidak sesuai dengan dimensi yang dipilih.']);
+                }
+                $normalizedValues[$dimension['label']] = $choice;
+            }
+            $signature = json_encode(array_values($normalizedValues), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if (isset($seen[$signature])) {
+                throw ValidationException::withMessages(['variants' => 'Ada kombinasi varian yang terduplikasi.']);
+            }
+            $seen[$signature] = true;
+
+            $price = filter_var($combination['price'] ?? null, FILTER_VALIDATE_INT);
+            $note = trim((string) ($combination['note'] ?? ''));
+            if ($price === false || $price < 0 || mb_strlen($note) > 120) {
+                throw ValidationException::withMessages(['variants' => 'Harga atau catatan varian tidak valid.']);
+            }
+
+            $combinations[] = [
+                'values' => $normalizedValues,
+                'price' => $price,
+                'note' => $note,
+            ];
+        }
+
+        return ['dimensions' => $dimensions, 'combinations' => $combinations];
+    }
+
+    protected function normalizeFormData(array $data, Model $record): array
+    {
+        $variants = $data['variants'] ?? [];
+        if (! empty($variants['combinations'])) {
+            $data['price_from'] = min(array_column($variants['combinations'], 'price'));
+        }
+
+        return $data;
     }
 }

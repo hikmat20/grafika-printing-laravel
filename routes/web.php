@@ -41,32 +41,67 @@ Route::post('/keluar', [AuthController::class, 'logout'])->middleware('auth')->n
 
 /* ------------------------------- Panel admin ----------------------------- */
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
+    Route::middleware('admin.permission:dashboard')->get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
 
-    Route::resource('categories', Admin\CategoryController::class)->except('show');
-    Route::resource('services', Admin\ServiceController::class)->except('show');
-    Route::resource('articles', Admin\ArticleController::class)->except('show');
-    Route::resource('regions', Admin\RegionController::class)->except('show');
-    Route::resource('banners', Admin\BannerController::class)->except('show');
-    Route::resource('testimonials', Admin\TestimonialController::class)->except('show');
-    Route::resource('faqs', Admin\FaqController::class)->except('show');
-    Route::resource('portfolio', Admin\PortfolioController::class)->except('show')->parameters(['portfolio' => 'portfolio']);
+    Route::middleware('admin.permission:categories')->group(function () {
+        Route::patch('categories/reorder', [Admin\CategoryController::class, 'reorder'])->name('categories.reorder');
+        Route::resource('categories', Admin\CategoryController::class)->except('show');
+    });
+    Route::middleware('admin.permission:services')->group(function () {
+        Route::patch('services/reorder', [Admin\ServiceController::class, 'reorder'])->name('services.reorder');
+        Route::resource('services', Admin\ServiceController::class)->except('show');
+    });
+    Route::middleware('admin.permission:articles')->resource('articles', Admin\ArticleController::class)->except('show');
+    Route::middleware('admin.permission:regions')->group(function () {
+        Route::patch('regions/reorder', [Admin\RegionController::class, 'reorder'])->name('regions.reorder');
+        Route::resource('regions', Admin\RegionController::class)->except('show');
+    });
+    Route::middleware('admin.permission:banners')->group(function () {
+        Route::patch('banners/reorder', [Admin\BannerController::class, 'reorder'])->name('banners.reorder');
+        Route::resource('banners', Admin\BannerController::class)->except('show');
+    });
+    Route::middleware('admin.permission:testimonials')->group(function () {
+        Route::patch('testimonials/reorder', [Admin\TestimonialController::class, 'reorder'])->name('testimonials.reorder');
+        Route::resource('testimonials', Admin\TestimonialController::class)->except('show');
+    });
+    Route::middleware('admin.permission:faqs')->group(function () {
+        Route::patch('faqs/reorder', [Admin\FaqController::class, 'reorder'])->name('faqs.reorder');
+        Route::resource('faqs', Admin\FaqController::class)->except('show');
+    });
+    Route::middleware('admin.permission:portfolio')->group(function () {
+        Route::patch('portfolio/reorder', [Admin\PortfolioController::class, 'reorder'])->name('portfolio.reorder');
+        Route::resource('portfolio', Admin\PortfolioController::class)->except('show')->parameters(['portfolio' => 'portfolio']);
+    });
 
-    Route::get('orders', [Admin\OrderController::class, 'index'])->name('orders.index');
-    Route::get('orders/{order}', [Admin\OrderController::class, 'show'])->name('orders.show');
-    Route::patch('orders/{order}', [Admin\OrderController::class, 'update'])->name('orders.update');
-    Route::delete('orders/{order}', [Admin\OrderController::class, 'destroy'])->name('orders.destroy');
+    Route::middleware('admin.permission:orders')->group(function () {
+        Route::get('orders', [Admin\OrderController::class, 'index'])->name('orders.index');
+        Route::get('orders/{order}', [Admin\OrderController::class, 'show'])->name('orders.show');
+        Route::patch('orders/{order}', [Admin\OrderController::class, 'update'])->name('orders.update');
+        Route::delete('orders/{order}', [Admin\OrderController::class, 'destroy'])->name('orders.destroy');
+    });
+    Route::middleware('admin.permission:messages')->group(function () {
+        Route::get('messages', [Admin\MessageController::class, 'index'])->name('messages.index');
+        Route::patch('messages/read-all', [Admin\MessageController::class, 'markAllRead'])->name('messages.readAll');
+        Route::patch('messages/{message}', [Admin\MessageController::class, 'update'])->name('messages.update');
+        Route::delete('messages/{message}', [Admin\MessageController::class, 'destroy'])->name('messages.destroy');
+    });
+    Route::middleware('admin.permission:shipping')->group(function () {
+        Route::get('shipping', [Admin\ShippingController::class, 'edit'])->name('shipping.edit');
+        Route::put('shipping', [Admin\ShippingController::class, 'update'])->name('shipping.update');
+    });
+    Route::middleware('admin.permission:settings')->group(function () {
+        Route::get('settings', [Admin\SettingController::class, 'edit'])->name('settings.edit');
+        Route::put('settings', [Admin\SettingController::class, 'update'])->name('settings.update');
+    });
 
-    Route::get('messages', [Admin\MessageController::class, 'index'])->name('messages.index');
-    Route::patch('messages/read-all', [Admin\MessageController::class, 'markAllRead'])->name('messages.readAll');
-    Route::patch('messages/{message}', [Admin\MessageController::class, 'update'])->name('messages.update');
-    Route::delete('messages/{message}', [Admin\MessageController::class, 'destroy'])->name('messages.destroy');
-
-    Route::get('shipping', [Admin\ShippingController::class, 'edit'])->name('shipping.edit');
-    Route::put('shipping', [Admin\ShippingController::class, 'update'])->name('shipping.update');
-
-    Route::get('settings', [Admin\SettingController::class, 'edit'])->name('settings.edit');
-    Route::put('settings', [Admin\SettingController::class, 'update'])->name('settings.update');
+    Route::middleware('superadmin')->prefix('users')->name('users.')->group(function () {
+        Route::get('/', [Admin\UserController::class, 'index'])->name('index');
+        Route::get('/create', [Admin\UserController::class, 'create'])->name('create');
+        Route::post('/', [Admin\UserController::class, 'store'])->name('store');
+        Route::get('/{user}/edit', [Admin\UserController::class, 'edit'])->name('edit');
+        Route::put('/{user}', [Admin\UserController::class, 'update'])->name('update');
+        Route::delete('/{user}', [Admin\UserController::class, 'destroy'])->name('destroy');
+    });
 
     Route::get('profile', [Admin\ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('profile', [Admin\ProfileController::class, 'update'])->name('profile.update');

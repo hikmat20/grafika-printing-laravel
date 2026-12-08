@@ -1043,6 +1043,22 @@
     "route": "category",
     "slug": "media-promosi"
    }
+  },
+  {
+   "eyebrow": "Digital Printing",
+   "title": "Cetak Digital Tajam, Warna Akurat",
+   "text": "Poster, brosur, kemasan, sampai kartu nama. Hasil tajam dan warna akurat untuk kebutuhan promosi Anda.",
+   "layout": "image",
+   "backgroundColor": "#134BAF",
+   "image": "assets/images/banners/digital-printing-promo.svg",
+   "imageAlt": "Promo digital printing dengan contoh poster, brosur, dan kartu nama",
+   "imageLink": "/layanan?kategori=digital-printing",
+   "mobileLayout": "image",
+   "cta": {
+    "label": "Lihat Digital Printing",
+    "route": "category",
+    "slug": "digital-printing"
+   }
   }
  ],
  "orderStatus": {

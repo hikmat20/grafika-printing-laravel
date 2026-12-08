@@ -12,25 +12,42 @@
 </head>
 <body class="admin">
 @php
-    $nav = [
-        ['Dasbor', 'admin.dashboard', 'layout-dashboard', 'admin.dashboard'],
-        ['Pesanan', 'admin.orders.index', 'receipt-text', 'admin.orders.*'],
-        ['Pesan Kontak', 'admin.messages.index', 'mail', 'admin.messages.*'],
-    ];
-    $content = [
-        ['Layanan', 'admin.services.index', 'printer', 'admin.services.*'],
-        ['Kategori', 'admin.categories.index', 'layers', 'admin.categories.*'],
-        ['Banner', 'admin.banners.index', 'megaphone', 'admin.banners.*'],
-        ['Artikel', 'admin.articles.index', 'book-open-check', 'admin.articles.*'],
-        ['Portofolio', 'admin.portfolio.index', 'palette', 'admin.portfolio.*'],
-        ['Testimoni', 'admin.testimonials.index', 'star', 'admin.testimonials.*'],
-        ['FAQ', 'admin.faqs.index', 'circle-help', 'admin.faqs.*'],
-        ['Ongkir', 'admin.shipping.edit', 'truck', 'admin.shipping.*'],
-        ['Wilayah Kirim', 'admin.regions.index', 'map-pin', 'admin.regions.*'],
-        ['Pengaturan', 'admin.settings.edit', 'settings', 'admin.settings.*'],
-    ];
     $user = auth()->user();
-    $newOrderCount = \App\Models\Order::where('status', 'diterima')->count();
+    $canAccessAdminModule = fn ($module) => method_exists($user, 'canAccessAdminModule')
+        ? $user->canAccessAdminModule($module)
+        : (bool) $user->is_admin;
+    $unreadMessageCount = $canAccessAdminModule('messages')
+        ? \App\Models\ContactMessage::where('is_read', false)->count()
+        : 0;
+    $newOrderCount = $canAccessAdminModule('orders')
+        ? \App\Models\Order::where('status', 'diterima')->count()
+        : 0;
+    $moduleMap = defined(\App\Models\User::class.'::ADMIN_MODULES')
+        ? \App\Models\User::ADMIN_MODULES
+        : [
+            'dashboard' => ['label' => 'Dasbor', 'route' => 'admin.dashboard', 'icon' => 'layout-dashboard'],
+            'orders' => ['label' => 'Pesanan', 'route' => 'admin.orders.index', 'icon' => 'receipt-text'],
+            'messages' => ['label' => 'Pesan Kontak', 'route' => 'admin.messages.index', 'icon' => 'mail'],
+            'services' => ['label' => 'Layanan', 'route' => 'admin.services.index', 'icon' => 'printer'],
+            'categories' => ['label' => 'Kategori', 'route' => 'admin.categories.index', 'icon' => 'layers'],
+            'banners' => ['label' => 'Banner', 'route' => 'admin.banners.index', 'icon' => 'megaphone'],
+            'articles' => ['label' => 'Artikel', 'route' => 'admin.articles.index', 'icon' => 'book-open-check'],
+            'portfolio' => ['label' => 'Portofolio', 'route' => 'admin.portfolio.index', 'icon' => 'palette'],
+            'testimonials' => ['label' => 'Testimoni', 'route' => 'admin.testimonials.index', 'icon' => 'star'],
+            'faqs' => ['label' => 'FAQ', 'route' => 'admin.faqs.index', 'icon' => 'circle-help'],
+            'shipping' => ['label' => 'Ongkir', 'route' => 'admin.shipping.edit', 'icon' => 'truck'],
+            'regions' => ['label' => 'Wilayah Kirim', 'route' => 'admin.regions.index', 'icon' => 'map-pin'],
+            'settings' => ['label' => 'Pengaturan Situs', 'route' => 'admin.settings.edit', 'icon' => 'settings'],
+        ];
+    $makeNav = fn ($key) => [
+        $moduleMap[$key]['label'],
+        $moduleMap[$key]['route'],
+        $moduleMap[$key]['icon'],
+        $key === 'dashboard' ? 'admin.dashboard' : 'admin.'.$key.'.*',
+    ];
+    $nav = collect(['dashboard', 'orders', 'messages'])->filter($canAccessAdminModule)->map($makeNav)->all();
+    $content = collect(['services', 'categories', 'banners', 'articles', 'portfolio', 'testimonials', 'faqs', 'shipping', 'regions', 'settings'])
+        ->filter($canAccessAdminModule)->map($makeNav)->all();
 @endphp
 <div class="admin-shell">
     <aside class="admin-side">
@@ -44,12 +61,26 @@
         </a>
         <div class="nav-group">Operasional</div>
         @foreach($nav as [$label, $route, $icon, $pattern])
-            <a class="nav-a {{ request()->routeIs($pattern) ? 'is-active' : '' }}" href="{{ route($route) }}"><i data-lucide="{{ $icon }}" class="i"></i>{{ $label }}@if($route === 'admin.orders.index' && $newOrderCount > 0)<span class="side-nav-unread-badge" aria-label="{{ $newOrderCount }} pesanan baru">{{ $newOrderCount > 99 ? '99+' : $newOrderCount }}</span>@endif</a>
+            <a class="nav-a {{ request()->routeIs($pattern) ? 'is-active' : '' }}" href="{{ route($route) }}">
+                <i data-lucide="{{ $icon }}" class="i"></i>{{ $label }}
+                @if($route === 'admin.messages.index' && $unreadMessageCount > 0)
+                    <span class="side-nav-unread-badge" aria-label="{{ $unreadMessageCount }} pesan belum dibaca">{{ $unreadMessageCount > 99 ? '99+' : $unreadMessageCount }}</span>
+                @endif
+                @if($route === 'admin.orders.index' && $newOrderCount > 0)
+                    <span class="side-nav-unread-badge" aria-label="{{ $newOrderCount }} pesanan baru">{{ $newOrderCount > 99 ? '99+' : $newOrderCount }}</span>
+                @endif
+            </a>
         @endforeach
         <div class="nav-group">Konten</div>
         @foreach($content as [$label, $route, $icon, $pattern])
             <a class="nav-a {{ request()->routeIs($pattern) ? 'is-active' : '' }}" href="{{ route($route) }}"><i data-lucide="{{ $icon }}" class="i"></i>{{ $label }}</a>
         @endforeach
+        @if($user->is_super_admin)
+            <div class="nav-group">Administrasi</div>
+            <a class="nav-a {{ request()->routeIs('admin.users.*') ? 'is-active' : '' }}" href="{{ route('admin.users.index') }}">
+                <i data-lucide="users" class="i"></i>Pengguna
+            </a>
+        @endif
         <div class="side-user">
             <a class="side-user-card {{ request()->routeIs('admin.profile.*') ? 'is-active' : '' }}" href="{{ route('admin.profile.edit') }}"
                title="Pengaturan akun">
@@ -68,13 +99,72 @@
         </div>
     </aside>
     <div class="admin-main">
-        @if(session('status'))<div class="flash" role="status">{{ session('status') }}</div>@endif
+        <div class="admin-mobile-bar">
+            <button class="admin-menu-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="false" aria-label="Tampilkan menu">
+                <span></span><span></span><span></span>
+            </button>
+            <strong>{{ setting('tenant.shortName', 'Admin') }} · Admin</strong>
+        </div>
+        <button class="admin-side-backdrop" type="button" aria-label="Tutup menu" tabindex="-1"></button>
+        @if(session('status'))
+            <div class="flash flash-save-toast" role="status" aria-live="polite" data-save-toast>
+                <span class="flash-save-toast-icon"><i data-lucide="check" class="i"></i></span>
+                <span>{{ session('status') }}</span>
+            </div>
+        @endif
         @if($errors->any())<div class="flash is-error" role="alert"><strong>Periksa isian:</strong><ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
         @yield('content')
     </div>
 </div>
 <script src="{{ asset('assets/vendor/lucide.min.js') }}"></script>
 <script>window.lucide && window.lucide.createIcons();</script>
+<script>
+    (function () {
+        var toggle = document.querySelector('.admin-menu-toggle');
+        var sidebar = document.querySelector('.admin-side');
+        var backdrop = document.querySelector('.admin-side-backdrop');
+        if (toggle && sidebar && backdrop) {
+            sidebar.id = 'admin-sidebar';
+            function setMenu(open) {
+                document.body.classList.toggle('admin-menu-open', open);
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                toggle.setAttribute('aria-label', open ? 'Sembunyikan menu' : 'Tampilkan menu');
+                backdrop.tabIndex = open ? 0 : -1;
+                if (open) {
+                    var active = sidebar.querySelector('.nav-a.is-active') || sidebar.querySelector('.nav-a');
+                    if (active) active.focus({ preventScroll: true });
+                } else {
+                    toggle.focus({ preventScroll: true });
+                }
+            }
+            toggle.addEventListener('click', function () {
+                setMenu(toggle.getAttribute('aria-expanded') !== 'true');
+            });
+            backdrop.addEventListener('click', function () { setMenu(false); });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') setMenu(false);
+            });
+            sidebar.querySelectorAll('a.nav-a, .side-user-card').forEach(function (link) {
+                link.addEventListener('click', function () {
+                    if (window.matchMedia('(max-width: 900px)').matches) setMenu(false);
+                });
+            });
+            window.matchMedia('(min-width: 901px)').addEventListener('change', function (event) {
+                if (event.matches) {
+                    document.body.classList.remove('admin-menu-open');
+                    toggle.setAttribute('aria-expanded', 'false');
+                    toggle.setAttribute('aria-label', 'Tampilkan menu');
+                }
+            });
+        }
+        var toast = document.querySelector('[data-save-toast]');
+        if (!toast) return;
+        window.setTimeout(function () {
+            toast.classList.add('is-leaving');
+            window.setTimeout(function () { toast.remove(); }, 520);
+        }, 3600);
+    })();
+</script>
 @stack('scripts')
 </body>
 </html>

@@ -1,7 +1,14 @@
 @extends('layouts.app')
 
 @section('content')
-@php $ht = setting('homeText', []); @endphp
+@php
+    $ht = setting('homeText', []);
+    $categoryLayout = setting('tenant.home.categoryLayout', 'mosaic');
+    $categoryLayout = in_array($categoryLayout, ['simple', 'round'], true) ? $categoryLayout : 'mosaic';
+    $categoryRoundMode = setting('tenant.home.categoryRoundMode', 'slider') === 'wrap' ? 'wrap' : 'slider';
+    $categoryShape = setting('tenant.home.categoryShape', 'round') === 'square' ? 'square' : 'round';
+    $categoryBackground = setting('tenant.home.categoryBackground', 'solid') === 'transparent' ? 'transparent' : 'solid';
+@endphp
 
 {{-- Banner promosi --}}
 @if($banners->isNotEmpty())
@@ -11,14 +18,32 @@
         <div class="slider banner" data-slider data-banner>
             <div class="slider-track" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Banner promosi, geser untuk melihat lainnya">
                 @foreach($banners as $i => $b)
-                    <div class="slide banner-slide banner-tone-{{ $i % 3 }}" data-banner-id="{{ $b->id }}" role="group" aria-roledescription="slide" aria-label="Banner {{ $i + 1 }} dari {{ $banners->count() }}">
+                    @php
+                        $bannerLayout = $b->layout ?: 'split';
+                        $bannerMobileLayout = $b->mobile_layout === 'inherit' || ! $b->mobile_layout
+                            ? $bannerLayout
+                            : $b->mobile_layout;
+                        $bannerImagePosition = $b->image_position ?: 'right';
+                        $bannerMobileImagePosition = $b->mobile_image_position ?: $bannerImagePosition;
+                        $bannerBackground = preg_match('/^#[0-9a-f]{6}$/i', (string) $b->background_color)
+                            ? $b->background_color
+                            : null;
+                    @endphp
+                    <div class="slide banner-slide banner-tone-{{ $i % 3 }} banner-layout-{{ $bannerLayout }} {{ $bannerBackground ? 'banner-has-background' : '' }} {{ $b->image_mobile ? 'banner-has-mobile-image' : '' }} banner-image-{{ $bannerImagePosition }} banner-mobile-layout-{{ $bannerMobileLayout }} banner-mobile-image-{{ $bannerMobileImagePosition }}" @if($bannerBackground) style="--banner-background: {{ $bannerBackground }}" @endif data-banner-id="{{ $b->id }}" role="group" aria-roledescription="slide" aria-label="Banner {{ $i + 1 }} dari {{ $banners->count() }}">
                         <div class="banner-copy">
                             @if($b->eyebrow)<span class="banner-eyebrow">{{ $b->eyebrow }}</span>@endif
                             <h2>{{ $b->title }}</h2>
                             <p>{{ $b->text }}</p>
-                            @if($b->cta_url)<a class="btn btn-brand btn-lg" href="{{ url($b->cta_url) }}">{{ $b->cta_label ?: 'Lihat' }} <i data-lucide="arrow-right" class="i"></i></a>@endif
+                            @if($b->cta_label && $b->cta_url)<a class="btn btn-brand btn-lg" href="{{ url($b->cta_url) }}">{{ $b->cta_label }} <i data-lucide="arrow-right" class="i"></i></a>@endif
                         </div>
-                        <div class="banner-art"><img src="{{ img($b->image) }}" alt="{{ $b->image_alt }}" width="800" height="600" @if($i === 0) fetchpriority="high" @else loading="lazy" @endif></div>
+                        <div class="banner-art">
+                            @if($b->image_link)<a class="banner-art-link" href="{{ url($b->image_link) }}" aria-label="{{ $b->image_alt ?: $b->title }}">@endif
+                                <picture>
+                                    @if($b->image_mobile)<source media="(max-width: 767px)" srcset="{{ img($b->image_mobile) }}">@endif
+                                    <img src="{{ img($b->image) }}" alt="{{ $b->image_alt }}" width="800" height="600" @if($i === 0) fetchpriority="high" @else loading="lazy" @endif>
+                                </picture>
+                            @if($b->image_link)</a>@endif
+                        </div>
                     </div>
                 @endforeach
             </div>
@@ -59,16 +84,50 @@
             <h2 id="categories-title">{{ data_get($ht, 'categories.title') }}</h2>
             <p>{{ data_get($ht, 'categories.text') }}</p>
         </div>
-        <div class="mosaic">
-            @foreach($categories as $i => $c)
-                <a class="mosaic-tile {{ $i < 2 ? 'is-lg' : '' }}" href="{{ route('services.index', ['kategori' => $c->slug]) }}">
-                    <img class="mosaic-img" src="{{ img($c->services->first()?->image) }}" alt="" width="800" height="600" loading="lazy">
-                    <span class="mosaic-ico"><i data-lucide="{{ $c->icon }}" class="i"></i></span>
-                    <span class="mosaic-body"><strong>{{ $c->name }}</strong><span>{{ $c->services_count }} layanan</span></span>
-                    <i data-lucide="arrow-right" class="i mosaic-go"></i>
-                </a>
-            @endforeach
-        </div>
+        @if($categoryLayout === 'simple')
+            <div class="category-simple-grid">
+                @foreach($categories as $c)
+                    <a class="category-simple-card" href="{{ route('services.index', ['kategori' => $c->slug]) }}">
+                        <img src="{{ img($c->image ?: $c->services->first()?->image) }}" alt="" width="72" height="72" loading="lazy">
+                        <span class="category-simple-copy">
+                            <strong>{{ $c->name }}</strong>
+                            <small>{{ $c->services_count }} layanan</small>
+                        </span>
+                        <i data-lucide="arrow-right" class="i" aria-hidden="true"></i>
+                    </a>
+                @endforeach
+            </div>
+        @elseif($categoryLayout === 'round')
+            <div class="category-round-wrap" @if($categoryRoundMode === 'slider') data-round-slider @endif>
+                <div class="category-round is-{{ $categoryRoundMode }} is-shape-{{ $categoryShape }} is-bg-{{ $categoryBackground }}" @if($categoryRoundMode === 'slider') data-round-track @endif>
+                    @foreach($categories as $c)
+                        <a class="category-round-item" href="{{ route('services.index', ['kategori' => $c->slug]) }}">
+                            <span class="category-round-media">
+                                <img src="{{ img($c->image ?: $c->services->first()?->image) }}" alt="" width="100" height="100" loading="lazy">
+                            </span>
+                            <span class="category-round-name">{{ $c->name }}</span>
+                        </a>
+                    @endforeach
+                </div>
+                @if($categoryRoundMode === 'slider')
+                    <div class="category-round-nav">
+                        <button type="button" class="category-round-btn" data-round-prev aria-label="Kategori sebelumnya"><i data-lucide="chevron-left" class="i"></i></button>
+                        <button type="button" class="category-round-btn" data-round-next aria-label="Kategori berikutnya"><i data-lucide="chevron-right" class="i"></i></button>
+                    </div>
+                @endif
+            </div>
+        @else
+            <div class="mosaic">
+                @foreach($categories as $i => $c)
+                    <a class="mosaic-tile {{ $i < 2 ? 'is-lg' : '' }}" href="{{ route('services.index', ['kategori' => $c->slug]) }}">
+                        <img class="mosaic-img" src="{{ img($c->image ?: $c->services->first()?->image) }}" alt="" width="800" height="600" loading="lazy">
+                        <span class="mosaic-ico"><i data-lucide="{{ $c->icon }}" class="i"></i></span>
+                        <span class="mosaic-body"><strong>{{ $c->name }}</strong><span>{{ $c->services_count }} layanan</span></span>
+                        <i data-lucide="arrow-right" class="i mosaic-go"></i>
+                    </a>
+                @endforeach
+            </div>
+        @endif
     </div>
 </section>
 

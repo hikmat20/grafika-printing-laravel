@@ -109,6 +109,30 @@ class SettingController extends Controller
             'help' => 'Satu atau dua kalimat pendukung di bawah judul hero.',
             'rules' => ['nullable', 'string', 'max:500'],
         ],
+        'home.categoryLayout' => [
+            'label' => 'Layout kategori layanan', 'type' => 'select',
+            'options' => ['mosaic' => 'Mosaic', 'simple' => 'Kartu sederhana', 'round' => 'Bulat berbaris'],
+            'help' => 'Pilih tampilan kategori pada beranda. Kartu sederhana lebih ringkas; bulat berbaris menampilkan ikon kategori 100px.',
+            'rules' => ['nullable', 'in:mosaic,simple,round'], 'default' => 'mosaic',
+        ],
+        'home.categoryRoundMode' => [
+            'label' => 'Tampilan kategori bulat', 'type' => 'select',
+            'options' => ['slider' => 'Slider satu baris', 'wrap' => 'Dua baris rata tengah'],
+            'help' => 'Dipakai saat layout kategori "Bulat berbaris". Slider dapat digeser; dua baris membungkus otomatis dan tetap di tengah.',
+            'rules' => ['nullable', 'in:slider,wrap'], 'default' => 'slider',
+        ],
+        'home.categoryShape' => [
+            'label' => 'Bentuk ikon kategori', 'type' => 'select',
+            'options' => ['round' => 'Bulat', 'square' => 'Square (kotak lembut)'],
+            'help' => 'Dipakai saat layout kategori "Bulat berbaris". Pilih bulat atau square.',
+            'rules' => ['nullable', 'in:round,square'], 'default' => 'round',
+        ],
+        'home.categoryBackground' => [
+            'label' => 'Latar ikon kategori', 'type' => 'select',
+            'options' => ['solid' => 'Berbingkai', 'transparent' => 'Transparan (tanpa border)'],
+            'help' => 'Dipakai saat layout kategori "Bulat berbaris". Transparan menghilangkan border dan latar; gambar tetap zoom saat hover.',
+            'rules' => ['nullable', 'in:solid,transparent'], 'default' => 'solid',
+        ],
         'cta.title' => [
             'label' => 'Judul ajakan', 'type' => 'text', 'placeholder' => 'Contoh: Siap Mencetak? Pesan Lewat WhatsApp Sekarang',
             'help' => 'Judul pada bagian ajakan (CTA) di bawah halaman.',
@@ -146,8 +170,8 @@ class SettingController extends Controller
         ],
         [
             'id' => 'hero', 'title' => 'Tampilan Beranda', 'icon' => 'monitor',
-            'desc' => 'Judul dan kalimat pembuka pada banner utama beranda.',
-            'fields' => ['hero.headline', 'hero.subheadline'],
+            'desc' => 'Atur judul pembuka dan layout kategori pada beranda.',
+            'fields' => ['hero.headline', 'hero.subheadline', 'home.categoryLayout', 'home.categoryRoundMode', 'home.categoryShape', 'home.categoryBackground'],
         ],
         [
             'id' => 'cta', 'title' => 'Ajakan WhatsApp', 'icon' => 'message-circle',
@@ -164,8 +188,8 @@ class SettingController extends Controller
     public function edit(): View
     {
         $values = [];
-        foreach (array_keys(self::FIELDS) as $path) {
-            $values[$path] = setting('tenant.'.$path, '');
+        foreach (self::FIELDS as $path => $meta) {
+            $values[$path] = setting('tenant.'.$path, $meta['default'] ?? '');
         }
 
         return view('admin.settings', [

@@ -11,9 +11,14 @@ class AdminSeeder extends Seeder
     {
         $cfg = config('grafika.admin');
 
-        User::updateOrCreate(
+        $user = User::updateOrCreate(
             ['email' => $cfg['email']],
-            ['name' => $cfg['name'], 'password' => $cfg['password'], 'is_admin' => true],
+            [
+                'name' => $cfg['name'],
+                'password' => $cfg['password'],
+                'is_admin' => true,
+            ],
         );
+        $user->forceFill(['is_super_admin' => true, 'admin_permissions' => ['dashboard']])->save();
     }
 }

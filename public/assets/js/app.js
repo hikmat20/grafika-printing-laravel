@@ -8,6 +8,25 @@
 
   function icons() { if (window.lucide && window.lucide.createIcons) window.lucide.createIcons(); }
 
+  document.addEventListener('click', function (event) {
+    var step = event.target.closest('[data-cart-qty-step]');
+    if (!step) return;
+    var form = step.closest('.qty-form'), input = form && form.querySelector('input[name="qty"]');
+    if (!form || !input) return;
+    var min = parseInt(input.min, 10) || 0;
+    var max = parseInt(input.max, 10) || 999;
+    var current = parseInt(input.value, 10) || 0;
+    input.value = Math.min(max, Math.max(min, current + (parseInt(step.dataset.cartQtyStep, 10) || 0)));
+    if (form.requestSubmit) form.requestSubmit();
+    else form.submit();
+  });
+  document.addEventListener('change', function (event) {
+    var input = event.target.closest('.qty-form input[name="qty"]');
+    if (!input) return;
+    var form = input.closest('.qty-form');
+    if (form && form.requestSubmit) form.requestSubmit();
+  });
+
   /* Dropdown navigasi */
   function closeDropdowns(except) {
     $$('.has-dropdown.is-open').forEach(function (li) {
@@ -56,9 +75,11 @@
     function sync() {
       var i = 0, best = 1e9;
       slides.forEach(function (s, k) { var dist = Math.abs(s.offsetLeft - track.offsetLeft - track.scrollLeft); if (dist < best) { best = dist; i = k; } });
+      slides.forEach(function (slide, k) { slide.classList.toggle('is-active', k === i); });
       dots.forEach(function (d, k) { if (k === i) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
     }
     track.addEventListener('scroll', function () { window.requestAnimationFrame(sync); }, { passive: true });
+    sync();
     if (root.hasAttribute('data-banner') && slides.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       var timer = setInterval(function () {
         var atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
@@ -66,6 +87,16 @@
       }, 6000);
       ['pointerdown', 'focusin', 'mouseenter'].forEach(function (ev) { root.addEventListener(ev, function () { clearInterval(timer); }, { once: true }); });
     }
+  });
+
+  /* Kategori bulat: geser satu item per tombol */
+  $$('[data-round-slider]').forEach(function (root) {
+    var track = $('[data-round-track]', root); if (!track) return;
+    var item = $('.category-round-item', track);
+    var step = function () { return item ? item.getBoundingClientRect().width + 16 : track.clientWidth; };
+    var prev = $('[data-round-prev]', root), next = $('[data-round-next]', root);
+    if (prev) prev.addEventListener('click', function () { track.scrollBy({ left: -step(), behavior: 'smooth' }); });
+    if (next) next.addEventListener('click', function () { track.scrollBy({ left: step(), behavior: 'smooth' }); });
   });
 
   /* Tab */

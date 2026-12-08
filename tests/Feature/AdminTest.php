@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\ContactMessage;
 use App\Models\Order;
 use App\Models\Service;
 use App\Models\User;
@@ -39,6 +40,59 @@ class AdminTest extends TestCase
         $this->actingAs($user)->get('/admin')->assertForbidden();
     }
 
+    public function test_superadmin_dapat_membuat_staf_dengan_hak_akses_per_modul(): void
+    {
+        $this->actingAs($this->admin());
+        $this->get('/admin/users')->assertOk()->assertSee('Pengguna & Hak Akses', false);
+        $this->post('/admin/users', [
+            'name' => 'Staf Pesanan',
+            'email' => 'staff@example.test',
+            'password' => 'password123',
+            'is_admin' => 1,
+            'permissions' => ['orders'],
+        ])->assertRedirect('/admin/users');
+
+        $staff = User::where('email', 'staff@example.test')->firstOrFail();
+        $this->assertTrue($staff->is_admin);
+        $this->assertSame(['dashboard', 'orders'], $staff->admin_permissions);
+        $this->actingAs($staff)->get('/admin/orders')->assertOk();
+        $this->get('/admin/services')->assertForbidden();
+        $this->get('/admin/users')->assertForbidden();
+    }
+
+    public function test_jumlah_pesan_belum_dibaca_muncul_di_sidebar_dan_dashboard(): void
+    {
+        ContactMessage::create([
+            'name' => 'Pelanggan',
+            'phone' => '081234567890',
+            'email' => 'pelanggan@example.test',
+            'subject' => 'Tanya cetak',
+            'message' => 'Mohon info harga.',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($this->admin());
+        $this->get('/admin')->assertOk()
+            ->assertSee('side-nav-unread-badge', false)
+            ->assertSee('ops-unread-badge', false)
+            ->assertSee('1 belum dibaca', false);
+    }
+
+    public function test_jumlah_pesanan_baru_muncul_di_menu_sidebar(): void
+    {
+        Order::create([
+            'code' => 'ORD-SIDEBAR-001',
+            'customer_name' => 'Pelanggan Baru',
+            'customer_phone' => '081234567890',
+            'status' => 'diterima',
+            'total' => 150000,
+        ]);
+
+        $this->actingAs($this->admin())->get('/admin')
+            ->assertOk()
+            ->assertSee('1 pesanan baru', false);
+    }
+
     public function test_login_admin(): void
     {
         $this->post('/masuk', ['email' => config('grafika.admin.email'), 'password' => config('grafika.admin.password')])
@@ -61,21 +115,6 @@ class AdminTest extends TestCase
         $this->get('/admin/services/'.Service::first()->id.'/edit')->assertOk();
     }
 
-    public function test_jumlah_pesanan_baru_muncul_di_menu_sidebar(): void
-    {
-        Order::create([
-            'code' => 'ORD-SIDEBAR-001',
-            'customer_name' => 'Pelanggan Baru',
-            'customer_phone' => '081234567890',
-            'status' => 'diterima',
-            'total' => 150000,
-        ]);
-
-        $this->actingAs($this->admin())->get('/admin')
-            ->assertOk()
-            ->assertSee('1 pesanan baru', false);
-    }
-
     public function test_crud_kategori(): void
     {
         $this->actingAs($this->admin());
@@ -87,18 +126,48 @@ class AdminTest extends TestCase
         $this->assertDatabaseMissing('categories', ['id' => $cat->id]);
     }
 
+    public function test_urutan_konten_diatur_dengan_drag_dan_nomor_otomatis(): void
+    {
+        $this->actingAs($this->admin());
+        $this->get('/admin/categories/create')->assertOk()->assertDontSee('Urutan</label>', false);
+
+        Category::create(['name' => 'Kategori A', 'slug' => 'kategori-a', 'icon' => 'layers', 'sort' => 50]);
+        Category::create(['name' => 'Kategori B', 'slug' => 'kategori-b', 'icon' => 'layers', 'sort' => 51]);
+        $ids = Category::query()->orderBy('sort')->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $this->get('/admin/categories')->assertOk()->assertSee('data-crud-reorder', false);
+
+        $ordered = array_reverse($ids);
+        $this->patchJson('/admin/categories/reorder', ['ids' => $ordered])->assertOk()
+            ->assertJson(['message' => 'Urutan berhasil disimpan.']);
+        $this->assertSame($ordered, Category::query()->orderBy('sort')->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all());
+
+        $nextSort = (int) Category::max('sort') + 1;
+        $this->post('/admin/categories', ['name' => 'Kategori Baru', 'icon' => 'layers'])->assertRedirect('/admin/categories');
+        $this->assertSame($nextSort, (int) Category::where('slug', 'kategori-baru')->value('sort'));
+    }
+
     public function test_tambah_layanan_dengan_json(): void
     {
         $this->actingAs($this->admin());
+        $variants = json_encode([
+            'dimensions' => [['label' => 'Ukuran', 'choices' => ['M']]],
+            'combinations' => [['values' => ['Ukuran' => 'M'], 'price' => 40000, 'note' => '']],
+        ]);
         $res = $this->post('/admin/services', [
             'name' => 'Stempel Kilat', 'category_id' => Category::first()->id, 'price_from' => 35000, 'unit' => 'pcs',
-            'is_active' => 1, 'options' => '[{"label":"Ukuran","choices":["S","M"],"prices":{"M":5000}}]',
+            'is_active' => 1, 'variants' => $variants,
         ]);
         $res->assertRedirect('/admin/services');
         $s = Service::where('slug', 'stempel-kilat')->firstOrFail();
         $this->assertSame(40000, $s->unitPrice(['Ukuran' => 'M']));
-        $this->post('/admin/services', ['name' => 'X', 'category_id' => Category::first()->id, 'price_from' => 1, 'unit' => 'pcs', 'options' => '{rusak'])
-            ->assertSessionHasErrors('options');
+        $this->assertSame(40000, $s->price_from);
+        $this->assertSame(40000, $s->priceRows()[0]['price']);
+        $this->get('/admin/services/create')->assertOk()->assertSee('data-json-editor="variants"', false)
+            ->assertDontSee('name="options"', false);
+        $this->get('/layanan/'.$s->slug)->assertOk()->assertSee('Ukuran: M')->assertSee('Rp 40.000');
+        $this->post('/admin/services', [
+            'name' => 'X', 'category_id' => Category::first()->id, 'price_from' => 1, 'unit' => 'pcs', 'variants' => '{rusak',
+        ])->assertSessionHasErrors('variants');
     }
 
     public function test_ubah_status_pesanan(): void
@@ -113,9 +182,14 @@ class AdminTest extends TestCase
     public function test_simpan_pengaturan(): void
     {
         $this->actingAs($this->admin());
-        $this->put('/admin/settings', ['name' => 'Toko Baru', 'whatsapp' => '+62 812-0000-1111'])->assertRedirect();
+        $this->put('/admin/settings', [
+            'name' => 'Toko Baru',
+            'whatsapp' => '+62 812-0000-1111',
+            'home_categoryLayout' => 'simple',
+        ])->assertRedirect();
         $this->assertSame('Toko Baru', setting('tenant.name'));
         $this->assertSame('6281200001111', setting('tenant.whatsapp'));
+        $this->assertSame('simple', setting('tenant.home.categoryLayout'));
     }
 
     public function test_unggah_dan_hapus_logo_brand(): void

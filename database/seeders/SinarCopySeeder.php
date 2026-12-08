@@ -170,10 +170,18 @@ class SinarCopySeeder extends Seeder
                     'eyebrow' => $b['eyebrow'] ?? null,
                     'title' => $b['title'],
                     'text' => $b['text'] ?? null,
+                    'layout' => $b['layout'] ?? 'split',
+                    'background_color' => $b['backgroundColor'] ?? null,
+                    'image_position' => $b['imagePosition'] ?? 'right',
                     'image' => $b['image'] ?? null,
+                    'image_mobile' => $b['imageMobile'] ?? null,
                     'image_alt' => $b['imageAlt'] ?? null,
+                    'image_link' => $b['imageLink'] ?? null,
+                    'mobile_layout' => $b['mobileLayout'] ?? 'inherit',
+                    'mobile_image_position' => $b['mobileImagePosition'] ?? 'right',
                     'cta_label' => $b['cta']['label'] ?? 'Lihat Layanan',
                     'cta_url' => $url,
+                    'is_active' => $b['isActive'] ?? true,
                     'sort' => $i,
                 ]);
             }

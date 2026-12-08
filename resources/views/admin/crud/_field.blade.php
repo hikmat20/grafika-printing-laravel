@@ -28,9 +28,12 @@
             $value = $record->{$name} ?? '';
         }
     }
+    if ($type === 'color' && ! $value) {
+        $value = $f['default'] ?? '#000000';
+    }
 
     $hasError = $errors->has($name) || ($type === 'image' && $errors->has($name.'_file'));
-    $inputType = $type === 'number' ? 'number' : ($type === 'date' ? 'date' : (str_contains($name, 'email') ? 'email' : 'text'));
+    $inputType = $type === 'color' ? 'color' : ($type === 'number' ? 'number' : ($type === 'date' ? 'date' : (str_contains($name, 'email') ? 'email' : 'text')));
     $showCounter = in_array($type, ['text', 'textarea'], true) && $max !== null;
 @endphp
 
@@ -53,13 +56,23 @@
         <div class="crud-label-row">
             <label class="crud-label" for="{{ $id }}">{{ $f['label'] }}</label>
             @if($required)<span class="crud-required">Wajib</span>@endif
-            @if($type === 'json')<span class="crud-tag">JSON</span>@endif
+            @if($type === 'json')<span class="crud-tag">{{ !empty($f['editor']) ? 'Tabel input' : 'JSON' }}</span>@endif
             @if($showCounter)
                 <span class="crud-count" data-count-for="{{ $id }}">{{ mb_strlen((string) $value) }}/{{ $max }}</span>
             @endif
         </div>
 
-        @if($type === 'textarea' || $type === 'json')
+        @if($type === 'json' && !empty($f['editor']))
+            <div class="crud-json-editor" data-json-editor="{{ $f['editor'] }}"
+                 data-json-options="{{ json_encode($f['options'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
+                 data-json-legacy-options="{{ json_encode($f['legacy_options'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
+                 data-json-default-price="{{ $f['default_price'] ?? 0 }}"
+                 data-json-default-unit="{{ $f['default_unit'] ?? '' }}">
+                <textarea class="crud-json-source" id="{{ $id }}" name="{{ $name }}" data-json-source
+                          aria-label="{{ $f['label'] }}">{{ $value }}</textarea>
+                <div data-json-editor-ui></div>
+            </div>
+        @elseif($type === 'textarea' || $type === 'json')
             <textarea class="form-control crud-input {{ $type === 'json' ? 'crud-json' : '' }}"
                       id="{{ $id }}" name="{{ $name }}" rows="{{ $f['rows'] ?? 4 }}"
                       placeholder="{{ $placeholder }}"

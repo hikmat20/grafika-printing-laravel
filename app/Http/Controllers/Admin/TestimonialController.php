@@ -12,7 +12,7 @@ class TestimonialController extends CrudController
     protected string $title = 'Testimoni';
     protected string $singular = 'Testimoni';
     protected string $orderBy = 'sort';
-    protected array $columns = ['name' => 'Nama', 'role' => 'Peran', 'rating' => 'Rating', 'sort' => 'Urutan'];
+    protected array $columns = ['name' => 'Nama', 'role' => 'Peran', 'rating' => 'Rating'];
 
     protected function fields(?Model $record = null): array
     {
@@ -21,7 +21,6 @@ class TestimonialController extends CrudController
             ['name' => 'role', 'label' => 'Peran (mis. Mahasiswa Akhir)', 'type' => 'text', 'rules' => ['nullable', 'max:100']],
             ['name' => 'rating', 'label' => 'Rating (1-5)', 'type' => 'number', 'rules' => ['required', 'integer', 'min:1', 'max:5']],
             ['name' => 'text', 'label' => 'Isi testimoni', 'type' => 'textarea', 'rules' => ['required', 'max:1000']],
-            ['name' => 'sort', 'label' => 'Urutan', 'type' => 'number', 'rules' => ['nullable', 'integer', 'min:0']],
         ];
     }
 }

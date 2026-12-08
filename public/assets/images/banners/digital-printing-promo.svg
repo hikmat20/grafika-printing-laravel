@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-labelledby="banner-title banner-desc">
+  <title id="banner-title">Promo digital printing</title>
+  <desc id="banner-desc">Banner biru dengan aksen kuning berisi contoh hasil cetak digital printing: poster, brosur, dan kartu nama.</desc>
+  <defs>
+    <linearGradient id="poster" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF9F1C"/>
+      <stop offset="1" stop-color="#FF4D6D"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B2A6B"/>
+      <stop offset="1" stop-color="#1B59C4"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="170%" height="180%">
+      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#04143A" flood-opacity=".38"/>
+    </filter>
+    <filter id="shadow-sm" x="-30%" y="-30%" width="170%" height="180%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#04143A" flood-opacity=".32"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="340" fill="#134BAF"/>
+  <circle cx="300" cy="80" r="300" fill="url(#glow)" opacity=".4"/>
+
+  <!-- Aksen lingkaran kuning seperti referensi -->
+  <g>
+    <circle cx="1048" cy="8" r="178" fill="#FFC21A"/>
+    <circle cx="1048" cy="8" r="126" fill="none" stroke="#0A2764" stroke-width="3" opacity=".28"/>
+    <circle cx="1148" cy="326" r="104" fill="#FFC21A"/>
+    <circle cx="1148" cy="326" r="72" fill="none" stroke="#0A2764" stroke-width="3" opacity=".28"/>
+    <circle cx="16" cy="338" r="120" fill="#FFC21A" opacity=".16"/>
+    <circle cx="660" cy="320" r="64" fill="#FFFFFF" opacity=".05"/>
+    <path d="M612 46c22 7 29 14 36 36-22-7-29-14-36-36Z" fill="#FFFFFF" opacity=".16"/>
+    <path d="M652 20c16 5 21 10 26 26-16-5-21-10-26-26Z" fill="#FFC21A" opacity=".7"/>
+  </g>
+
+  <!-- Teks kiri -->
+  <g transform="translate(64 40)" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+    <g>
+      <rect x="0" y="0" width="232" height="36" rx="18" fill="#FFFFFF" opacity=".13"/>
+      <circle cx="20" cy="18" r="4.5" fill="#FFC21A"/>
+      <text x="35" y="24" font-size="14" font-weight="600" letter-spacing="3" fill="#FFD45E">DIGITAL PRINTING</text>
+    </g>
+    <text x="0" y="108" font-size="72" font-weight="800" letter-spacing="1" fill="#FFFFFF">CETAK</text>
+    <text x="0" y="180" font-size="72" font-weight="800" letter-spacing="1" fill="#FFC21A">DIGITAL</text>
+    <text x="2" y="218" font-size="19" fill="#EAF0FF" opacity=".92">Warna tajam, hasil presisi, cepat jadi.</text>
+    <g transform="translate(2 240)">
+      <rect width="204" height="52" rx="26" fill="#FFC21A"/>
+      <text x="24" y="33" font-size="18" font-weight="700" fill="#0A2764">Pesan Sekarang</text>
+      <path d="M166 26h13m-4.5-4.5 4.5 4.5-4.5 4.5" fill="none" stroke="#0A2764" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="222" y="33" font-size="17" font-weight="600" fill="#FFFFFF" opacity=".92">Diskon 20%</text>
+    </g>
+    <text x="2" y="318" font-size="12.5" letter-spacing="1.6" fill="#FFFFFF" opacity=".62">POSTER · BROSUR · KEMASAN · KARTU NAMA</text>
+  </g>
+
+  <!-- Ilustrasi hasil cetak -->
+  <g transform="translate(772 6) scale(.65)">
+    <!-- Poster belakang -->
+    <g transform="rotate(-7 135 170)" filter="url(#shadow)">
+      <rect width="270" height="340" rx="18" fill="#FFFFFF"/>
+      <rect x="16" y="16" width="238" height="308" rx="10" fill="#0C2C6E"/>
+      <rect x="16" y="16" width="238" height="150" rx="10" fill="url(#poster)"/>
+      <circle cx="196" cy="66" r="44" fill="#FFC21A"/>
+      <circle cx="196" cy="66" r="29" fill="#FF4D6D" opacity=".9"/>
+      <path d="M16 120c44-34 76 20 118-8s70-8 120 24v30H16Z" fill="#0C2C6E" opacity=".3"/>
+      <rect x="34" y="188" width="150" height="15" rx="7.5" fill="#FFFFFF"/>
+      <rect x="34" y="215" width="196" height="9" rx="4.5" fill="#FFFFFF" opacity=".55"/>
+      <rect x="34" y="233" width="170" height="9" rx="4.5" fill="#FFFFFF" opacity=".55"/>
+      <rect x="34" y="270" width="94" height="26" rx="13" fill="#FFC21A"/>
+      <circle cx="224" cy="286" r="17" fill="#FFFFFF" opacity=".2"/>
+      <path d="M218 279l12 7-12 7Z" fill="#FFFFFF"/>
+    </g>
+
+    <!-- Brosur lipat depan -->
+    <g transform="translate(184 176) rotate(9)" filter="url(#shadow-sm)">
+      <rect width="236" height="168" rx="12" fill="#F7F9FF"/>
+      <path d="M118 0v168" stroke="#D9E2F5" stroke-width="2"/>
+      <rect x="18" y="18" width="82" height="132" rx="7" fill="#EAF0FB"/>
+      <rect x="32" y="34" width="54" height="9" rx="4.5" fill="#9FB3D9"/>
+      <rect x="32" y="51" width="44" height="7" rx="3.5" fill="#C3CFE8"/>
+      <rect x="32" y="66" width="50" height="7" rx="3.5" fill="#C3CFE8"/>
+      <circle cx="59" cy="108" r="22" fill="#FFC21A"/>
+      <circle cx="59" cy="108" r="13" fill="#1F6BE8"/>
+      <rect x="136" y="18" width="82" height="132" rx="7" fill="#0C2C6E"/>
+      <rect x="150" y="34" width="44" height="9" rx="4.5" fill="#FFC21A"/>
+      <rect x="150" y="52" width="54" height="6" rx="3" fill="#FFFFFF" opacity=".6"/>
+      <rect x="150" y="65" width="48" height="6" rx="3" fill="#FFFFFF" opacity=".6"/>
+      <rect x="150" y="84" width="54" height="34" rx="6" fill="#1F6BE8"/>
+      <path d="M158 108l10-10 8 6 9-12 9 16Z" fill="#FFC21A" opacity=".9"/>
+      <circle cx="190" cy="128" r="10" fill="#FFFFFF" opacity=".25"/>
+    </g>
+
+    <!-- Tumpukan kartu nama -->
+    <g transform="translate(286 348) rotate(-10)" filter="url(#shadow-sm)">
+      <rect x="10" y="12" width="214" height="118" rx="10" fill="#FFFFFF" opacity=".55"/>
+      <rect x="5" y="6" width="214" height="118" rx="10" fill="#FFFFFF" opacity=".8"/>
+      <rect width="214" height="118" rx="10" fill="url(#card)"/>
+      <circle cx="42" cy="42" r="17" fill="#FFC21A"/>
+      <path d="M35 42h14M42 35v14" stroke="#0A2764" stroke-width="3" stroke-linecap="round"/>
+      <rect x="72" y="34" width="90" height="10" rx="5" fill="#FFFFFF"/>
+      <rect x="72" y="52" width="64" height="7" rx="3.5" fill="#FFFFFF" opacity=".55"/>
+      <rect x="24" y="82" width="112" height="6" rx="3" fill="#FFFFFF" opacity=".45"/>
+      <rect x="24" y="95" width="84" height="6" rx="3" fill="#FFFFFF" opacity=".45"/>
+      <circle cx="184" cy="92" r="12" fill="#FFC21A" opacity=".9"/>
+    </g>
+
+    <!-- Percikan -->
+    <g fill="#FFFFFF">
+      <circle cx="6" cy="228" r="5" opacity=".7"/>
+      <circle cx="150" cy="46" r="4" opacity=".6"/>
+      <circle cx="470" cy="300" r="5" opacity=".5"/>
+    </g>
+    <path d="M486 146c14 4 18 8 22 22-14-4-18-8-22-22Z" fill="#FFC21A"/>
+    <path d="M128 344c10 3 13 6 16 16-10-3-13-6-16-16Z" fill="#FFFFFF" opacity=".55"/>
+    <circle cx="330" cy="126" r="46" fill="url(#glow)"/>
+  </g>
+</svg>

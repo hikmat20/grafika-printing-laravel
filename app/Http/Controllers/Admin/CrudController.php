@@ -7,6 +7,8 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -92,7 +94,19 @@ abstract class CrudController extends Controller
             $perPage = 10;
         }
 
-        $rows = $query->orderBy($this->orderBy)->paginate($perPage)->withQueryString();
+        $canReorder = $this->orderBy === 'sort' && $q === '' && $status === '' && $activeFilters === [];
+        if ($canReorder) {
+            $orderedRows = $query->orderBy('sort')->orderBy('id')->get();
+            $rows = new LengthAwarePaginator(
+                $orderedRows,
+                $orderedRows->count(),
+                max($orderedRows->count(), 1),
+                1,
+                ['path' => $request->url(), 'query' => $request->query()]
+            );
+        } else {
+            $rows = $query->orderBy($this->orderBy)->orderBy('id')->paginate($perPage)->withQueryString();
+        }
 
         $imageFields = [];
         foreach (array_keys($this->columns) as $field) {
@@ -107,6 +121,7 @@ abstract class CrudController extends Controller
             'q' => $q, 'status' => $status, 'filters' => $filters, 'activeFilters' => $activeFilters,
             'hasStatus' => $hasStatus, 'perPage' => $perPage, 'imageFields' => $imageFields,
             'description' => $this->indexDescription,
+            'canReorder' => $canReorder,
         ]);
     }
 
@@ -141,6 +156,28 @@ abstract class CrudController extends Controller
         $this->model::findOrFail($id)->delete();
 
         return redirect()->route("admin.{$this->route}.index")->with('status', "{$this->singular} dihapus.");
+    }
+
+    public function reorder(Request $request)
+    {
+        abort_unless($this->orderBy === 'sort', 404);
+
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:5000'],
+            'ids.*' => ['required', 'integer', 'distinct'],
+        ]);
+        $ids = array_map('intval', $validated['ids']);
+        $currentIds = $this->model::query()->orderBy('sort')->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        abort_unless(count($ids) === count($currentIds) && array_diff($ids, $currentIds) === [], 422);
+
+        DB::transaction(function () use ($ids) {
+            foreach ($ids as $position => $id) {
+                $this->model::query()->whereKey($id)->update(['sort' => $position]);
+            }
+        });
+
+        return response()->json(['message' => 'Urutan berhasil disimpan.']);
     }
 
     protected function with(): array
@@ -275,7 +312,7 @@ abstract class CrudController extends Controller
             $name = $f['name'];
             $value = $validated[$name] ?? null;
 
-            $data[$name] = match ($f['type']) {
+            $value = match ($f['type']) {
                 'checkbox' => $request->boolean($name),
                 'json' => $value === null || $value === '' ? [] : json_decode($value, true),
                 'number' => $value === null || $value === '' ? 0 : (int) $value,
@@ -284,13 +321,29 @@ abstract class CrudController extends Controller
                     : ($value === '' ? null : $value),
                 default => $value === '' ? null : $value,
             };
+            $data[$name] = $this->normalizeFieldValue($name, $value, $record);
         }
+        $data = $this->normalizeFormData($data, $record);
 
         if ($this->slugFrom && empty($data['slug'])) {
             $data['slug'] = $this->uniqueSlug((string) ($data[$this->slugFrom] ?? 'item'), $record);
         }
 
+        if (! $record->exists && $this->orderBy === 'sort') {
+            $data['sort'] = ((int) $this->model::query()->max('sort')) + 1;
+        }
+
         $record->fill($data)->save();
+    }
+
+    protected function normalizeFieldValue(string $name, mixed $value, Model $record): mixed
+    {
+        return $value;
+    }
+
+    protected function normalizeFormData(array $data, Model $record): array
+    {
+        return $data;
     }
 
     /** @param  array<int, mixed>  $rules */

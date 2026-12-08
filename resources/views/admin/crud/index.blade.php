@@ -53,14 +53,16 @@
                 </label>
             @endforeach
 
-            <label class="crud-select crud-select-sm">
-                <span>Baris</span>
-                <select name="per_page" data-auto-submit>
-                    @foreach([10, 25, 50, 100] as $size)
-                        <option value="{{ $size }}" @selected($perPage === $size)>{{ $size }}</option>
-                    @endforeach
-                </select>
-            </label>
+            @unless($canReorder)
+                <label class="crud-select crud-select-sm">
+                    <span>Baris</span>
+                    <select name="per_page" data-auto-submit>
+                        @foreach([10, 25, 50, 100] as $size)
+                            <option value="{{ $size }}" @selected($perPage === $size)>{{ $size }}</option>
+                        @endforeach
+                    </select>
+                </label>
+            @endunless
 
             @if($q !== '' || $status !== '' || $activeFilters)
                 <a class="btn btn-ghost" href="{{ route("admin.$route.index") }}">
@@ -69,6 +71,9 @@
             @endif
         </form>
 
+        @if($canReorder && $rows->count() > 1)
+            <p class="crud-reorder-hint"><i data-lucide="move-vertical" class="i"></i> Seret ikon <strong>⋮⋮</strong> pada baris untuk mengubah urutan tampil.</p>
+        @endif
         <div class="crud-table-wrap">
             <table class="crud-table">
                 <thead>
@@ -80,11 +85,16 @@
                         <th class="col-actions">Aksi</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody @if($canReorder) data-crud-reorder
+                       data-reorder-url="{{ route("admin.$route.reorder") }}"
+                       data-reorder-token="{{ csrf_token() }}" @endif>
                 @forelse($rows as $row)
                     @php $rowNumber = ($rows->currentPage() - 1) * $rows->perPage() + $loop->iteration; @endphp
-                    <tr>
-                        <td class="col-no"><span class="crud-no">{{ $rowNumber }}</span></td>
+                    <tr @if($canReorder) data-reorder-row data-reorder-id="{{ $row->getKey() }}" @endif>
+                        <td class="col-no">
+                            @if($canReorder)<span class="crud-drag-handle" draggable="true" title="Seret untuk mengurutkan" aria-label="Seret untuk mengurutkan">⋮⋮</span>@endif
+                            <span class="crud-no" data-row-number>{{ $rowNumber }}</span>
+                        </td>
                         @foreach($columns as $field => $label)
                             @php $v = data_get($row, $field); @endphp
                             <td data-label="{{ $label }}">
