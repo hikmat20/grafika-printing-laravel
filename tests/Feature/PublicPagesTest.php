@@ -45,6 +45,7 @@ class PublicPagesTest extends TestCase
             'title' => 'Promo Gambar Penuh',
             'layout' => 'image',
             'background_color' => '#123456',
+            'background_image' => 'storage/uploads/banner-latar.webp',
             'image' => 'storage/uploads/promo-desktop.png',
             'image_mobile' => 'storage/uploads/promo-mobile.png',
             'image_alt' => 'Promo cetak spesial',
@@ -59,6 +60,8 @@ class PublicPagesTest extends TestCase
             ->assertSee('banner-layout-image', false)
             ->assertSee('banner-mobile-layout-image', false)
             ->assertSee('--banner-background: #123456', false)
+            ->assertSee('has-banner-background', false)
+            ->assertSee('banner-latar.webp', false)
             ->assertSee('promo-mobile.png', false)
             ->assertSee('/layanan', false);
     }
@@ -68,6 +71,7 @@ class PublicPagesTest extends TestCase
         PromoVideo::create([
             'title' => 'Video Promosi Aktif',
             'description' => 'Proses cetak kami.',
+            'link' => '/layanan/cetak-totebag',
             'poster' => 'storage/uploads/poster-promo.png',
             'video_desktop' => 'storage/promo-videos/promo-desktop.mp4',
             'video_mobile' => 'storage/promo-videos/promo-mobile.mp4',
@@ -91,6 +95,8 @@ class PublicPagesTest extends TestCase
             ->assertSee('data-src-desktop="'.asset('storage/promo-videos/promo-desktop.mp4').'"', false)
             ->assertSee('data-src-mobile="'.asset('storage/promo-videos/promo-mobile.mp4').'"', false)
             ->assertSee('data-poster="'.asset('storage/uploads/poster-promo.png').'"', false)
+            ->assertSee('href="'.url('/layanan/cetak-totebag').'"', false)
+            ->assertSee('promo-video-caption is-link', false)
             ->assertSee('loading="lazy"', false)
             ->assertSee('data-blur-img', false)
             ->assertSee('controls', false)

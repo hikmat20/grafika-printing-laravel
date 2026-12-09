@@ -28,8 +28,12 @@
                         $bannerBackground = preg_match('/^#[0-9a-f]{6}$/i', (string) $b->background_color)
                             ? $b->background_color
                             : null;
+                        $bannerStyle = collect([
+                            $bannerBackground ? '--banner-background: '.$bannerBackground : null,
+                            $b->background_image ? "--banner-background-image: url('".img($b->background_image)."')" : null,
+                        ])->filter()->implode('; ');
                     @endphp
-                    <div class="slide banner-slide banner-tone-{{ $i % 3 }} banner-layout-{{ $bannerLayout }} {{ $bannerBackground ? 'banner-has-background' : '' }} {{ $b->image_mobile ? 'banner-has-mobile-image' : '' }} banner-image-{{ $bannerImagePosition }} banner-mobile-layout-{{ $bannerMobileLayout }} banner-mobile-image-{{ $bannerMobileImagePosition }}" @if($bannerBackground) style="--banner-background: {{ $bannerBackground }}" @endif data-banner-id="{{ $b->id }}" role="group" aria-roledescription="slide" aria-label="Banner {{ $i + 1 }} dari {{ $banners->count() }}">
+                    <div class="slide banner-slide banner-tone-{{ $i % 3 }} banner-layout-{{ $bannerLayout }} {{ $bannerBackground ? 'banner-has-background' : '' }} {{ $b->background_image ? 'has-banner-background' : '' }} {{ $b->image_mobile ? 'banner-has-mobile-image' : '' }} banner-image-{{ $bannerImagePosition }} banner-mobile-layout-{{ $bannerMobileLayout }} banner-mobile-image-{{ $bannerMobileImagePosition }}" @if($bannerStyle) style="{{ $bannerStyle }}" @endif data-banner-id="{{ $b->id }}" role="group" aria-roledescription="slide" aria-label="Banner {{ $i + 1 }} dari {{ $banners->count() }}">
                         <div class="banner-copy">
                             @if($b->eyebrow)<span class="banner-eyebrow">{{ $b->eyebrow }}</span>@endif
                             <h2>{{ $b->title }}</h2>
@@ -87,23 +91,29 @@
         </div>
         <div class="promo-video-grid">
             @foreach($promoVideos as $video)
-                <button type="button" class="promo-video-card" data-video-open
-                        data-title="{{ $video->title }}"
-                        data-description="{{ $video->description ?? '' }}"
-                        data-src-desktop="{{ $video->video_desktop ? img($video->video_desktop) : '' }}"
-                        data-src-mobile="{{ $video->video_mobile ? img($video->video_mobile) : '' }}"
-                        data-poster="{{ $video->poster ? img($video->poster) : '' }}"
-                        aria-label="Putar video {{ $video->title }}">
+                <div class="promo-video-card">
                     <span class="promo-video-thumb">
                         @if($video->poster)<img src="{{ img($video->poster) }}" alt="" loading="lazy" decoding="async" data-blur-img>@endif
                         <video data-video-preview muted loop playsinline preload="metadata"
                                data-src-desktop="{{ $video->video_desktop ? img($video->video_desktop) : '' }}"
                                data-src-mobile="{{ $video->video_mobile ? img($video->video_mobile) : '' }}"
                                @if($video->poster) poster="{{ img($video->poster) }}" @endif></video>
-                        <span class="promo-video-play"><i data-lucide="play" class="i"></i></span>
+                        <button type="button" class="promo-video-play" data-video-open
+                                data-title="{{ $video->title }}"
+                                data-description="{{ $video->description ?? '' }}"
+                                data-src-desktop="{{ $video->video_desktop ? img($video->video_desktop) : '' }}"
+                                data-src-mobile="{{ $video->video_mobile ? img($video->video_mobile) : '' }}"
+                                data-poster="{{ $video->poster ? img($video->poster) : '' }}"
+                                aria-label="Putar video {{ $video->title }}">
+                            <i data-lucide="play" class="i"></i>
+                        </button>
+                        @if($video->link)
+                            <a class="promo-video-caption is-link" href="{{ url($video->link) }}">{{ $video->title }}</a>
+                        @else
+                            <span class="promo-video-caption">{{ $video->title }}</span>
+                        @endif
                     </span>
-                    <span class="promo-video-caption">{{ $video->title }}</span>
-                </button>
+                </div>
             @endforeach
         </div>
     </div>

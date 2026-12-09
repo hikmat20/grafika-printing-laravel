@@ -35,7 +35,7 @@ class BannerController extends CrudController
         [
             'id' => 'desktop', 'title' => 'Tampilan Desktop', 'icon' => 'monitor',
             'desc' => 'Pilih banner gambar penuh yang bisa diklik, atau layout teks dan gambar.',
-            'fields' => ['layout', 'background_color', 'image_position', 'image', 'image_alt', 'image_link'],
+            'fields' => ['layout', 'background_color', 'background_image', 'image_position', 'image', 'image_alt', 'image_link'],
         ],
         [
             'id' => 'mobile', 'title' => 'Tampilan Mobile', 'icon' => 'smartphone',
@@ -78,6 +78,8 @@ class BannerController extends CrudController
             ['name' => 'background_color', 'label' => 'Warna latar gambar penuh', 'type' => 'color',
                 'rules' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'], 'default' => '#253B82',
                 'help' => 'Pilih warna yang senada dengan desain gambar. Dipakai pada mode Gambar penuh.'],
+            ['name' => 'background_image', 'label' => 'Gambar latar card', 'type' => 'image', 'rules' => ['nullable', 'max:255'],
+                'help' => 'Opsional. Tampil sebagai latar card, rata kiri bawah, di belakang teks. Format JPG, PNG, WEBP, atau GIF maksimal 4 MB.'],
             ['name' => 'image_position', 'label' => 'Posisi gambar desktop', 'type' => 'select', 'rules' => ['required', 'in:left,right'],
                 'options' => ['right' => 'Kanan', 'left' => 'Kiri'],
                 'help' => 'Dipakai saat mode desktop adalah Teks + gambar.'],

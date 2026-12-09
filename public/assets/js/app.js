@@ -394,7 +394,8 @@
       var at = modalPlayer.currentTime;
       modalPlayer.src = next;
       modalPlayer.load();
-      var cardPreview = $('[data-video-preview]', videoTrigger);
+      var triggerCard = videoTrigger.closest('.promo-video-card');
+      var cardPreview = triggerCard ? $('[data-video-preview]', triggerCard) : null;
       if (cardPreview) { cardPreview.src = next + '#t=0.1'; cardPreview.load(); }
       if (wasPlaying) {
         modalPlayer.addEventListener('loadedmetadata', function () {
@@ -480,7 +481,7 @@
     var src = previewSource(video);
     if (src) video.src = src;
 
-    var card = video.closest('[data-video-open]');
+    var card = video.closest('.promo-video-card');
     if (card) {
       card.addEventListener('mouseenter', function () {
         if (videoModal && !videoModal.hidden) return;

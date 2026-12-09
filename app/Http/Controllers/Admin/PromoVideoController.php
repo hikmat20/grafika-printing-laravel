@@ -30,7 +30,7 @@ class PromoVideoController extends CrudController
         [
             'id' => 'konten', 'title' => 'Detail Video', 'icon' => 'file-video',
             'desc' => 'Judul dan deskripsi singkat yang tampil di atas pemutar video.',
-            'fields' => ['title', 'description'],
+            'fields' => ['title', 'description', 'link'],
         ],
         [
             'id' => 'media', 'title' => 'File Video & Poster', 'icon' => 'clapperboard',
@@ -54,6 +54,10 @@ class PromoVideoController extends CrudController
                 'rules' => ['nullable', 'max:300'],
                 'placeholder' => 'Cerita singkat tentang video ini.',
                 'help' => 'Opsional, tampil di bawah judul. Maksimal 300 karakter.'],
+            ['name' => 'link', 'label' => 'Tautan judul', 'type' => 'text',
+                'rules' => ['nullable', 'max:255', 'regex:/^(\/(?!\/)|https?:\/\/)/i'],
+                'placeholder' => '/layanan/cetak-totebag',
+                'help' => 'Opsional. Jika diisi, judul video bisa diklik dan membuka halaman ini. Bisa berupa alamat halaman (diawali /) atau tautan lengkap https://.'],
             ['name' => 'poster', 'label' => 'Poster video', 'type' => 'image', 'rules' => ['nullable', 'max:255'],
                 'help' => 'Gambar yang tampil sebelum video diputar. Gunakan rasio 16:9 untuk desktop. Format JPG, PNG, atau WEBP maksimal 4 MB.'],
             ['name' => 'video_desktop', 'label' => 'Video desktop (16:9)', 'type' => 'video', 'rules' => ['nullable', 'max:255'],

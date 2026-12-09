@@ -110,7 +110,7 @@ class AdminTest extends TestCase
     {
         $this->actingAs($this->admin());
         foreach (['/admin', '/admin/orders', '/admin/messages', '/admin/settings', '/admin/profile', '/admin/services', '/admin/services/create',
-            '/admin/categories', '/admin/banners', '/admin/promo-videos', '/admin/promo-videos/create',
+            '/admin/categories', '/admin/banners', '/admin/banners/create', '/admin/promo-videos', '/admin/promo-videos/create',
             '/admin/articles', '/admin/portfolio', '/admin/testimonials', '/admin/faqs'] as $url) {
             $this->get($url)->assertOk();
         }
@@ -273,6 +273,7 @@ class AdminTest extends TestCase
         $this->post('/admin/promo-videos', [
             'title' => 'Video Promosi Toko',
             'description' => 'Lihat proses cetak kami.',
+            'link' => '/layanan/cetak-totebag',
             'poster_file' => UploadedFile::fake()->image('poster-promo.png', 1280, 720),
             'video_desktop_file' => UploadedFile::fake()->create('promo-desktop.mp4', 1024, 'video/mp4'),
             'video_mobile_file' => UploadedFile::fake()->create('promo-mobile.webm', 1024, 'video/webm'),
@@ -280,6 +281,7 @@ class AdminTest extends TestCase
         ])->assertRedirect('/admin/promo-videos');
 
         $video = PromoVideo::where('title', 'Video Promosi Toko')->firstOrFail();
+        $this->assertSame('/layanan/cetak-totebag', $video->link);
         $this->assertStringStartsWith('storage/uploads/', $video->poster);
         $this->assertStringStartsWith('storage/promo-videos/', $video->video_desktop);
         $this->assertStringStartsWith('storage/promo-videos/', $video->video_mobile);
@@ -316,8 +318,9 @@ class AdminTest extends TestCase
 
         $this->post('/admin/promo-videos', [
             'title' => '',
+            'link' => 'javascript:alert(1)',
             'video_desktop_file' => UploadedFile::fake()->create('naskah.txt', 4, 'text/plain'),
-        ])->assertSessionHasErrors(['title', 'video_desktop_file']);
+        ])->assertSessionHasErrors(['title', 'link', 'video_desktop_file']);
     }
 
     public function test_izin_modul_video_promosi(): void

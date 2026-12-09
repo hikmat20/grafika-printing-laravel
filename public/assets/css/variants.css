@@ -468,6 +468,13 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: url("../images/ornaments/banner-waves.svg") center / 100% 100% no-repeat;
 }
+/* Gambar latar dari admin: rata kiri bawah, menggantikan ornamen bawaan. */
+.banner-slide.has-banner-background::before {
+  background-image: var(--banner-background-image);
+  background-position: left bottom;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
 .banner-tone-0 { background: linear-gradient(120deg, var(--c-primary-dark), var(--c-primary)); }
 .banner-tone-1 { background: linear-gradient(120deg, color-mix(in srgb, var(--c-accent) 48%, #000), color-mix(in srgb, var(--c-accent) 70%, #000)); }
 .banner-tone-2 { background: linear-gradient(120deg, var(--c-primary), color-mix(in srgb, var(--c-primary) 60%, #000)); }
@@ -1078,8 +1085,13 @@ html[data-checkout="focus"] .page-head h1 { font-size: clamp(1.5rem, 1.2rem + 1v
     transition: transform .2s, border-color .2s, box-shadow .2s;
 }
 .promo-video-card:hover { transform: translateY(-3px); border-color: var(--c-primary); box-shadow: 0 12px 24px rgba(10, 22, 48, .16); }
-.promo-video-card:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 3px; }
-.promo-video-thumb { position: relative; display: block; height: 110px; overflow: hidden; background: linear-gradient(135deg, #E8EDF5, #D5DEEA); }
+.promo-video-card:focus-within { border-color: var(--c-primary); }
+.promo-video-thumb { position: relative; display: block; height: 170px; overflow: hidden; background: linear-gradient(135deg, #E8EDF5, #D5DEEA); }
+/* Gradien bawah agar judul gaya mosaik tetap terbaca di atas gambar */
+.promo-video-thumb::after {
+    content: ""; position: absolute; inset: 42% 0 0; z-index: 2; pointer-events: none;
+    background: linear-gradient(180deg, transparent, rgba(7, 13, 26, .82));
+}
 .promo-video-thumb video {
     position: absolute; inset: 0; z-index: 0; display: block;
     width: 100%; height: 100%; object-fit: cover;
@@ -1093,18 +1105,51 @@ html[data-checkout="focus"] .page-head h1 { font-size: clamp(1.5rem, 1.2rem + 1v
 }
 .promo-video-thumb img.is-loaded { filter: none; transform: none; opacity: 1; }
 .promo-video-card:hover .promo-video-thumb img.is-loaded { opacity: 0; }
-.promo-video-play { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: rgba(8, 14, 26, .3); }
+.promo-video-play {
+    position: absolute; inset: 0; z-index: 3; display: grid; place-items: start end;
+    padding: .55rem; border: 0; font: inherit; cursor: pointer;
+    background: rgba(8, 14, 26, .18); transition: background-color .35s ease;
+}
+.promo-video-play:focus-visible { outline: 3px solid var(--c-accent); outline-offset: -3px; }
 .promo-video-play .i {
     width: 34px; height: 34px; padding: 8px; border-radius: 50%;
     background: rgba(255, 255, 255, .94); color: var(--c-primary);
+    opacity: .7; will-change: transform, filter, opacity;
+    transition: opacity .4s ease, transform .5s cubic-bezier(.2, .7, .3, 1), filter .5s ease;
 }
+/* Cincin yang memecah saat kartu di-hover */
+.promo-video-play::after {
+    content: ""; position: absolute; top: .4rem; right: .4rem; width: 38px; height: 38px; border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, .55); opacity: 0; transform: scale(.8);
+}
+.promo-video-card:hover .promo-video-play { background: rgba(8, 14, 26, .12); }
+.promo-video-card:hover .promo-video-play .i { opacity: 0; transform: scale(1.9); filter: blur(9px); }
+.promo-video-card:hover .promo-video-play::after { animation: promo-play-burst .6s ease-out forwards; }
+@keyframes promo-play-burst {
+    from { opacity: .8; transform: scale(.8); }
+    to { opacity: 0; transform: scale(2.6); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .promo-video-play .i { transition: opacity .2s ease; }
+    .promo-video-card:hover .promo-video-play .i { transform: none; filter: none; }
+    .promo-video-card:hover .promo-video-play::after { animation: none; }
+}
+/* Judul gaya mosaik: menempel di bawah gambar dengan teks putih di atas gradien */
 .promo-video-caption {
-    display: block; padding: .45rem .65rem; font-size: .875rem; font-weight: 600;
-    color: var(--c-primary-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    padding: .35rem .7rem .6rem; pointer-events: none;
+    color: #fff; font-size: .9rem; font-weight: 700; line-height: 1.25;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .35);
 }
+/* Judul bertautan dapat diklik menuju halaman yang diatur di admin. */
+.promo-video-caption.is-link { pointer-events: auto; text-decoration: none; }
+.promo-video-caption.is-link:hover,
+.promo-video-caption.is-link:focus-visible { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 575px) {
     .promo-video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
-    .promo-video-thumb { height: 96px; }
+    .promo-video-thumb { height: 132px; }
+    .promo-video-caption { font-size: .8rem; }
 }
 
 /* Modal pemutar video: menutupi seluruh layar */
