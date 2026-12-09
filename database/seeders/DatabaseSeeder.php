@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
 
         // Konten contoh hanya diisi sekali, agar perubahan dari panel admin tidak tertimpa saat seed ulang.
         if (Category::count() === 0) {
-            $this->call(SinarCopySeeder::class);
+            $this->call(SmartPrintingSeeder::class);
         }
     }
 }

@@ -1,12 +1,21 @@
 @php
     $siteName = setting('tenant.name', config('app.name'));
-    $brandLogoUrl = setting('tenant.logo') ? img(setting('tenant.logo')) : asset('assets/images/logo/logo-mark.svg');
+    $brandLogo = (string) setting('tenant.logo');
+    $brandLogoUrl = $brandLogo ? img($brandLogo) : asset('assets/images/logo/logo-mark.svg');
+    // Ikon tab & pratinjau tautan perlu format raster; SVG tidak didukung WhatsApp.
+    $rasterBrand = $brandLogo !== '' && ! str_ends_with(strtolower($brandLogo), '.svg') ? $brandLogo : null;
+    $iconUrl = $rasterBrand ? img($rasterBrand) : asset('assets/images/logo/logo-mark.png');
     $title = $seo['title'] ?? $siteName;
     $hoursSummary = (string) setting('tenant.hoursSummary', '');
     $hoursText = $hoursSummary !== '' && $hoursSummary !== 'Tutup' ? 'Buka '.$hoursSummary : 'Tutup sementara';
     $promoBar = trim((string) setting('tenant.promoBar', ''));
     $desc = $seo['description'] ?? setting('tenant.seo.defaultDescription');
-    $ogImage = img($seo['image'] ?? setting('tenant.seo.ogImage'));
+    $ogImagePath = (string) ($seo['image'] ?? setting('tenant.seo.ogImage'));
+    // Pratinjau tautan membutuhkan gambar raster: pakai logo/ikon bawaan bila kosong atau SVG.
+    if ($ogImagePath === '' || str_ends_with(strtolower($ogImagePath), '.svg')) {
+        $ogImagePath = $rasterBrand ?: 'assets/images/logo/logo-mark.png';
+    }
+    $ogImage = img($ogImagePath);
     $cartCount = app(\App\Support\Cart::class)->count();
     $cartTotal = app(\App\Support\Cart::class)->total();
     $theme = array_merge(config('grafika.theme'), (array) setting('tenant.theme', []));
@@ -30,8 +39,10 @@
     @if($desc)<meta property="og:description" content="{{ $desc }}">@endif
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:image" content="{{ $ogImage }}">
-    <link rel="icon" href="{{ $brandLogoUrl }}">
-    <link rel="apple-touch-icon" href="{{ $brandLogoUrl }}">
+    <meta property="og:image:alt" content="{{ $siteName }}">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" type="image/png" href="{{ $iconUrl }}">
+    <link rel="apple-touch-icon" href="{{ $iconUrl }}">
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/fonts.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">

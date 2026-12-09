@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\ContactMessage;
 use App\Models\Order;
+use App\Models\PromoVideo;
 use App\Models\Service;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -109,7 +110,8 @@ class AdminTest extends TestCase
     {
         $this->actingAs($this->admin());
         foreach (['/admin', '/admin/orders', '/admin/messages', '/admin/settings', '/admin/profile', '/admin/services', '/admin/services/create',
-            '/admin/categories', '/admin/banners', '/admin/articles', '/admin/portfolio', '/admin/testimonials', '/admin/faqs'] as $url) {
+            '/admin/categories', '/admin/banners', '/admin/promo-videos', '/admin/promo-videos/create',
+            '/admin/articles', '/admin/portfolio', '/admin/testimonials', '/admin/faqs'] as $url) {
             $this->get($url)->assertOk();
         }
         $this->get('/admin/services/'.Service::first()->id.'/edit')->assertOk();
@@ -261,5 +263,73 @@ class AdminTest extends TestCase
         $path = $admin->fresh()->avatar;
         $this->assertStringStartsWith('storage/avatars/', $path);
         $this->assertTrue(Storage::disk('public')->exists(Str::after($path, 'storage/')));
+    }
+
+    public function test_crud_video_promosi_dengan_poster_dan_dua_ukuran_video(): void
+    {
+        Storage::fake('public');
+        $this->actingAs($this->admin());
+
+        $this->post('/admin/promo-videos', [
+            'title' => 'Video Promosi Toko',
+            'description' => 'Lihat proses cetak kami.',
+            'poster_file' => UploadedFile::fake()->image('poster-promo.png', 1280, 720),
+            'video_desktop_file' => UploadedFile::fake()->create('promo-desktop.mp4', 1024, 'video/mp4'),
+            'video_mobile_file' => UploadedFile::fake()->create('promo-mobile.webm', 1024, 'video/webm'),
+            'is_active' => 1,
+        ])->assertRedirect('/admin/promo-videos');
+
+        $video = PromoVideo::where('title', 'Video Promosi Toko')->firstOrFail();
+        $this->assertStringStartsWith('storage/uploads/', $video->poster);
+        $this->assertStringStartsWith('storage/promo-videos/', $video->video_desktop);
+        $this->assertStringStartsWith('storage/promo-videos/', $video->video_mobile);
+        $this->assertTrue($video->is_active);
+        foreach (['poster', 'video_desktop', 'video_mobile'] as $field) {
+            $this->assertTrue(Storage::disk('public')->exists(Str::after($video->{$field}, 'storage/')));
+        }
+
+        $this->get('/admin/promo-videos/'.$video->id.'/edit')->assertOk()
+            ->assertSee($video->video_desktop, false)
+            ->assertSee($video->video_mobile, false);
+
+        $desktopPath = $video->video_desktop;
+        $this->put('/admin/promo-videos/'.$video->id, [
+            'title' => 'Video Promosi Terbaru',
+            'description' => 'Deskripsi baru.',
+            'poster' => $video->poster,
+            'video_desktop' => $video->video_desktop,
+            'video_mobile' => $video->video_mobile,
+        ])->assertRedirect('/admin/promo-videos');
+
+        $video->refresh();
+        $this->assertSame('Video Promosi Terbaru', $video->title);
+        $this->assertSame($desktopPath, $video->video_desktop);
+        $this->assertFalse($video->is_active);
+
+        $this->delete('/admin/promo-videos/'.$video->id)->assertRedirect('/admin/promo-videos');
+        $this->assertDatabaseMissing('promo_videos', ['id' => $video->id]);
+    }
+
+    public function test_validasi_form_video_promosi(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->post('/admin/promo-videos', [
+            'title' => '',
+            'video_desktop_file' => UploadedFile::fake()->create('naskah.txt', 4, 'text/plain'),
+        ])->assertSessionHasErrors(['title', 'video_desktop_file']);
+    }
+
+    public function test_izin_modul_video_promosi(): void
+    {
+        $staff = User::create([
+            'name' => 'Staf Video', 'email' => 'video@example.test',
+            'password' => 'password123', 'is_admin' => true,
+        ]);
+        $staff->forceFill(['admin_permissions' => ['dashboard', 'promo_videos']])->save();
+
+        $this->actingAs($staff);
+        $this->get('/admin/promo-videos')->assertOk();
+        $this->get('/admin/services')->assertForbidden();
     }
 }

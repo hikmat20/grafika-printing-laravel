@@ -462,7 +462,12 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
 .banner .slider-track { padding: 0; margin: 0; gap: 1rem; border-radius: var(--r-media); }
 .banner .slide { flex: 0 0 100%; }
 .banner-slide { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; align-items: center; padding: 1.5rem 1.25rem; border-radius: var(--r-media); color: var(--c-on-dark); overflow: hidden; }
-.banner-slide::before { content: ""; position: absolute; right: -90px; top: -90px; width: 300px; height: 300px; border-radius: 50%; background: rgba(255, 255, 255, .07); pointer-events: none; }
+
+/* Ornamen gelombang memenuhi seluruh kartu slider. */
+.banner-slide::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: url("../images/ornaments/banner-waves.svg") center / 100% 100% no-repeat;
+}
 .banner-tone-0 { background: linear-gradient(120deg, var(--c-primary-dark), var(--c-primary)); }
 .banner-tone-1 { background: linear-gradient(120deg, color-mix(in srgb, var(--c-accent) 48%, #000), color-mix(in srgb, var(--c-accent) 70%, #000)); }
 .banner-tone-2 { background: linear-gradient(120deg, var(--c-primary), color-mix(in srgb, var(--c-primary) 60%, #000)); }
@@ -512,18 +517,18 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
     padding: 1rem;
     border-radius: 18px;
   }
-  .banner-slide::before { z-index: 1; right: -100px; top: -140px; }
+  .banner-slide::before { inset: 0; width: 100%; }
   .banner-slide::after {
     display: none;
   }
   .banner-art { position: absolute; z-index: 0; inset: 0 0 0 auto; width: 58%; }
   .banner-art picture, .banner-art-link { width: 100%; height: 100%; }
-  .banner-art img { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; object-fit: contain; object-position: right center; background: transparent; box-shadow: none; }
+  .banner-art img { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; object-fit: cover; object-position: right center; background: transparent; box-shadow: none; }
   .banner-copy { z-index: 2; width: min(75%, 300px); }
   .banner-layout-image { min-height: 176px; padding: 1rem; }
   .banner-mobile-layout-split.banner-layout-image { display: flex; }
   .banner-mobile-layout-split.banner-layout-image .banner-art { inset: 0 0 0 auto; width: 58%; }
-  .banner-mobile-layout-split.banner-layout-image .banner-art img { object-fit: contain; object-position: right center; }
+  .banner-mobile-layout-split.banner-layout-image .banner-art img { object-fit: cover; object-position: right center; }
   .banner-mobile-layout-image .banner-copy { display: none; }
   .banner-mobile-layout-image .banner-art { inset: 0; width: 100%; }
   .banner-mobile-layout-image .banner-art img { object-fit: cover; object-position: center; }
@@ -556,6 +561,22 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
   .banner-art img { aspect-ratio: 4 / 3; max-height: 280px; }
   .banner-layout-image { display: block; min-height: 340px; }
   .banner-layout-image .banner-art img { max-height: none; }
+
+  /* Mode teks + gambar: gambar mengisi penuh atas-bawah dan rata ke sisi kartu. */
+  .banner-layout-split { display: block; }
+  .banner-layout-split .banner-art {
+    position: absolute; top: 0; right: 0; bottom: 0; width: 46%;
+  }
+  .banner-layout-split .banner-art picture,
+  .banner-layout-split .banner-art-link { display: block; width: 100%; height: 100%; }
+  .banner-layout-split .banner-art img {
+    width: 100%; height: 100%; max-height: none; aspect-ratio: auto;
+    object-fit: cover; object-position: right center;
+  }
+  .banner-layout-split .banner-copy { position: relative; z-index: 2; width: min(58%, 620px); }
+  .banner-layout-split.banner-image-left .banner-art { left: 0; right: auto; }
+  .banner-layout-split.banner-image-left .banner-art img { object-position: left center; }
+  .banner-layout-split.banner-image-left .banner-copy { margin-left: auto; }
 }
 
 /* Kategori varian "mosaic": dua ubin besar, lalu ubin kecil */
@@ -1046,3 +1067,72 @@ html[data-checkout="focus"] .page-head h1 { font-size: clamp(1.5rem, 1.2rem + 1v
   .facility figure, .facility.is-wide figure { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .facility img, .poster-link .i { transition: none; } }
+
+/* Video promosi beranda: deretan kartu thumbnail, diputar di modal layar penuh */
+.section--promo-video { background: var(--c-surface); }
+.promo-video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 1rem; }
+.promo-video-card {
+    display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden;
+    border: 1px solid var(--c-border); border-radius: var(--r-media); background: var(--c-card);
+    color: inherit; text-align: left; cursor: pointer; box-shadow: var(--shadow-sm);
+    transition: transform .2s, border-color .2s, box-shadow .2s;
+}
+.promo-video-card:hover { transform: translateY(-3px); border-color: var(--c-primary); box-shadow: 0 12px 24px rgba(10, 22, 48, .16); }
+.promo-video-card:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 3px; }
+.promo-video-thumb { position: relative; display: block; height: 110px; overflow: hidden; background: linear-gradient(135deg, #E8EDF5, #D5DEEA); }
+.promo-video-thumb video {
+    position: absolute; inset: 0; z-index: 0; display: block;
+    width: 100%; height: 100%; object-fit: cover;
+}
+/* Poster: tampil buram sebagai placeholder, lalu tajam setelah termuat penuh */
+.promo-video-thumb img {
+    position: absolute; inset: 0; z-index: 1;
+    display: block; width: 100%; height: 100%; object-fit: cover;
+    filter: blur(16px); transform: scale(1.1); opacity: .55;
+    transition: filter .6s ease, opacity .6s ease, transform .6s ease;
+}
+.promo-video-thumb img.is-loaded { filter: none; transform: none; opacity: 1; }
+.promo-video-card:hover .promo-video-thumb img.is-loaded { opacity: 0; }
+.promo-video-play { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: rgba(8, 14, 26, .3); }
+.promo-video-play .i {
+    width: 34px; height: 34px; padding: 8px; border-radius: 50%;
+    background: rgba(255, 255, 255, .94); color: var(--c-primary);
+}
+.promo-video-caption {
+    display: block; padding: .45rem .65rem; font-size: .875rem; font-weight: 600;
+    color: var(--c-primary-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+@media (max-width: 575px) {
+    .promo-video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+    .promo-video-thumb { height: 96px; }
+}
+
+/* Modal pemutar video: menutupi seluruh layar */
+.promo-video-modal[hidden] { display: none; }
+.promo-video-modal { position: fixed; inset: 0; z-index: 2000; display: grid; }
+.promo-video-modal-backdrop { position: absolute; inset: 0; background: rgba(4, 8, 18, .94); }
+.promo-video-modal-panel {
+    position: relative; z-index: 1; width: 100%; height: 100%;
+    display: flex; flex-direction: column; padding: 1rem; color: #fff;
+}
+.promo-video-modal-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: .25rem .25rem .75rem; }
+.promo-video-modal-bar h2 { margin: 0; font-size: 1.125rem; color: #fff; }
+.promo-video-modal-bar p { margin: .25rem 0 0; color: rgba(255, 255, 255, .72); font-size: .875rem; }
+.promo-video-modal-bar p[hidden] { display: none; }
+.promo-video-modal-close {
+    flex: none; display: grid; place-items: center; width: 42px; height: 42px;
+    border: 1px solid rgba(255, 255, 255, .28); border-radius: 50%;
+    background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer;
+}
+.promo-video-modal-close:hover { background: rgba(255, 255, 255, .22); }
+.promo-video-modal-close:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
+.promo-video-modal-stage {
+    flex: 1; min-height: 0; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    padding: clamp(.5rem, 3vw, 2rem);
+}
+.promo-video-modal-stage video {
+    display: block; width: auto; height: auto; max-width: 100%;
+    max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px);
+    object-fit: contain; background: #000; border-radius: 12px;
+}

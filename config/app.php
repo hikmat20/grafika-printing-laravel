@@ -2,7 +2,7 @@
 
 return [
 
-    'name' => env('APP_NAME', 'Sinar Copy & Printing'),
+    'name' => env('APP_NAME', 'Smart Printing'),
 
     'env' => env('APP_ENV', 'production'),
 

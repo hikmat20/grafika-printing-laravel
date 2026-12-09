@@ -12,7 +12,7 @@
 
 {{-- Banner promosi --}}
 @if($banners->isNotEmpty())
-<section class="hero hero--banner" aria-labelledby="hero-title">
+<section class="hero hero--banner" aria-labelledby="hero-title" data-skeleton>
     <div class="container">
         <h1 id="hero-title" class="visually-hidden">{{ setting('tenant.hero.headline') }}</h1>
         <div class="slider banner" data-slider data-banner>
@@ -60,11 +60,11 @@
     </div>
 </section>
 @else
-<section class="hero"><div class="container"><h1>{{ setting('tenant.hero.headline') }}</h1><p>{{ setting('tenant.hero.subheadline') }}</p></div></section>
+<section class="hero" data-skeleton><div class="container"><h1>{{ setting('tenant.hero.headline') }}</h1><p>{{ setting('tenant.hero.subheadline') }}</p></div></section>
 @endif
 
 {{-- Keunggulan --}}
-<section class="trust trust--bar" aria-labelledby="trust-title">
+<section class="trust trust--bar" aria-labelledby="trust-title" data-skeleton>
     <h2 id="trust-title" class="visually-hidden">{{ data_get($ht, 'trust.title', 'Keunggulan kami') }}</h2>
     <div class="container">
         <div class="trust-grid">
@@ -76,8 +76,61 @@
     </div>
 </section>
 
+{{-- Video promosi --}}
+@if($promoVideos->isNotEmpty())
+<section class="section section--promo-video" id="video-promosi" aria-labelledby="promo-video-title" data-skeleton>
+    <div class="container">
+        <div class="section-head">
+            <span class="eyebrow">{{ data_get($ht, 'videoPromo.eyebrow', 'Video Promosi') }}</span>
+            <h2 id="promo-video-title">{{ data_get($ht, 'videoPromo.title', 'Lihat Kami Beraksi') }}</h2>
+            <p>{{ data_get($ht, 'videoPromo.text', 'Kenali proses dan hasil cetak kami lewat video singkat berikut.') }}</p>
+        </div>
+        <div class="promo-video-grid">
+            @foreach($promoVideos as $video)
+                <button type="button" class="promo-video-card" data-video-open
+                        data-title="{{ $video->title }}"
+                        data-description="{{ $video->description ?? '' }}"
+                        data-src-desktop="{{ $video->video_desktop ? img($video->video_desktop) : '' }}"
+                        data-src-mobile="{{ $video->video_mobile ? img($video->video_mobile) : '' }}"
+                        data-poster="{{ $video->poster ? img($video->poster) : '' }}"
+                        aria-label="Putar video {{ $video->title }}">
+                    <span class="promo-video-thumb">
+                        @if($video->poster)<img src="{{ img($video->poster) }}" alt="" loading="lazy" decoding="async" data-blur-img>@endif
+                        <video data-video-preview muted loop playsinline preload="metadata"
+                               data-src-desktop="{{ $video->video_desktop ? img($video->video_desktop) : '' }}"
+                               data-src-mobile="{{ $video->video_mobile ? img($video->video_mobile) : '' }}"
+                               @if($video->poster) poster="{{ img($video->poster) }}" @endif></video>
+                        <span class="promo-video-play"><i data-lucide="play" class="i"></i></span>
+                    </span>
+                    <span class="promo-video-caption">{{ $video->title }}</span>
+                </button>
+            @endforeach
+        </div>
+    </div>
+</section>
+
+{{-- Pemutar video promosi layar penuh --}}
+<div class="promo-video-modal" id="promo-video-modal" hidden>
+    <div class="promo-video-modal-backdrop" data-video-close></div>
+    <div class="promo-video-modal-panel" role="dialog" aria-modal="true" aria-labelledby="promo-video-modal-title">
+        <div class="promo-video-modal-bar">
+            <div>
+                <h2 id="promo-video-modal-title"></h2>
+                <p data-video-description hidden></p>
+            </div>
+            <button type="button" class="promo-video-modal-close" data-video-close aria-label="Tutup video">
+                <i data-lucide="x" class="i"></i>
+            </button>
+        </div>
+        <div class="promo-video-modal-stage">
+            <video data-video-player controls playsinline preload="metadata"></video>
+        </div>
+    </div>
+</div>
+@endif
+
 {{-- Kategori --}}
-<section class="section section--categories" id="kategori" aria-labelledby="categories-title">
+<section class="section section--categories" id="kategori" aria-labelledby="categories-title" data-skeleton>
     <div class="container">
         <div class="section-head">
             <span class="eyebrow">{{ data_get($ht, 'categories.eyebrow') }}</span>
@@ -132,7 +185,7 @@
 </section>
 
 {{-- Terlaris / Baru / Semua --}}
-<section class="section section-alt section--services" id="layanan" aria-labelledby="services-title">
+<section class="section section-alt section--services" id="layanan" aria-labelledby="services-title" data-skeleton>
     <div class="container">
         <div data-tabs>
             <div class="sec-row">
@@ -167,7 +220,7 @@
 
 {{-- Jelajahi per kategori --}}
 @if($catshow->isNotEmpty())
-<section class="section section--catshow" id="jelajah" aria-labelledby="catshow-title">
+<section class="section section--catshow" id="jelajah" aria-labelledby="catshow-title" data-skeleton>
     <div class="container">
         <div data-tabs>
             <div class="sec-row">
@@ -209,7 +262,7 @@
 @endif
 
 {{-- Cara belanja --}}
-<section class="section section-alt section--steps" id="cara-pesan" aria-labelledby="steps-title">
+<section class="section section-alt section--steps" id="cara-pesan" aria-labelledby="steps-title" data-skeleton>
     <div class="container">
         <div class="section-head">
             <span class="eyebrow">{{ data_get($ht, 'steps.eyebrow') }}</span>
@@ -227,7 +280,7 @@
 {{-- Klien --}}
 @php $clients = setting('clients', []); @endphp
 @if($clients)
-<section class="section section--clients" id="klien" aria-labelledby="clients-title">
+<section class="section section--clients" id="klien" aria-labelledby="clients-title" data-skeleton>
     <div class="container">
         <div class="section-head"><span class="eyebrow">Dipercaya</span><h2 id="clients-title">Dipercaya Sekolah, Kantor, dan Pelaku Usaha</h2>
             <p>Beberapa pelanggan tetap yang rutin memesan cetak kebutuhan mereka.</p></div>
@@ -249,7 +302,7 @@
 
 {{-- Testimoni --}}
 @if($testimonials->isNotEmpty())
-<section class="section section-alt section--testimonials" id="testimoni" aria-labelledby="testimonials-title">
+<section class="section section-alt section--testimonials" id="testimoni" aria-labelledby="testimonials-title" data-skeleton>
     <div class="container">
         <div class="section-head"><span class="eyebrow">{{ data_get($ht, 'testimonials.eyebrow') }}</span><h2 id="testimonials-title">{{ data_get($ht, 'testimonials.title') }}</h2><p>{{ data_get($ht, 'testimonials.text') }}</p></div>
         <div class="slider" data-slider>
@@ -278,7 +331,7 @@
 
 {{-- Artikel --}}
 @if($articles->isNotEmpty())
-<section class="section section--articles" id="artikel-terbaru" aria-labelledby="articles-title">
+<section class="section section--articles" id="artikel-terbaru" aria-labelledby="articles-title" data-skeleton>
     <div class="container">
         <div class="section-head"><span class="eyebrow">Artikel</span><h2 id="articles-title">Tips & Panduan Cetak</h2>
             <p>Bacaan singkat agar hasil cetak sesuai harapan dan biaya tetap terkendali.</p></div>

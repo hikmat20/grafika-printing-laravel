@@ -324,5 +324,178 @@
   var toast = $('.cart-toast');
   if (toast) setTimeout(function () { toast.remove(); }, 4500);
 
+  /* Video promosi: klik kartu thumbnail -> pemutar layar penuh */
+  var previewVideos = [];
+  var videoModal = document.getElementById('promo-video-modal');
+  if (videoModal) {
+    var modalPlayer = $('[data-video-player]', videoModal);
+    var modalTitle = $('#promo-video-modal-title', videoModal);
+    var modalDesc = $('[data-video-description]', videoModal);
+    var videoTrigger = null;
+    var narrowScreen = window.matchMedia('(max-width: 767px)');
+
+    var sourceFor = function (button) {
+      var mobile = button.getAttribute('data-src-mobile') || '';
+      var desktop = button.getAttribute('data-src-desktop') || '';
+      return narrowScreen.matches && mobile ? mobile : (desktop || mobile);
+    };
+
+    var openVideo = function (button) {
+      videoTrigger = button;
+      if (modalTitle) modalTitle.textContent = button.getAttribute('data-title') || 'Video Promosi';
+      if (modalDesc) {
+        modalDesc.textContent = button.getAttribute('data-description') || '';
+        modalDesc.hidden = !modalDesc.textContent;
+      }
+      previewVideos.forEach(function (preview) { preview.pause(); });
+      if (modalPlayer) {
+        var poster = button.getAttribute('data-poster') || '';
+        if (poster) modalPlayer.setAttribute('poster', poster);
+        else modalPlayer.removeAttribute('poster');
+        modalPlayer.src = sourceFor(button);
+        modalPlayer.load();
+        var play = modalPlayer.play();
+        if (play && play.catch) play.catch(function () {});
+      }
+      videoModal.hidden = false;
+      document.body.style.overflow = 'hidden';
+      var close = $('.promo-video-modal-close', videoModal);
+      if (close) close.focus();
+    };
+
+    var closeVideo = function () {
+      if (videoModal.hidden) return;
+      if (modalPlayer) {
+        modalPlayer.pause();
+        modalPlayer.removeAttribute('src');
+        modalPlayer.load();
+      }
+      videoModal.hidden = true;
+      document.body.style.overflow = '';
+      if (videoTrigger && videoTrigger.focus) videoTrigger.focus();
+      videoTrigger = null;
+    };
+
+    $$('[data-video-open]').forEach(function (button) {
+      button.addEventListener('click', function () { openVideo(button); });
+    });
+    $$('[data-video-close]', videoModal).forEach(function (el) {
+      el.addEventListener('click', closeVideo);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !videoModal.hidden) closeVideo();
+    });
+
+    var switchVideoSource = function () {
+      if (videoModal.hidden || !videoTrigger || !modalPlayer) return;
+      var next = sourceFor(videoTrigger);
+      if (!next || modalPlayer.getAttribute('src') === next) return;
+      var wasPlaying = !modalPlayer.paused && !modalPlayer.ended;
+      var at = modalPlayer.currentTime;
+      modalPlayer.src = next;
+      modalPlayer.load();
+      var cardPreview = $('[data-video-preview]', videoTrigger);
+      if (cardPreview) { cardPreview.src = next + '#t=0.1'; cardPreview.load(); }
+      if (wasPlaying) {
+        modalPlayer.addEventListener('loadedmetadata', function () {
+          try { modalPlayer.currentTime = at; } catch (e) {}
+          var play = modalPlayer.play();
+          if (play && play.catch) play.catch(function () {});
+        }, { once: true });
+      }
+    };
+    if (narrowScreen.addEventListener) narrowScreen.addEventListener('change', switchVideoSource);
+    else if (narrowScreen.addListener) narrowScreen.addListener(switchVideoSource);
+  }
+
+  /* Skeleton per section: tampil sampai media siap, lalu konten fade-in */
+  var skeletonSections = $$('[data-skeleton]');
+  if (skeletonSections.length) {
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var revealSection = function (section) {
+      var overlay = $('.section-skeleton', section);
+      if (overlay) overlay.remove();
+      section.classList.remove('is-skeleton');
+      section.classList.add('is-revealed');
+    };
+
+    if (reduceMotion || !('IntersectionObserver' in window)) {
+      skeletonSections.forEach(revealSection);
+    } else {
+      skeletonSections.forEach(function (section) {
+        section.classList.add('is-skeleton');
+        var overlay = document.createElement('div');
+        overlay.className = 'section-skeleton';
+        overlay.setAttribute('aria-hidden', 'true');
+        overlay.innerHTML = '<span class="sk sk-title"></span><span class="sk sk-line"></span>'
+          + '<span class="sk-row"><span class="sk sk-card"></span><span class="sk sk-card"></span><span class="sk sk-card"></span></span>';
+        section.prepend(overlay);
+      });
+
+      var skeletonObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          var section = entry.target;
+          skeletonObserver.unobserve(section);
+          var started = Date.now();
+          var waits = $$('img, video', section).filter(function (el) {
+            if (el.closest('[hidden]')) return false;
+            return el.tagName === 'VIDEO' ? el.readyState < 1 : !el.complete;
+          }).map(function (el) {
+            return new Promise(function (resolve) {
+              var done = function () { resolve(); };
+              var event = el.tagName === 'VIDEO' ? 'loadedmetadata' : 'load';
+              el.addEventListener(event, done, { once: true });
+              el.addEventListener('error', done, { once: true });
+              setTimeout(done, 2500);
+            });
+          });
+          Promise.all(waits).then(function () {
+            var remaining = Math.max(0, 320 - (Date.now() - started));
+            setTimeout(function () { revealSection(section); }, remaining);
+          });
+        });
+      }, { threshold: 0.05 });
+      skeletonSections.forEach(function (section) { skeletonObserver.observe(section); });
+    }
+  }
+
+  /* Gambar blur-up: buram selama dimuat (lazy load), tajam setelah tampil sempurna */
+  $$('[data-blur-img]').forEach(function (image) {
+    var reveal = function () { image.classList.add('is-loaded'); };
+    if (image.complete && image.naturalWidth) { reveal(); return; }
+    image.addEventListener('load', reveal);
+    image.addEventListener('error', reveal);
+  });
+
+  /* Pratinjau kartu: tampilkan bingkai diam, putar hanya saat kursor di atas kartu */
+  previewVideos = $$('[data-video-preview]');
+  var previewSource = function (video) {
+    var mobile = video.getAttribute('data-src-mobile') || '';
+    var desktop = video.getAttribute('data-src-desktop') || '';
+    var src = window.matchMedia('(max-width: 767px)').matches && mobile ? mobile : (desktop || mobile);
+    return src ? src + '#t=0.1' : '';
+  };
+  previewVideos.forEach(function (video) {
+    var src = previewSource(video);
+    if (src) video.src = src;
+
+    var card = video.closest('[data-video-open]');
+    if (card) {
+      card.addEventListener('mouseenter', function () {
+        if (videoModal && !videoModal.hidden) return;
+        var next = previewSource(video);
+        if (!next) return;
+        if (video.getAttribute('src') !== next) { video.src = next; video.load(); }
+        var play = video.play();
+        if (play && play.catch) play.catch(function () {});
+      });
+      card.addEventListener('mouseleave', function () {
+        video.pause();
+        try { video.currentTime = 0.1; } catch (e) {}
+      });
+    }
+  });
+
   icons();
 })();

@@ -354,7 +354,7 @@
     <div class="set-modal-panel" role="dialog" aria-modal="true" aria-labelledby="preview-title">
         <div class="set-modal-bar">
             <span class="set-modal-dots"><i></i><i></i><i></i></span>
-            <span class="set-modal-url" data-preview-url>sinarcopy.example</span>
+            <span class="set-modal-url" data-preview-url>smartprinting.example</span>
             <button type="button" class="set-modal-close" data-close-preview aria-label="Tutup pratinjau">
                 <i data-lucide="x" class="i"></i>
             </button>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\OptimizedImage;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,7 +72,7 @@ class ProfileController extends Controller
             $data['avatar'] = null;
         } elseif ($request->hasFile('avatar_file')) {
             $this->deleteAvatarFile($user->avatar);
-            $data['avatar'] = 'storage/'.$request->file('avatar_file')->store('avatars', 'public');
+            $data['avatar'] = 'storage/'.OptimizedImage::store($request->file('avatar_file'), 'avatars', 256);
         }
 
         $user->update($data);

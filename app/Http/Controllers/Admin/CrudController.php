@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\OptimizedImage;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +17,7 @@ use Illuminate\Validation\Rule;
  * Dasar CRUD admin berbasis konfigurasi field. Turunannya cukup mendefinisikan
  * model, nama rute, kolom tabel, dan daftar field formulir.
  *
- * Tipe field: text, textarea, number, checkbox, date, select, json, image.
+ * Tipe field: text, textarea, number, checkbox, date, select, json, image, video.
  */
 abstract class CrudController extends Controller
 {
@@ -110,7 +111,7 @@ abstract class CrudController extends Controller
 
         $imageFields = [];
         foreach (array_keys($this->columns) as $field) {
-            if ($field === 'image' || str_ends_with($field, '_image') || in_array($field, ['photo', 'thumbnail'], true)) {
+            if ($field === 'image' || str_ends_with($field, '_image') || in_array($field, ['photo', 'thumbnail', 'poster'], true)) {
                 $imageFields[] = $field;
             }
         }
@@ -287,24 +288,36 @@ abstract class CrudController extends Controller
                 $rules[$name.'_file'] = ['nullable', 'image', 'max:4096'];
                 $attributes[$name.'_file'] = 'file '.$attributes[$name];
             }
+            if ($f['type'] === 'video') {
+                $rules[$name.'_file'] = ['nullable', 'mimes:mp4,webm', 'max:51200'];
+                $attributes[$name.'_file'] = 'file '.$attributes[$name];
+            }
             if ($f['type'] === 'checkbox') {
                 $rules[$name] = ['nullable', 'boolean'];
             }
         }
 
-        $validated = $request->validate($rules, [
+        $messages = [
             'required' => ':attribute wajib diisi.',
             'max' => ':attribute maksimal :max karakter.',
             'integer' => ':attribute harus berupa angka bulat.',
             'min' => ':attribute minimal :min.',
             'boolean' => ':attribute tidak valid.',
             'image' => ':attribute harus berupa file gambar.',
+            'mimes' => ':attribute harus berupa file MP4 atau WebM.',
             'exists' => ':attribute yang dipilih tidak valid.',
             'date' => ':attribute harus berupa tanggal yang valid.',
             'json' => ':attribute harus berupa JSON yang valid.',
             'alpha_dash' => ':attribute hanya boleh berisi huruf, angka, tanda hubung, dan garis bawah.',
             'unique' => ':attribute sudah dipakai.',
-        ], $attributes);
+        ];
+        foreach ($fields as $f) {
+            if (in_array($f['type'], ['image', 'video'], true)) {
+                $messages[$f['name'].'_file.max'] = ':attribute maksimal :max KB.';
+            }
+        }
+
+        $validated = $request->validate($rules, $messages, $attributes);
 
         $data = [];
 
@@ -317,7 +330,10 @@ abstract class CrudController extends Controller
                 'json' => $value === null || $value === '' ? [] : json_decode($value, true),
                 'number' => $value === null || $value === '' ? 0 : (int) $value,
                 'image' => $request->hasFile($name.'_file')
-                    ? 'storage/'.$request->file($name.'_file')->store('uploads', 'public')
+                    ? 'storage/'.OptimizedImage::store($request->file($name.'_file'), 'uploads')
+                    : ($value === '' ? null : $value),
+                'video' => $request->hasFile($name.'_file')
+                    ? 'storage/'.$request->file($name.'_file')->store('promo-videos', 'public')
                     : ($value === '' ? null : $value),
                 default => $value === '' ? null : $value,
             };

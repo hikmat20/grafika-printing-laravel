@@ -16,15 +16,15 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Arr;
 
 /**
- * Mengisi konten contoh dari tenant dummy "Sinar Copy & Printing"
- * (database/seeders/data/sinar-copy.json, hasil ekspor dari mockup).
+ * Mengisi konten contoh dari tenant dummy "Smart Printing"
+ * (database/seeders/data/smart-printing.json, hasil ekspor dari mockup).
  * Aman dijalankan ulang: data dicocokkan lewat slug / key.
  */
-class SinarCopySeeder extends Seeder
+class SmartPrintingSeeder extends Seeder
 {
     public function run(): void
     {
-        $d = json_decode(file_get_contents(__DIR__.'/data/sinar-copy.json'), true, 512, JSON_THROW_ON_ERROR);
+        $d = json_decode(file_get_contents(__DIR__.'/data/smart-printing.json'), true, 512, JSON_THROW_ON_ERROR);
 
         $this->settings($d);
         $this->regions();

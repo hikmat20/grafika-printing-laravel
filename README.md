@@ -1,7 +1,7 @@
 # Grafika Printing — Laravel
 
 Website percetakan & fotocopy dengan template **Grafika** (toko cetak ala marketplace), dibangun dengan **Laravel 12**.
-Konten contoh: tenant dummy *Sinar Copy & Printing* (hasil port dari mockup `printing-website-mockup`).
+Konten contoh: tenant dummy *Smart Printing* (hasil port dari mockup `printing-website-mockup`).
 
 ## Fitur
 
@@ -108,7 +108,7 @@ Tarif ini adalah **tabel contoh**, bukan tarif kurir sungguhan. Untuk tarif real
 | `app/Support/Notifier.php` | Notifikasi email / Telegram / WhatsApp |
 | `app/Models/Service.php` | Perhitungan harga (`unitPrice`) dari opsi |
 | `resources/views` | Blade: `layouts/app`, `pages/*`, `partials/*`, `admin/*` |
-| `database/seeders/data/sinar-copy.json` | Data contoh tenant (ganti untuk klien lain) |
+| `database/seeders/data/smart-printing.json` | Data contoh tenant (ganti untuk klien lain) |
 | `config/grafika.php` | Warna tema (palet), akun admin awal |
 | `public/assets` | CSS template, font, gambar, JS |
 

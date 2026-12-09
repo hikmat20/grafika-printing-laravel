@@ -272,7 +272,7 @@
     var previewUrl = $('[data-preview-url]');
     var logoSrc = modal ? modal.getAttribute('data-logo') : '';
 
-    var domainHost = 'sinarcopy.example';
+    var domainHost = 'smartprinting.example';
     try {
         var domainUrl = modal ? modal.getAttribute('data-domain') : '';
         if (domainUrl) { domainHost = new URL(domainUrl).host; }
@@ -376,7 +376,7 @@
     function openPreview(section) {
         if (!modal || !previewContent) { return; }
         lastTrigger = document.activeElement;
-        var meta = SECTION_META[section] || { title: 'Pratinjau', desc: 'Contoh tampilan.', url: 'sinarcopy.example' };
+        var meta = SECTION_META[section] || { title: 'Pratinjau', desc: 'Contoh tampilan.', url: 'smartprinting.example' };
         if (previewTitle) { previewTitle.textContent = meta.title; }
         if (previewDesc) { previewDesc.textContent = meta.desc; }
         if (previewUrl) {

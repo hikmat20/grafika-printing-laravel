@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Support\OptimizedImage;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,12 +45,12 @@ class SettingController extends Controller
      */
     public const FIELDS = [
         'name' => [
-            'label' => 'Nama usaha', 'type' => 'text', 'placeholder' => 'Contoh: Sinar Copy & Printing',
+            'label' => 'Nama usaha', 'type' => 'text', 'placeholder' => 'Contoh: Smart Printing',
             'help' => 'Nama resmi usaha. Tampil di header, judul halaman, dan pesan WhatsApp.',
             'rules' => ['required', 'string', 'max:100'], 'completion' => true,
         ],
         'shortName' => [
-            'label' => 'Nama pendek', 'type' => 'text', 'placeholder' => 'Contoh: Sinar Copy',
+            'label' => 'Nama pendek', 'type' => 'text', 'placeholder' => 'Contoh: Smart Printing',
             'help' => 'Dipakai di ruang sempit seperti sidebar admin dan label singkat.',
             'rules' => ['nullable', 'string', 'max:50'],
         ],
@@ -294,7 +295,8 @@ class SettingController extends Controller
         $currentLogo = (string) ($tenant['logo'] ?? '');
         if ($request->hasFile('logo_file')) {
             $this->deleteUploadedLogo($currentLogo);
-            $tenant['logo'] = 'storage/'.$request->file('logo_file')->store('branding', 'public');
+            // Logo dipakai sebagai ikon & og:image, jadi tetap PNG (lebih kompatibel) namun ringan.
+            $tenant['logo'] = 'storage/'.OptimizedImage::store($request->file('logo_file'), 'branding', 512, 'png');
         } elseif ($request->boolean('remove_logo')) {
             $this->deleteUploadedLogo($currentLogo);
             $tenant['logo'] = null;

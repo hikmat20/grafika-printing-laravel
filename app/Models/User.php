@@ -18,6 +18,7 @@ class User extends Authenticatable
         'services' => ['label' => 'Layanan', 'route' => 'admin.services.index', 'icon' => 'printer'],
         'categories' => ['label' => 'Kategori', 'route' => 'admin.categories.index', 'icon' => 'layers'],
         'banners' => ['label' => 'Banner', 'route' => 'admin.banners.index', 'icon' => 'megaphone'],
+        'promo_videos' => ['label' => 'Video Promosi', 'route' => 'admin.promo-videos.index', 'icon' => 'clapperboard'],
         'articles' => ['label' => 'Artikel', 'route' => 'admin.articles.index', 'icon' => 'book-open-check'],
         'portfolio' => ['label' => 'Portofolio', 'route' => 'admin.portfolio.index', 'icon' => 'palette'],
         'testimonials' => ['label' => 'Testimoni', 'route' => 'admin.testimonials.index', 'icon' => 'star'],

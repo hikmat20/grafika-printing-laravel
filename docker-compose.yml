@@ -6,7 +6,7 @@ services:
     ports:
       - "8080:80"
     environment:
-      APP_NAME: "Sinar Copy & Printing"
+      APP_NAME: "Smart Printing"
       APP_ENV: production
       APP_DEBUG: "false"
       APP_URL: http://localhost:8080

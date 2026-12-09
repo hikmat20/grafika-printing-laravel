@@ -32,7 +32,7 @@
         $value = $f['default'] ?? '#000000';
     }
 
-    $hasError = $errors->has($name) || ($type === 'image' && $errors->has($name.'_file'));
+    $hasError = $errors->has($name) || (in_array($type, ['image', 'video'], true) && $errors->has($name.'_file'));
     $inputType = $type === 'color' ? 'color' : ($type === 'number' ? 'number' : ($type === 'date' ? 'date' : (str_contains($name, 'email') ? 'email' : 'text')));
     $showCounter = in_array($type, ['text', 'textarea'], true) && $max !== null;
 @endphp
@@ -123,6 +123,19 @@
 
                 <p class="crud-error crud-image-error" data-image-error hidden></p>
             </div>
+        @elseif($type === 'video')
+            <div class="crud-video-field">
+                @if($value)
+                    <video class="crud-video-preview" controls preload="metadata" @if($record->poster) poster="{{ img($record->poster) }}" @endif>
+                        <source src="{{ img($value) }}">
+                        Browser Anda tidak mendukung pemutaran video.
+                    </video>
+                @endif
+                <input class="form-control crud-input" type="file" id="{{ $id }}_file" name="{{ $name }}_file"
+                       accept="video/mp4,video/webm">
+                <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                <p class="crud-help">Unggah MP4 atau WebM, maksimal 50 MB. Kosongkan jika ingin mempertahankan video saat ini.</p>
+            </div>
         @else
             <input class="form-control crud-input" id="{{ $id }}" name="{{ $name }}" type="{{ $inputType }}"
                    value="{{ $value }}" placeholder="{{ $placeholder }}"
@@ -139,6 +152,11 @@
             <p class="crud-error"><i data-lucide="alert-circle" class="i"></i> {{ $message }}</p>
         @enderror
         @if($type === 'image')
+            @error($name.'_file')
+                <p class="crud-error"><i data-lucide="alert-circle" class="i"></i> {{ $message }}</p>
+            @enderror
+        @endif
+        @if($type === 'video')
             @error($name.'_file')
                 <p class="crud-error"><i data-lucide="alert-circle" class="i"></i> {{ $message }}</p>
             @enderror

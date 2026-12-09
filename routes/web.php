@@ -60,6 +60,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::patch('banners/reorder', [Admin\BannerController::class, 'reorder'])->name('banners.reorder');
         Route::resource('banners', Admin\BannerController::class)->except('show');
     });
+    Route::middleware('admin.permission:promo_videos')->group(function () {
+        Route::patch('promo-videos/reorder', [Admin\PromoVideoController::class, 'reorder'])->name('promo-videos.reorder');
+        Route::resource('promo-videos', Admin\PromoVideoController::class)->except('show');
+    });
     Route::middleware('admin.permission:testimonials')->group(function () {
         Route::patch('testimonials/reorder', [Admin\TestimonialController::class, 'reorder'])->name('testimonials.reorder');
         Route::resource('testimonials', Admin\TestimonialController::class)->except('show');

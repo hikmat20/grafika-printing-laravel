@@ -31,6 +31,7 @@
             'services' => ['label' => 'Layanan', 'route' => 'admin.services.index', 'icon' => 'printer'],
             'categories' => ['label' => 'Kategori', 'route' => 'admin.categories.index', 'icon' => 'layers'],
             'banners' => ['label' => 'Banner', 'route' => 'admin.banners.index', 'icon' => 'megaphone'],
+            'promo_videos' => ['label' => 'Video Promosi', 'route' => 'admin.promo-videos.index', 'icon' => 'clapperboard'],
             'articles' => ['label' => 'Artikel', 'route' => 'admin.articles.index', 'icon' => 'book-open-check'],
             'portfolio' => ['label' => 'Portofolio', 'route' => 'admin.portfolio.index', 'icon' => 'palette'],
             'testimonials' => ['label' => 'Testimoni', 'route' => 'admin.testimonials.index', 'icon' => 'star'],
@@ -46,7 +47,7 @@
         $key === 'dashboard' ? 'admin.dashboard' : 'admin.'.$key.'.*',
     ];
     $nav = collect(['dashboard', 'orders', 'messages'])->filter($canAccessAdminModule)->map($makeNav)->all();
-    $content = collect(['services', 'categories', 'banners', 'articles', 'portfolio', 'testimonials', 'faqs', 'shipping', 'regions', 'settings'])
+    $content = collect(['services', 'categories', 'banners', 'promo_videos', 'articles', 'portfolio', 'testimonials', 'faqs', 'shipping', 'regions', 'settings'])
         ->filter($canAccessAdminModule)->map($makeNav)->all();
 @endphp
 <div class="admin-shell">

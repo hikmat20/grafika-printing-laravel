@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\ContactMessage;
 use App\Models\FaqGroup;
 use App\Models\PortfolioItem;
+use App\Models\PromoVideo;
 use App\Models\Service;
 use App\Models\Testimonial;
 use App\Support\Notifier;
@@ -29,6 +30,7 @@ class PageController extends Controller
 
         return view('pages.home', [
             'banners' => Banner::where('is_active', true)->orderBy('sort')->get(),
+            'promoVideos' => PromoVideo::where('is_active', true)->orderBy('sort')->get(),
             'categories' => $categories,
             'featured' => $featured,
             'latest' => $latest,

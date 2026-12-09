@@ -1,9 +1,9 @@
 {
  "tenant": {
-  "name": "Sinar Copy & Printing",
-  "shortName": "Sinar Copy",
+  "name": "Smart Printing",
+  "shortName": "Smart Printing",
   "tagline": "Solusi Lengkap Kebutuhan Cetak Anda",
-  "domain": "https://www.sinarcopy.example",
+  "domain": "https://www.smartprinting.example",
   "logo": "assets/images/logo/logo-mark.svg",
   "logoLight": "assets/images/logo/logo-mark-white.svg",
   "phone": "6281234567890",
@@ -113,11 +113,11 @@
   "about": {
    "title": "Mitra Cetak Warga Jakarta Timur Sejak 2012",
    "text": [
-    "Sinar Copy & Printing berawal dari satu mesin fotocopy kecil di depan kampus. Kini kami melayani pelajar, kantor, dan pelaku UMKM dengan layanan cetak lengkap, dari lembar tugas sampai spanduk acara.",
+    "Smart Printing berawal dari satu mesin fotocopy kecil di depan kampus. Kini kami melayani pelajar, kantor, dan pelaku UMKM dengan layanan cetak lengkap, dari lembar tugas sampai spanduk acara.",
     "Kami percaya hasil cetak yang baik dimulai dari komunikasi yang jelas: spesifikasi dikonfirmasi di awal, harga disebutkan sebelum dikerjakan, dan pesanan selesai sesuai janji."
    ],
    "image": "assets/images/general/tempat-usaha.svg",
-   "imageAlt": "Tampak depan toko Sinar Copy & Printing",
+   "imageAlt": "Tampak depan toko Smart Printing",
    "highlights": [
     "Berpengalaman lebih dari 13 tahun",
     "Mesin cetak digital terawat",
@@ -187,56 +187,56 @@
    }
   ],
   "seo": {
-   "defaultTitleSuffix": "Sinar Copy & Printing Jakarta Timur",
+   "defaultTitleSuffix": "Smart Printing Jakarta Timur",
    "defaultDescription": "Fotocopy, print dokumen, cetak banner, jilid, laminating, dan percetakan lengkap di Jakarta Timur. Harga jelas, pesan lewat WhatsApp.",
    "ogImage": "assets/images/general/hero.svg",
    "locale": "id_ID",
    "priceRange": "Rp",
    "pages": {
     "home": {
-     "title": "Fotocopy, Print & Percetakan Jakarta Timur | Sinar Copy & Printing",
+     "title": "Fotocopy, Print & Percetakan Jakarta Timur | Smart Printing",
      "description": "Fotocopy, print dokumen, cetak banner, jilid skripsi, laminating, dan percetakan lengkap di Jakarta Timur. Harga jelas, hasil rapi, pesan mudah lewat WhatsApp.",
      "ogDescription": "Semua kebutuhan cetak Anda, satu tempat. Fotocopy, print, banner, jilid, dan laminating dengan harga bersahabat."
     },
     "services": {
-     "title": "Layanan Fotocopy, Print, Banner & Jilid | Sinar Copy & Printing",
+     "title": "Layanan Fotocopy, Print, Banner & Jilid | Smart Printing",
      "description": "Daftar layanan percetakan di Jakarta Timur: fotocopy, print dokumen, cetak banner, jilid skripsi, laminating, brosur, dan undangan. Lihat harga lalu pesan lewat WhatsApp."
     },
     "portfolio": {
-     "title": "Portofolio Hasil Cetak | Sinar Copy & Printing",
-     "description": "Contoh hasil cetak Sinar Copy & Printing Jakarta Timur: banner, brosur, undangan, buku, sticker, dan kartu nama untuk berbagai pelanggan."
+     "title": "Portofolio Hasil Cetak | Smart Printing",
+     "description": "Contoh hasil cetak Smart Printing Jakarta Timur: banner, brosur, undangan, buku, sticker, dan kartu nama untuk berbagai pelanggan."
     },
     "about": {
-     "title": "Tentang Kami - Percetakan & Fotocopy Jakarta Timur | Sinar Copy & Printing",
-     "description": "Sinar Copy & Printing melayani pelajar, kantor, dan UMKM di Jakarta Timur sejak 2012. Kenali cerita, visi, dan cara kerja kami."
+     "title": "Tentang Kami - Percetakan & Fotocopy Jakarta Timur | Smart Printing",
+     "description": "Smart Printing melayani pelajar, kantor, dan UMKM di Jakarta Timur sejak 2012. Kenali cerita, visi, dan cara kerja kami."
     },
     "contact": {
-     "title": "Kontak & Lokasi Toko | Sinar Copy & Printing",
-     "description": "Hubungi Sinar Copy & Printing lewat WhatsApp, telepon, atau datang ke toko di Pulogadung, Jakarta Timur. Lihat jam buka dan peta lokasi."
+     "title": "Kontak & Lokasi Toko | Smart Printing",
+     "description": "Hubungi Smart Printing lewat WhatsApp, telepon, atau datang ke toko di Pulogadung, Jakarta Timur. Lihat jam buka dan peta lokasi."
     },
     "pricing": {
-     "title": "Daftar Harga Fotocopy, Print & Cetak | Sinar Copy & Printing",
-     "description": "Daftar harga fotocopy, print A4/F4/A3, banner, jilid, laminating, dan cetak promosi di Sinar Copy & Printing Jakarta Timur. Harga jelas per satuan."
+     "title": "Daftar Harga Fotocopy, Print & Cetak | Smart Printing",
+     "description": "Daftar harga fotocopy, print A4/F4/A3, banner, jilid, laminating, dan cetak promosi di Smart Printing Jakarta Timur. Harga jelas per satuan."
     },
     "blog": {
-     "title": "Artikel & Tips Cetak, Kertas, Banner, dan Jilid | Sinar Copy & Printing",
-     "description": "Tips hemat print, panduan memilih kertas, ukuran banner, menyiapkan file desain, dan jenis jilid dari Sinar Copy & Printing Jakarta Timur."
+     "title": "Artikel & Tips Cetak, Kertas, Banner, dan Jilid | Smart Printing",
+     "description": "Tips hemat print, panduan memilih kertas, ukuran banner, menyiapkan file desain, dan jenis jilid dari Smart Printing Jakarta Timur."
     },
     "faq": {
-     "title": "FAQ: Pertanyaan Seputar Fotocopy, Print & Pemesanan | Sinar Copy & Printing",
+     "title": "FAQ: Pertanyaan Seputar Fotocopy, Print & Pemesanan | Smart Printing",
      "description": "Jawaban atas pertanyaan yang sering diajukan: cara memesan, pembayaran, antar, waktu pengerjaan print, banner, jilid, laminating, dan undangan."
     },
     "cart": {
-     "title": "Keranjang | Sinar Copy & Printing",
-     "description": "Keranjang pesanan Sinar Copy & Printing. Periksa pesanan, isi data singkat, lalu kirim lewat WhatsApp."
+     "title": "Keranjang | Smart Printing",
+     "description": "Keranjang pesanan Smart Printing. Periksa pesanan, isi data singkat, lalu kirim lewat WhatsApp."
     },
     "checkout": {
-     "title": "Checkout | Sinar Copy & Printing",
-     "description": "Checkout pesanan Sinar Copy & Printing: alamat, ongkos kirim otomatis, dan pembayaran."
+     "title": "Checkout | Smart Printing",
+     "description": "Checkout pesanan Smart Printing: alamat, ongkos kirim otomatis, dan pembayaran."
     },
     "orderStatus": {
-     "title": "Lacak Pesanan | Sinar Copy & Printing",
-     "description": "Cek tahapan pesanan Anda di Sinar Copy & Printing dengan kode pesanan."
+     "title": "Lacak Pesanan | Smart Printing",
+     "description": "Cek tahapan pesanan Anda di Smart Printing dengan kode pesanan."
     },
     "article": {
      "title": "{name} | {site}",
@@ -321,7 +321,7 @@
     },
     "about": {
      "text": [
-      "Sinar Copy & Printing berawal dari satu mesin fotocopy kecil di depan kampus. Kini kami melayani pelajar, kantor, dan pelaku UMKM dengan layanan cetak lengkap, dari lembar tugas sampai spanduk acara.",
+      "Smart Printing berawal dari satu mesin fotocopy kecil di depan kampus. Kini kami melayani pelajar, kantor, dan pelaku UMKM dengan layanan cetak lengkap, dari lembar tugas sampai spanduk acara.",
       "Kami percaya hasil cetak yang baik dimulai dari komunikasi yang jelas: spesifikasi dikonfirmasi di awal, estimasi disebutkan sebelum dikerjakan, dan pesanan selesai sesuai janji."
      ]
     },
@@ -567,7 +567,7 @@
   },
   "about": {
    "title": "Tentang Kami",
-   "lead": "Kenali Sinar Copy & Printing: dari satu mesin fotocopy kecil menjadi mitra cetak warga Jakarta Timur.",
+   "lead": "Kenali Smart Printing: dari satu mesin fotocopy kecil menjadi mitra cetak warga Jakarta Timur.",
    "visionTitle": "Visi & Misi",
    "milestonesTitle": "Perjalanan Kami",
    "milestonesText": "Beberapa tonggak yang membentuk cara kami bekerja hari ini."
@@ -1338,7 +1338,7 @@
  },
  "payment": {
   "expiryMinutes": 1440,
-  "accountName": "Sinar Copy & Printing",
+  "accountName": "Smart Printing",
   "groups": {
    "va": "Virtual Account",
    "qris": "QRIS",
@@ -3219,7 +3219,7 @@
    "title": "7 Tips Hemat Print Dokumen untuk Mahasiswa dan Kantor",
    "category": "Tips Cetak",
    "date": "2026-10-28",
-   "author": "Tim Sinar Copy",
+   "author": "Tim Smart Printing",
    "readTime": 4,
    "image": "assets/images/articles/tips-hemat-print-dokumen.svg",
    "imageAlt": "Printer mencetak dokumen di atas meja",
@@ -3311,7 +3311,7 @@
    "title": "Panduan Memilih Jenis Kertas: HVS, Art Paper, hingga Art Carton",
    "category": "Panduan",
    "date": "2026-10-14",
-   "author": "Tim Sinar Copy",
+   "author": "Tim Smart Printing",
    "readTime": 5,
    "image": "assets/images/articles/memilih-jenis-kertas.svg",
    "imageAlt": "Tumpukan buku dengan berbagai jenis kertas",
@@ -3375,7 +3375,7 @@
    "title": "Cara Menentukan Ukuran Banner yang Tepat untuk Usaha Anda",
    "category": "Panduan",
    "date": "2026-09-30",
-   "author": "Tim Sinar Copy",
+   "author": "Tim Smart Printing",
    "readTime": 4,
    "image": "assets/images/articles/ukuran-banner-yang-tepat.svg",
    "imageAlt": "Banner promosi terpasang di depan toko",
@@ -3440,7 +3440,7 @@
    "title": "Checklist Menyiapkan File Desain Sebelum Dicetak",
    "category": "Tips Cetak",
    "date": "2026-09-12",
-   "author": "Tim Sinar Copy",
+   "author": "Tim Smart Printing",
    "readTime": 6,
    "image": "assets/images/articles/siapkan-file-sebelum-cetak.svg",
    "imageAlt": "Lingkaran warna CMYK pada lembar cetak",
@@ -3514,7 +3514,7 @@
    "title": "Jilid Lakban, Spiral, atau Hard Cover: Mana untuk Skripsi?",
    "category": "Panduan",
    "date": "2026-08-25",
-   "author": "Tim Sinar Copy",
+   "author": "Tim Smart Printing",
    "readTime": 3,
    "image": "assets/images/articles/jenis-jilid-untuk-skripsi.svg",
    "imageAlt": "Skripsi dengan jilid spiral dan sampul biru",
@@ -3576,7 +3576,7 @@
    "title": "Kapan Dokumen Perlu Dilaminasi? Ini Manfaat dan Batasannya",
    "category": "Edukasi",
    "date": "2026-08-10",
-   "author": "Tim Sinar Copy",
+   "author": "Tim Smart Printing",
    "readTime": 3,
    "image": "assets/images/articles/manfaat-laminating.svg",
    "imageAlt": "Dokumen berlapis plastik laminating",

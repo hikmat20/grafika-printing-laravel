@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" preserveAspectRatio="none" fill="none" role="img" aria-hidden="true">
+  <!-- Pita gelombang lembut -->
+  <path d="M-40 96 C210 66 330 6 520 -56 L790 -56 C520 66 300 170 -40 214 Z" fill="#fff" fill-opacity=".05"/>
+  <path d="M-40 250 C240 204 420 118 640 6 L920 6 C650 150 380 296 -40 366 Z" fill="#fff" fill-opacity=".07"/>
+  <path d="M-40 430 C230 398 430 316 650 222 L920 222 C650 372 350 512 -40 556 Z" fill="#fff" fill-opacity=".05"/>
+  <path d="M-40 540 C180 520 330 470 480 410 C560 378 620 350 680 318 L680 360 C600 402 540 432 470 462 C330 522 180 566 -40 584 Z" fill="#fff" fill-opacity=".08"/>
+
+  <!-- Garis kontur tipis -->
+  <path d="M-20 150 C220 116 350 44 560 -40" stroke="#fff" stroke-opacity=".38" stroke-width="1.6"/>
+  <path d="M-20 320 C250 270 430 178 660 54" stroke="#fff" stroke-opacity=".46" stroke-width="1.8"/>
+  <path d="M-20 470 C240 434 440 350 670 244" stroke="#fff" stroke-opacity=".32" stroke-width="1.4"/>
+  <path d="M-20 566 C200 542 360 486 520 420" stroke="#fff" stroke-opacity=".26" stroke-width="1.2"/>
+
+  <!-- Aksen garis merah -->
+  <path d="M-20 390 C230 342 400 258 620 140" stroke="#E45757" stroke-opacity=".65" stroke-width="1.8"/>
+  <path d="M200 600 C300 548 380 496 470 430" stroke="#E45757" stroke-opacity=".45" stroke-width="1.4"/>
+</svg>

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Article;
 use App\Models\Banner;
 use App\Models\Category;
+use App\Models\PromoVideo;
 use App\Models\Setting;
 use App\Models\Service;
 use Database\Seeders\DatabaseSeeder;
@@ -30,7 +31,12 @@ class PublicPagesTest extends TestCase
 
     public function test_beranda_menampilkan_data_tenant(): void
     {
-        $this->get('/')->assertSee('Sinar Copy', false)->assertSee('Fotocopy', false);
+        $this->get('/')
+            ->assertSee('Smart Printing', false)
+            ->assertSee('Fotocopy', false)
+            ->assertSee('og:image" content="'.asset('assets/images/logo/logo-mark.png').'"', false)
+            ->assertSee('rel="icon"', false)
+            ->assertSee('data-skeleton', false);
     }
 
     public function test_banner_mendukung_gambar_penuh_dan_gambar_khusus_mobile(): void
@@ -55,6 +61,43 @@ class PublicPagesTest extends TestCase
             ->assertSee('--banner-background: #123456', false)
             ->assertSee('promo-mobile.png', false)
             ->assertSee('/layanan', false);
+    }
+
+    public function test_beranda_menampilkan_video_promosi_aktif_dengan_poster(): void
+    {
+        PromoVideo::create([
+            'title' => 'Video Promosi Aktif',
+            'description' => 'Proses cetak kami.',
+            'poster' => 'storage/uploads/poster-promo.png',
+            'video_desktop' => 'storage/promo-videos/promo-desktop.mp4',
+            'video_mobile' => 'storage/promo-videos/promo-mobile.mp4',
+            'is_active' => true,
+            'sort' => 1,
+        ]);
+        PromoVideo::create([
+            'title' => 'Video Promosi Nonaktif',
+            'video_desktop' => 'storage/promo-videos/promo-nonaktif.mp4',
+            'is_active' => false,
+            'sort' => 2,
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('section--promo-video', false)
+            ->assertSee('data-video-open', false)
+            ->assertSee('data-video-preview', false)
+            ->assertSee('promo-video-modal', false)
+            ->assertSee('data-video-player', false)
+            ->assertSee('data-src-desktop="'.asset('storage/promo-videos/promo-desktop.mp4').'"', false)
+            ->assertSee('data-src-mobile="'.asset('storage/promo-videos/promo-mobile.mp4').'"', false)
+            ->assertSee('data-poster="'.asset('storage/uploads/poster-promo.png').'"', false)
+            ->assertSee('loading="lazy"', false)
+            ->assertSee('data-blur-img', false)
+            ->assertSee('controls', false)
+            ->assertSee('Video Promosi Aktif')
+            ->assertDontSee('Video Promosi Nonaktif')
+            ->assertDontSee('promo-nonaktif.mp4', false)
+            ->assertDontSee('autoplay', false);
     }
 
     public function test_gambar_kategori_kustom_dipakai_di_beranda(): void
