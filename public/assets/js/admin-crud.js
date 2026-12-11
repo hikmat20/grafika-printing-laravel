@@ -924,7 +924,31 @@
         var modalFile = $('[data-story-modal-file]', modal);
         var modalCaption = $('[data-story-modal-caption]', modal);
         var modalActive = $('[data-story-modal-active]', modal);
+        var modalActiveLabel = $('[data-story-modal-active-label]', modal);
         var modalError = $('[data-story-modal-error]', modal);
+        var dropzone = $('[data-story-dropzone]', modal);
+        var dropText = $('[data-story-drop-text]', modal);
+
+        function activeLabel() {
+            if (!modalActiveLabel) { return; }
+            modalActiveLabel.textContent = modalActive && modalActive.checked ? 'Tampil' : 'Tidak tampil';
+        }
+
+        function setDropText(text) {
+            if (dropText) { dropText.innerHTML = text; }
+        }
+
+        function defaultDropText() {
+            return 'Tarik &amp; lepas, tempel, atau <strong>pilih file</strong>';
+        }
+
+        function updateDropText(fileName) {
+            if (fileName) {
+                setDropText('<strong>' + esc(fileName) + '</strong>');
+            } else {
+                setDropText(defaultDropText());
+            }
+        }
 
         function itemField(row, selector) { return row ? $(selector, row) : null; }
 
@@ -1037,6 +1061,34 @@
             if (previewEmpty) { previewEmpty.hidden = !!url; }
         }
 
+        function acceptMedia(file) {
+            if (!file) { return; }
+            var allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm'];
+            var type = /^video\//.test(file.type || '') ? 'video' : (/^image\//.test(file.type || '') ? 'image' : '');
+            if (!type || allowed.indexOf(file.type) === -1) {
+                if (modalError) {
+                    modalError.textContent = 'Media harus berupa gambar (JPG, PNG, WEBP, GIF) atau video (MP4, WebM).';
+                    modalError.hidden = false;
+                }
+                return;
+            }
+            var maxBytes = type === 'image' ? 4 * 1024 * 1024 : 50 * 1024 * 1024;
+            if (file.size > maxBytes) {
+                if (modalError) {
+                    modalError.textContent = (type === 'image' ? 'Gambar' : 'Video') + ' maksimal ' + formatSize(maxBytes) + '.';
+                    modalError.hidden = false;
+                }
+                return;
+            }
+
+            revokePending();
+            pending = { file: file, type: type, url: URL.createObjectURL(file) };
+            modalFile.value = '';
+            if (modalError) { modalError.hidden = true; }
+            showPreview(pending.url, type);
+            updateDropText(file.name);
+        }
+
         function openModal(row) {
             if (!row) { return; }
             activeItem = row;
@@ -1047,8 +1099,12 @@
             modalTitle.textContent = idInput && idInput.value ? 'Ubah story' : 'Tambah story';
             modalCaption.value = (itemField(row, '[data-story-caption]') || {}).value || '';
             var activeValue = (itemField(row, '[data-story-active]') || {}).value;
-            modalActive.value = activeValue === '0' ? '0' : '1';
+            if (modalActive) { modalActive.checked = activeValue !== '0'; }
+            activeLabel();
             modalFile.value = '';
+            if (dropzone) { dropzone.classList.remove('is-dragover'); }
+            updateDropText('');
+            if (url) { setDropText('<strong>Media tersimpan</strong> · pilih file untuk mengganti'); }
             if (modalError) { modalError.hidden = true; }
             showPreview(url, type);
             modal.hidden = false;
@@ -1062,6 +1118,8 @@
             document.body.style.overflow = '';
             revokePending();
             modalFile.value = '';
+            updateDropText('');
+            if (dropzone) { dropzone.classList.remove('is-dragover'); }
             showPreview('', '');
 
             var row = activeItem;
@@ -1082,13 +1140,13 @@
             if (!activeItem) { return; }
             var row = activeItem;
             var caption = modalCaption ? modalCaption.value.trim() : '';
-            var active = modalActive && modalActive.value === '0' ? '0' : '1';
+            var active = modalActive && !modalActive.checked ? '0' : '1';
             var fileInput = itemField(row, '[data-story-file]');
             var hasExisting = !!row.getAttribute('data-media-src');
 
             if (!pending && !hasExisting && !(fileInput && fileInput.files && fileInput.files.length)) {
                 if (modalError) { modalError.hidden = false; }
-                if (modalFile) { modalFile.focus(); }
+                if (dropzone) { dropzone.focus(); }
                 return;
             }
 
@@ -1136,27 +1194,61 @@
             if (event.target.closest('[data-story-close-modal]')) { closeModal(true); }
         });
 
+        if (dropzone) {
+            ['dragenter', 'dragover'].forEach(function (name) {
+                dropzone.addEventListener(name, function (event) {
+                    event.preventDefault();
+                    dropzone.classList.add('is-dragover');
+                });
+            });
+            ['dragleave', 'dragend'].forEach(function (name) {
+                dropzone.addEventListener(name, function () { dropzone.classList.remove('is-dragover'); });
+            });
+            dropzone.addEventListener('drop', function (event) {
+                event.preventDefault();
+                dropzone.classList.remove('is-dragover');
+                var file = event.dataTransfer && event.dataTransfer.files ? event.dataTransfer.files[0] : null;
+                acceptMedia(file);
+            });
+            dropzone.addEventListener('click', function (event) {
+                if (event.target === modalFile) { return; }
+                event.preventDefault();
+                modalFile.click();
+            });
+            dropzone.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    modalFile.click();
+                }
+            });
+        }
+
         modalFile.addEventListener('change', function () {
             var file = modalFile.files && modalFile.files[0];
-            if (!file) {
-                var current = activeItem ? activeItem.getAttribute('data-media-src') : '';
-                var currentType = activeItem ? activeItem.getAttribute('data-media-type') : '';
-                revokePending();
-                showPreview(current, currentType);
-                return;
-            }
-            revokePending();
-            var type = (file.type || '').indexOf('video/') === 0 ? 'video' : 'image';
-            pending = { file: file, type: type, url: URL.createObjectURL(file) };
-            if (modalError) { modalError.hidden = true; }
-            showPreview(pending.url, type);
+            if (file) { acceptMedia(file); }
         });
+
+        // Tempel gambar/video langsung dari clipboard saat modal terbuka.
+        modal.addEventListener('paste', function (event) {
+            if (modal.hidden || !event.clipboardData) { return; }
+            var files = event.clipboardData.files;
+            if (!files || !files.length) { return; }
+            event.preventDefault();
+            acceptMedia(files[0]);
+        });
+
+        if (modalActive) {
+            modalActive.addEventListener('change', activeLabel);
+        }
 
         modal.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {
                 event.preventDefault();
                 closeModal(true);
             } else if (event.key === 'Enter' && event.target.tagName === 'INPUT' && event.target !== modalFile) {
+                event.preventDefault();
+                saveModal();
+            } else if (event.key === 'Enter' && event.target.tagName === 'TEXTAREA' && (event.ctrlKey || event.metaKey)) {
                 event.preventDefault();
                 saveModal();
             }

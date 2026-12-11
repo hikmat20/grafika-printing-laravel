@@ -42,6 +42,6 @@
         <input type="hidden" name="story_items[{{ $index }}][video_mobile]" value="{{ $mobile }}" data-story-path="video_mobile">
         <input type="hidden" name="story_items[{{ $index }}][caption]" value="{{ $caption }}" data-story-caption>
         <input type="hidden" name="story_items[{{ $index }}][is_active]" value="{{ $isActive ? '1' : '0' }}" data-story-active>
-        <input type="file" name="story_items[{{ $index }}][media_file]" accept="image/*,video/mp4,video/webm" data-story-file>
+        <input type="file" name="story_items[{{ $index }}][media_file]" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" data-story-file>
     </div>
 </div>

@@ -391,6 +391,43 @@ class AdminTest extends TestCase
             ->assertDontSee('Arsip lama');
     }
 
+    public function test_poster_kartu_bisa_dihapus_tanpa_diisi_ulang_dari_story(): void
+    {
+        Storage::fake('public');
+        $this->actingAs($this->admin());
+
+        $video = PromoVideo::create([
+            'title' => 'Video Dengan Poster',
+            'poster' => 'storage/uploads/poster-lama.webp',
+            'is_active' => true,
+            'sort' => 1,
+        ]);
+        $item = $video->items()->create([
+            'caption' => 'Story pertama',
+            'image' => 'storage/uploads/story-pertama.webp',
+            'poster' => 'storage/uploads/story-pertama.webp',
+            'sort' => 0,
+        ]);
+
+        $this->put('/admin/promo-videos/'.$video->id, [
+            'title' => 'Video Dengan Poster',
+            'poster' => '',
+            'story_items_submitted' => 1,
+            'story_items' => [
+                [
+                    'id' => $item->id,
+                    'caption' => $item->caption,
+                    'image' => $item->image,
+                    'poster' => $item->poster,
+                    'is_active' => '1',
+                ],
+            ],
+            'is_active' => 1,
+        ])->assertRedirect('/admin/promo-videos');
+
+        $this->assertNull($video->fresh()->poster);
+    }
+
     public function test_validasi_form_video_promosi(): void
     {
         $this->actingAs($this->admin());

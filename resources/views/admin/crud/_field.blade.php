@@ -183,22 +183,29 @@
                             </div>
 
                             <div class="crud-story-fields">
-                                <label class="crud-story-input">
-                                    <span>Media (gambar/video)</span>
-                                    <input class="form-control crud-input" type="file" accept="image/*,video/mp4,video/webm" data-story-modal-file>
-                                    <small>JPG, PNG, WEBP, GIF maks 4 MB · MP4 atau WebM maks 50 MB</small>
-                                </label>
+                                <div class="crud-story-media">
+                                    <span class="crud-story-input-label">Media (gambar/video)</span>
+                                    <div class="crud-story-drop" data-story-dropzone tabindex="0" role="button"
+                                         aria-label="Unggah media story: klik untuk memilih file, tarik ke sini, atau tempel dari clipboard">
+                                        <input class="crud-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" data-story-modal-file>
+                                        <span class="crud-story-drop-ico"><i data-lucide="upload-cloud" class="i"></i></span>
+                                        <span class="crud-story-drop-text" data-story-drop-text>Tarik &amp; lepas, tempel, atau <strong>pilih file</strong></span>
+                                        <small>JPG, PNG, WEBP, GIF maks 4 MB · MP4 atau WebM maks 50 MB</small>
+                                    </div>
+                                </div>
                                 <label class="crud-story-input">
                                     <span>Caption</span>
-                                    <input class="form-control crud-input" type="text" maxlength="200" placeholder="Contoh: Proses cetak paperbag" data-story-modal-caption>
+                                    <textarea class="form-control crud-input" rows="3" maxlength="200"
+                                              placeholder="Contoh: Proses cetak paperbag" data-story-modal-caption></textarea>
                                 </label>
-                                <label class="crud-story-input">
+                                <div class="crud-story-input">
                                     <span>Status</span>
-                                    <select class="form-select crud-input" data-story-modal-active>
-                                        <option value="1">Tampil</option>
-                                        <option value="0">Tidak tampil</option>
-                                    </select>
-                                </label>
+                                    <label class="crud-switch">
+                                        <input type="checkbox" role="switch" data-story-modal-active checked>
+                                        <span class="crud-switch-track" aria-hidden="true"></span>
+                                        <span class="crud-switch-label" data-story-modal-active-label>Tampil</span>
+                                    </label>
+                                </div>
                                 <p class="crud-error" data-story-modal-error hidden>Pilih gambar atau video terlebih dahulu.</p>
                             </div>
                         </div>

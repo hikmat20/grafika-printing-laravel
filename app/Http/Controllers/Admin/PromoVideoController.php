@@ -245,8 +245,9 @@ class PromoVideoController extends CrudController
                 $item->delete();
             });
 
-        // Poster kartu otomatis memakai media story pertama bila belum diatur.
-        if (! $record->poster) {
+        // Poster kartu otomatis memakai media story pertama saat data baru dibuat.
+        // Pada data lama, jangan isi ulang agar poster yang sengaja dihapus tetap kosong.
+        if ($record->wasRecentlyCreated && ! $record->poster) {
             $first = PromoVideoItem::where('promo_video_id', $record->id)
                 ->where('is_active', true)
                 ->orderBy('sort')->orderBy('id')->first();
