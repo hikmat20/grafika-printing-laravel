@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Service extends Model
 {
     protected $fillable = [
-        'category_id', 'slug', 'name', 'featured', 'is_active', 'image', 'image_alt', 'short', 'description',
+        'category_id', 'slug', 'link', 'name', 'featured', 'is_active', 'image', 'image_alt', 'short', 'description',
         'price_from', 'unit', 'eta', 'weight_gram', 'specs', 'options', 'variants', 'pricing', 'faqs', 'related', 'sort',
     ];
 

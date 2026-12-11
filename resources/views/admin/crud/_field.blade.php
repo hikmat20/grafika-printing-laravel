@@ -123,6 +123,47 @@
 
                 <p class="crud-error crud-image-error" data-image-error hidden></p>
             </div>
+        @elseif($type === 'story')
+            @php
+                $storyItems = $record->exists ? $record->items : collect();
+                $oldItems = old('story_items');
+                $rows = is_array($oldItems) ? $oldItems : null;
+            @endphp
+            <div class="crud-story-field" data-story-field>
+                <input type="hidden" name="story_items_submitted" value="1">
+                <div class="crud-story-guide">
+                    <p><strong>Setiap kartu di bawah adalah satu video cerita.</strong> Untuk menampilkan beberapa video dalam satu judul, klik <em>Tambah video story</em> lalu unggah video berikutnya di kartu baru.</p>
+                    <p><strong>Versi HP</strong> hanya untuk video yang sama dalam format vertikal 9:16. Jangan menaruh video lain di kolom tersebut.</p>
+                    <p class="crud-story-total" data-story-total>0 video pada cerita ini</p>
+                </div>
+                <div class="crud-story-list" data-story-list>
+                    @if($rows !== null)
+                        @foreach($rows as $index => $row)
+                            @include('admin.crud._story-item', ['index' => $index, 'item' => null, 'row' => $row])
+                        @endforeach
+                    @else
+                        @foreach($storyItems as $index => $item)
+                            @include('admin.crud._story-item', ['index' => $index, 'item' => $item, 'row' => []])
+                        @endforeach
+                    @endif
+                </div>
+                <button type="button" class="btn btn-outline-brand btn-sm crud-story-add" data-story-add>
+                    <i data-lucide="plus" class="i"></i><span>Tambah video story</span>
+                </button>
+                <template data-story-template>
+                    @include('admin.crud._story-item', ['index' => '__INDEX__', 'item' => null, 'row' => []])
+                </template>
+                @error('story_items')
+                    <p class="crud-error"><i data-lucide="alert-circle" class="i"></i> {{ $message }}</p>
+                @enderror
+                @foreach($errors->getMessages() as $errorKey => $messages)
+                    @if(str_starts_with($errorKey, 'story_items.'))
+                        @foreach($messages as $message)
+                            <p class="crud-error"><i data-lucide="alert-circle" class="i"></i> {{ $message }}</p>
+                        @endforeach
+                    @endif
+                @endforeach
+            </div>
         @elseif($type === 'video')
             <div class="crud-video-field">
                 @if($value)

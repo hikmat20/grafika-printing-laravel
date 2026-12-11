@@ -324,89 +324,352 @@
   var toast = $('.cart-toast');
   if (toast) setTimeout(function () { toast.remove(); }, 4500);
 
-  /* Video promosi: klik kartu thumbnail -> pemutar layar penuh */
+  /* Video promosi gaya story: beberapa segmen diputar berurutan */
   var previewVideos = [];
-  var videoModal = document.getElementById('promo-video-modal');
-  if (videoModal) {
-    var modalPlayer = $('[data-video-player]', videoModal);
-    var modalTitle = $('#promo-video-modal-title', videoModal);
-    var modalDesc = $('[data-video-description]', videoModal);
-    var videoTrigger = null;
+  var storyRoot = document.getElementById('promo-story');
+  if (storyRoot) {
+    var stories = [];
+    try { stories = JSON.parse(storyRoot.getAttribute('data-stories') || '[]'); } catch (error) { stories = []; }
+
+    var storyFrame = $('[data-story-frame]', storyRoot);
+    var storyPlayer = $('[data-story-video]', storyRoot);
+    var storyBars = $('[data-story-bars]', storyRoot);
+    var storyTitle = $('#promo-story-title', storyRoot);
+    var storyDesc = $('[data-story-desc]', storyRoot);
+    var storyCaption = $('[data-story-caption]', storyRoot);
+    var storyLink = $('[data-story-link]', storyRoot);
+    var storyBlur = $('[data-story-blur]', storyRoot);
+    var storyBuffering = $('[data-story-buffering]', storyRoot);
+    var storyMute = $('[data-story-mute]', storyRoot);
+    var storyMuteOff = $('[data-story-mute-off]', storyRoot);
+    var storyMuteOn = $('[data-story-mute-on]', storyRoot);
+    var storyTrigger = null;
+    var storyIndex = 0;
+    var itemIndex = 0;
+    var storyMuted = false;
+    var storyTurning = false;
     var narrowScreen = window.matchMedia('(max-width: 767px)');
 
-    var sourceFor = function (button) {
-      var mobile = button.getAttribute('data-src-mobile') || '';
-      var desktop = button.getAttribute('data-src-desktop') || '';
-      return narrowScreen.matches && mobile ? mobile : (desktop || mobile);
+    var storySource = function (item) {
+      if (!item) return '';
+      return narrowScreen.matches && item.mobile ? item.mobile : (item.desktop || item.mobile || '');
     };
 
-    var openVideo = function (button) {
-      videoTrigger = button;
-      if (modalTitle) modalTitle.textContent = button.getAttribute('data-title') || 'Video Promosi';
-      if (modalDesc) {
-        modalDesc.textContent = button.getAttribute('data-description') || '';
-        modalDesc.hidden = !modalDesc.textContent;
+    var setBarProgress = function (index, ratio) {
+      var fill = storyBars ? storyBars.querySelector('[data-story-fill="' + index + '"]') : null;
+      if (fill) fill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, ratio)) + ')';
+    };
+
+    var renderBars = function (story) {
+      if (!storyBars) return;
+      storyBars.innerHTML = '';
+      story.items.forEach(function (item, index) {
+        var bar = document.createElement('span');
+        bar.className = 'promo-story-bar';
+        var fill = document.createElement('span');
+        fill.className = 'promo-story-bar-fill';
+        fill.setAttribute('data-story-fill', index);
+        fill.style.transform = 'scaleX(0)';
+        bar.appendChild(fill);
+        storyBars.appendChild(bar);
+      });
+    };
+
+    var syncMuteIcon = function () {
+      if (storyMuteOff) storyMuteOff.hidden = !storyMuted;
+      if (storyMuteOn) storyMuteOn.hidden = storyMuted;
+      if (storyMute) storyMute.setAttribute('aria-label', storyMuted ? 'Nyalakan suara' : 'Matikan suara');
+    };
+
+    var setBuffering = function (visible) {
+      if (storyBuffering) storyBuffering.hidden = !visible;
+    };
+
+    // Putar video; bila browser menolak karena kebijakan suara, coba lagi dalam mode bisu.
+    var playStory = function () {
+      if (!storyPlayer) return;
+      var attempt = storyPlayer.play();
+      if (attempt && attempt.catch) {
+        attempt.catch(function () {
+          if (storyPlayer.muted) return;
+          storyMuted = true;
+          storyPlayer.muted = true;
+          syncMuteIcon();
+          var retry = storyPlayer.play();
+          if (retry && retry.catch) retry.catch(function () {});
+        });
       }
-      previewVideos.forEach(function (preview) { preview.pause(); });
-      if (modalPlayer) {
-        var poster = button.getAttribute('data-poster') || '';
-        if (poster) modalPlayer.setAttribute('poster', poster);
-        else modalPlayer.removeAttribute('poster');
-        modalPlayer.src = sourceFor(button);
-        modalPlayer.load();
-        var play = modalPlayer.play();
-        if (play && play.catch) play.catch(function () {});
+    };
+
+    var loadStoryItem = function (restoreTime) {
+      var story = stories[storyIndex];
+      if (!story || !story.items[itemIndex] || !storyPlayer) return;
+      var item = story.items[itemIndex];
+      var src = storySource(item);
+
+      storyTitle.textContent = story.title || 'Video Promosi';
+      storyDesc.textContent = story.description || '';
+      storyDesc.hidden = !storyDesc.textContent;
+      storyCaption.textContent = item.caption || '';
+      storyCaption.hidden = !storyCaption.textContent;
+      storyLink.href = story.link || '#';
+      storyLink.hidden = !story.link;
+
+      var poster = item.poster || story.poster || '';
+      if (poster) {
+        storyBlur.style.backgroundImage = 'url("' + poster.replace(/"/g, '\\"') + '")';
+        storyPlayer.setAttribute('poster', poster);
+      } else {
+        storyBlur.style.backgroundImage = 'none';
+        storyPlayer.removeAttribute('poster');
       }
-      videoModal.hidden = false;
+
+      storyPlayer.muted = storyMuted;
+      syncMuteIcon();
+      if (!src) return;
+
+      setBuffering(true);
+      var resume = typeof restoreTime === 'number' ? restoreTime : 0;
+      var wasPlaying = typeof restoreTime === 'number';
+      storyPlayer.src = src;
+      storyPlayer.load();
+      if (resume > 0) {
+        storyPlayer.addEventListener('loadedmetadata', function () {
+          try { storyPlayer.currentTime = resume; } catch (error) {}
+          if (wasPlaying) playStory();
+        }, { once: true });
+      } else {
+        playStory();
+      }
+    };
+
+    var showStoryItem = function (nextItem, autoplay) {
+      var story = stories[storyIndex];
+      if (!story) return;
+      itemIndex = Math.max(0, Math.min(story.items.length - 1, nextItem));
+      for (var i = 0; i < story.items.length; i++) {
+        setBarProgress(i, i < itemIndex ? 1 : 0);
+      }
+      loadStoryItem();
+      if (!autoplay) storyPlayer.pause();
+    };
+
+    var openStory = function (trigger, index) {
+      if (!stories[index]) return;
+      storyTrigger = trigger;
+      storyIndex = index;
+      itemIndex = 0;
+      storyMuted = false;
+      storyTurning = false;
+      if (storyFrame && typeof storyFrame.getAnimations === 'function') {
+        storyFrame.getAnimations().forEach(function (animation) { animation.cancel(); });
+        storyFrame.style.transform = '';
+      }
+      renderBars(stories[index]);
+      // Hentikan dan lepaskan semua preview kartu agar unduhan video story tidak berebut koneksi.
+      previewVideos.forEach(function (preview) {
+        preview.pause();
+        preview.removeAttribute('src');
+        preview.load();
+      });
+      // Tampilkan wadah lebih dulu; video di elemen hidden bisa ditolak atau ditunda browser.
+      storyRoot.hidden = false;
       document.body.style.overflow = 'hidden';
-      var close = $('.promo-video-modal-close', videoModal);
+      showStoryItem(0, true);
+      var close = $('[data-story-close]', storyRoot);
       if (close) close.focus();
     };
 
-    var closeVideo = function () {
-      if (videoModal.hidden) return;
-      if (modalPlayer) {
-        modalPlayer.pause();
-        modalPlayer.removeAttribute('src');
-        modalPlayer.load();
+    var closeStory = function () {
+      if (storyRoot.hidden) return;
+      if (storyPlayer) {
+        storyPlayer.pause();
+        storyPlayer.removeAttribute('src');
+        storyPlayer.load();
       }
-      videoModal.hidden = true;
+      // Hentikan animasi 3D yang mungkin masih berjalan agar bisa dibuka lagi dengan bersih.
+      if (storyFrame && typeof storyFrame.getAnimations === 'function') {
+        storyFrame.getAnimations().forEach(function (animation) { animation.cancel(); });
+        storyFrame.style.transform = '';
+      }
+      storyTurning = false;
+      storyRoot.hidden = true;
+      setBuffering(false);
       document.body.style.overflow = '';
-      if (videoTrigger && videoTrigger.focus) videoTrigger.focus();
-      videoTrigger = null;
+      if (storyTrigger && storyTrigger.focus) storyTrigger.focus();
+      storyTrigger = null;
     };
 
-    $$('[data-video-open]').forEach(function (button) {
-      button.addEventListener('click', function () { openVideo(button); });
-    });
-    $$('[data-video-close]', videoModal).forEach(function (el) {
-      el.addEventListener('click', closeVideo);
-    });
-    document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape' && !videoModal.hidden) closeVideo();
-    });
+    // Perpindahan antar produk: putaran 3D seperti sisi cube.
+    var animateStoryChange = function (nextIndex, direction) {
+      if (storyTurning || !stories[nextIndex]) return;
+      var swap = function () {
+        storyIndex = nextIndex;
+        itemIndex = 0;
+        renderBars(stories[storyIndex]);
+        showStoryItem(0, true);
+      };
+      var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!storyFrame || typeof storyFrame.animate !== 'function' || reduceMotion) {
+        swap();
+        return;
+      }
 
-    var switchVideoSource = function () {
-      if (videoModal.hidden || !videoTrigger || !modalPlayer) return;
-      var next = sourceFor(videoTrigger);
-      if (!next || modalPlayer.getAttribute('src') === next) return;
-      var wasPlaying = !modalPlayer.paused && !modalPlayer.ended;
-      var at = modalPlayer.currentTime;
-      modalPlayer.src = next;
-      modalPlayer.load();
-      var triggerCard = videoTrigger.closest('.promo-video-card');
-      var cardPreview = triggerCard ? $('[data-video-preview]', triggerCard) : null;
-      if (cardPreview) { cardPreview.src = next + '#t=0.1'; cardPreview.load(); }
-      if (wasPlaying) {
-        modalPlayer.addEventListener('loadedmetadata', function () {
-          try { modalPlayer.currentTime = at; } catch (e) {}
-          var play = modalPlayer.play();
-          if (play && play.catch) play.catch(function () {});
-        }, { once: true });
+      storyTurning = true;
+      if (storyPlayer) storyPlayer.pause();
+      var outAngle = direction === 'prev' ? 90 : -90;
+      var inAngle = direction === 'prev' ? -90 : 90;
+
+      var out = storyFrame.animate([
+        { transform: 'rotateY(0deg)', opacity: 1 },
+        { transform: 'rotateY(' + outAngle + 'deg)', opacity: .45 },
+      ], { duration: 250, easing: 'cubic-bezier(.45, .05, .55, .95)', fill: 'forwards' });
+
+      out.onfinish = function () {
+        swap();
+        var enter = storyFrame.animate([
+          { transform: 'rotateY(' + inAngle + 'deg)', opacity: .45 },
+          { transform: 'rotateY(0deg)', opacity: 1 },
+        ], { duration: 300, easing: 'cubic-bezier(.2, .7, .3, 1)', fill: 'forwards' });
+
+        enter.onfinish = function () {
+          enter.cancel();
+          out.cancel();
+          storyFrame.style.transform = '';
+          storyTurning = false;
+        };
+      };
+    };
+
+    var nextStoryItem = function () {
+      if (storyTurning) return;
+      var story = stories[storyIndex];
+      if (!story) return;
+      if (itemIndex < story.items.length - 1) {
+        showStoryItem(itemIndex + 1, true);
+      } else if (storyIndex < stories.length - 1) {
+        animateStoryChange(storyIndex + 1, 'next');
+      } else {
+        closeStory();
       }
     };
-    if (narrowScreen.addEventListener) narrowScreen.addEventListener('change', switchVideoSource);
-    else if (narrowScreen.addListener) narrowScreen.addListener(switchVideoSource);
+
+    var prevStoryItem = function () {
+      if (storyTurning) return;
+      var story = stories[storyIndex];
+      if (!story) return;
+      if (itemIndex > 0) {
+        showStoryItem(itemIndex - 1, true);
+      } else if (storyIndex > 0) {
+        animateStoryChange(storyIndex - 1, 'prev');
+      } else {
+        showStoryItem(0, true);
+      }
+    };
+
+    $$('[data-story-open]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        openStory(button, parseInt(button.getAttribute('data-story-index') || '0', 10));
+      });
+    });
+    $$('[data-story-close]', storyRoot).forEach(function (el) {
+      el.addEventListener('click', closeStory);
+    });
+
+    if (storyPlayer) {
+      storyPlayer.addEventListener('timeupdate', function () {
+        if (storyPlayer.duration) setBarProgress(itemIndex, storyPlayer.currentTime / storyPlayer.duration);
+      });
+      storyPlayer.addEventListener('playing', function () { setBuffering(false); });
+      storyPlayer.addEventListener('canplay', function () { setBuffering(false); });
+      storyPlayer.addEventListener('waiting', function () { setBuffering(true); });
+      storyPlayer.addEventListener('ended', nextStoryItem);
+      storyPlayer.addEventListener('error', function () {
+        setBuffering(false);
+        setBarProgress(itemIndex, 1);
+      });
+      storyPlayer.addEventListener('click', function () {
+        if (storyPlayer.paused) {
+          playStory();
+        } else {
+          storyPlayer.pause();
+        }
+      });
+    }
+
+    if (storyMute) {
+      storyMute.addEventListener('click', function () {
+        storyMuted = !storyMuted;
+        if (storyPlayer) {
+          storyPlayer.muted = storyMuted;
+          if (!storyMuted && storyPlayer.paused) playStory();
+        }
+        syncMuteIcon();
+      });
+    }
+
+    // Zona kiri/kanan: ketuk untuk pindah segmen, tahan untuk menjeda.
+    [[$('[data-story-prev]', storyRoot), prevStoryItem], [$('[data-story-next]', storyRoot), nextStoryItem]].forEach(function (pair) {
+      var zone = pair[0];
+      var navigate = pair[1];
+      if (!zone) return;
+      var holdStart = 0;
+      var held = false;
+
+      zone.addEventListener('pointerdown', function () {
+        holdStart = Date.now();
+        held = true;
+        if (storyPlayer) storyPlayer.pause();
+      });
+      zone.addEventListener('pointerup', function () {
+        if (!held) return;
+        held = false;
+        if (Date.now() - holdStart < 260) {
+          navigate();
+        } else if (storyPlayer) {
+          playStory();
+        }
+      });
+      zone.addEventListener('pointercancel', function () {
+        held = false;
+        if (storyPlayer) playStory();
+      });
+      zone.addEventListener('pointerleave', function () {
+        if (!held) return;
+        held = false;
+        if (storyPlayer) playStory();
+      });
+      zone.addEventListener('click', function (event) {
+        if (event.detail === 0) navigate();
+      });
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (storyRoot.hidden) return;
+      if (event.key === 'Escape') closeStory();
+      else if (event.key === 'ArrowRight') nextStoryItem();
+      else if (event.key === 'ArrowLeft') prevStoryItem();
+    });
+
+    var switchStorySource = function () {
+      if (storyRoot.hidden || !storyPlayer) return;
+      var story = stories[storyIndex];
+      if (!story || !story.items[itemIndex]) return;
+      var next = storySource(story.items[itemIndex]);
+      var current = storyPlayer.currentSrc || storyPlayer.getAttribute('src') || '';
+      if (!next || current === next) return;
+      var wasPlaying = !storyPlayer.paused && !storyPlayer.ended;
+      var at = storyPlayer.currentTime;
+      setBuffering(true);
+      storyPlayer.src = next;
+      storyPlayer.load();
+      storyPlayer.addEventListener('loadedmetadata', function () {
+        try { storyPlayer.currentTime = at; } catch (error) {}
+        if (wasPlaying) playStory();
+      }, { once: true });
+    };
+    if (narrowScreen.addEventListener) narrowScreen.addEventListener('change', switchStorySource);
+    else if (narrowScreen.addListener) narrowScreen.addListener(switchStorySource);
   }
 
   /* Skeleton per section: tampil sampai media siap, lalu konten fade-in */
@@ -441,7 +704,12 @@
           var started = Date.now();
           var waits = $$('img, video', section).filter(function (el) {
             if (el.closest('[hidden]')) return false;
-            return el.tagName === 'VIDEO' ? el.readyState < 1 : !el.complete;
+            if (el.tagName === 'VIDEO') {
+              // Video preview baru dimuat saat hover; jangan menahan skeleton karenanya.
+              var hasSource = el.getAttribute('src') || el.currentSrc || el.querySelector('source');
+              return !!hasSource && el.readyState < 1;
+            }
+            return !el.complete;
           }).map(function (el) {
             return new Promise(function (resolve) {
               var done = function () { resolve(); };
@@ -478,13 +746,11 @@
     return src ? src + '#t=0.1' : '';
   };
   previewVideos.forEach(function (video) {
-    var src = previewSource(video);
-    if (src) video.src = src;
-
+    // Preview baru dimuat saat kartu di-hover agar tidak berebut koneksi dengan video story.
     var card = video.closest('.promo-video-card');
     if (card) {
       card.addEventListener('mouseenter', function () {
-        if (videoModal && !videoModal.hidden) return;
+        if (storyRoot && !storyRoot.hidden) return;
         var next = previewSource(video);
         if (!next) return;
         if (video.getAttribute('src') !== next) { video.src = next; video.load(); }

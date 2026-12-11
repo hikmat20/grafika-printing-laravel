@@ -1146,38 +1146,139 @@ html[data-checkout="focus"] .page-head h1 { font-size: clamp(1.5rem, 1.2rem + 1v
 .promo-video-caption.is-link { pointer-events: auto; text-decoration: none; }
 .promo-video-caption.is-link:hover,
 .promo-video-caption.is-link:focus-visible { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+/* Penanda jumlah segmen pada kartu story */
+.promo-video-count {
+    position: absolute; top: .55rem; left: .55rem; z-index: 4;
+    display: inline-flex; align-items: center; gap: .25rem; padding: .2rem .45rem;
+    border-radius: 999px; background: rgba(8, 14, 26, .62); color: #fff;
+    font-size: .68rem; font-weight: 600; line-height: 1.4; backdrop-filter: blur(4px);
+}
+.promo-video-count .i { width: 12px; height: 12px; }
 @media (max-width: 575px) {
     .promo-video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
     .promo-video-thumb { height: 132px; }
     .promo-video-caption { font-size: .8rem; }
 }
 
-/* Modal pemutar video: menutupi seluruh layar */
-.promo-video-modal[hidden] { display: none; }
-.promo-video-modal { position: fixed; inset: 0; z-index: 2000; display: grid; }
-.promo-video-modal-backdrop { position: absolute; inset: 0; background: rgba(4, 8, 18, .94); }
-.promo-video-modal-panel {
-    position: relative; z-index: 1; width: 100%; height: 100%;
-    display: flex; flex-direction: column; padding: 1rem; color: #fff;
+/* Penampil story layar penuh (gaya WhatsApp/Instagram) */
+.promo-story[hidden] { display: none; }
+.promo-story {
+    position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center;
+    padding: clamp(0px, 2vh, 1rem);
 }
-.promo-video-modal-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: .25rem .25rem .75rem; }
-.promo-video-modal-bar h2 { margin: 0; font-size: 1.125rem; color: #fff; }
-.promo-video-modal-bar p { margin: .25rem 0 0; color: rgba(255, 255, 255, .72); font-size: .875rem; }
-.promo-video-modal-bar p[hidden] { display: none; }
-.promo-video-modal-close {
-    flex: none; display: grid; place-items: center; width: 42px; height: 42px;
-    border: 1px solid rgba(255, 255, 255, .28); border-radius: 50%;
-    background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer;
+.promo-story-backdrop {
+    position: absolute; inset: 0;
+    background: rgba(3, 7, 16, .95); backdrop-filter: blur(5px);
 }
-.promo-video-modal-close:hover { background: rgba(255, 255, 255, .22); }
-.promo-video-modal-close:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
-.promo-video-modal-stage {
-    flex: 1; min-height: 0; overflow: hidden;
-    display: flex; align-items: center; justify-content: center;
-    padding: clamp(.5rem, 3vw, 2rem);
+.promo-story-shell {
+    position: relative; z-index: 1; display: flex; align-items: center; justify-content: center;
+    max-width: 100%; max-height: 100%; perspective: 1500px;
 }
-.promo-video-modal-stage video {
-    display: block; width: auto; height: auto; max-width: 100%;
-    max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px);
-    object-fit: contain; background: #000; border-radius: 12px;
+.promo-story-frame {
+    position: relative; isolation: isolate; overflow: hidden;
+    width: min(calc((100dvh - 2.5rem) * 9 / 16), 92vw, 430px);
+    height: min(calc(100dvh - 2.5rem), 780px);
+    border-radius: 20px; background: #05080f; box-shadow: 0 26px 80px rgba(0, 0, 0, .6);
+    transform-style: preserve-3d; backface-visibility: hidden; will-change: transform;
+}
+/* Latar buram dari poster agar landscape 16:9 tetap nyaman di bingkai 9:16 */
+.promo-story-blur {
+    position: absolute; inset: -24px; z-index: 0;
+    background-position: center; background-size: cover; background-repeat: no-repeat;
+    filter: blur(30px) saturate(1.15) brightness(.48); transform: scale(1.12);
+}
+.promo-story-video {
+    position: relative; z-index: 1; display: block;
+    width: 100%; height: 100%; object-fit: contain; background: transparent;
+}
+.promo-story-buffering {
+    position: absolute; inset: 0; z-index: 3;
+    display: grid; place-content: center; justify-items: center; gap: .55rem;
+    color: #fff; font-size: .78rem; letter-spacing: .01em;
+    background: rgba(4, 8, 18, .28); pointer-events: none;
+}
+.promo-story-buffering[hidden] { display: none; }
+.promo-story-spinner {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, .25); border-top-color: #fff;
+    animation: promo-story-spin .8s linear infinite;
+}
+@keyframes promo-story-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .promo-story-spinner { animation-duration: 1.8s; }
+}
+.promo-story-bars {
+    position: absolute; inset: 0 0 auto; z-index: 5;
+    display: flex; gap: 3px; padding: .65rem .65rem 0;
+}
+.promo-story-bar {
+    flex: 1; height: 3px; overflow: hidden;
+    border-radius: 999px; background: rgba(255, 255, 255, .32);
+}
+.promo-story-bar-fill {
+    display: block; width: 100%; height: 100%;
+    background: #fff; transform: scaleX(0); transform-origin: left center;
+    transition: transform .15s linear;
+}
+.promo-story-head {
+    position: absolute; inset: 1.35rem .65rem auto; z-index: 6;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem;
+    pointer-events: none;
+}
+.promo-story-meta { min-width: 0; text-shadow: 0 1px 8px rgba(0, 0, 0, .55); }
+.promo-story-meta h2 { margin: 0; color: #fff; font-size: 1rem; font-weight: 700; line-height: 1.25; }
+.promo-story-meta p {
+    margin: .2rem 0 0; color: rgba(255, 255, 255, .8);
+    font-size: .78rem; line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.promo-story-meta p[hidden] { display: none; }
+.promo-story-tools { display: flex; align-items: center; gap: .4rem; pointer-events: auto; }
+.promo-story-icon {
+    display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
+    border: 1px solid rgba(255, 255, 255, .24); border-radius: 50%;
+    background: rgba(8, 14, 26, .38); color: #fff; cursor: pointer;
+    backdrop-filter: blur(6px); transition: background-color .2s;
+}
+.promo-story-icon:hover { background: rgba(255, 255, 255, .22); }
+.promo-story-icon:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
+.promo-story-icon .i { width: 18px; height: 18px; }
+.promo-story-icon .i[hidden] { display: none; }
+.promo-story-caption {
+    position: absolute; left: .8rem; right: .8rem; bottom: 4.1rem; z-index: 5;
+    margin: 0; padding: .55rem .7rem; border-radius: 10px;
+    background: rgba(5, 10, 22, .55); color: #fff; font-size: .85rem; line-height: 1.4;
+    backdrop-filter: blur(8px); text-align: center;
+}
+.promo-story-caption[hidden] { display: none; }
+.promo-story-link {
+    position: absolute; left: 50%; bottom: 1rem; z-index: 7;
+    display: inline-flex; align-items: center; gap: .3rem; transform: translateX(-50%);
+    padding: .5rem 1.1rem; border-radius: 999px;
+    background: #fff; color: var(--c-primary); font-size: .82rem; font-weight: 700;
+    text-decoration: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+}
+.promo-story-link:hover { color: var(--c-primary-dark); background: var(--c-accent); }
+.promo-story-link:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
+.promo-story-link[hidden] { display: none; }
+.promo-story-link .i { width: 15px; height: 15px; }
+.promo-story-nav {
+    position: absolute; top: 2.6rem; bottom: 2.8rem; z-index: 2; width: 34%; padding: 0;
+    border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.promo-story-nav.is-prev { left: 0; }
+.promo-story-nav.is-next { right: 0; }
+.promo-story-nav:focus-visible { outline: 3px solid rgba(255, 255, 255, .65); outline-offset: -6px; }
+
+@media (max-width: 767px) {
+    .promo-story { padding: 0; }
+    .promo-story-frame {
+        width: 100vw; height: 100dvh; max-width: none; border-radius: 0;
+    }
+    .promo-story-head { inset: max(1.35rem, env(safe-area-inset-top)) .65rem auto; }
+    .promo-story-meta h2 { font-size: .95rem; }
+    .promo-story-link { bottom: max(1rem, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .promo-story-bar-fill { transition: none; }
 }

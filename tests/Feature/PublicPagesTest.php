@@ -66,40 +66,60 @@ class PublicPagesTest extends TestCase
             ->assertSee('/layanan', false);
     }
 
-    public function test_beranda_menampilkan_video_promosi_aktif_dengan_poster(): void
+    public function test_beranda_menampilkan_story_video_promosi_dengan_beberapa_segmen(): void
     {
-        PromoVideo::create([
+        $video = PromoVideo::create([
             'title' => 'Video Promosi Aktif',
             'description' => 'Proses cetak kami.',
             'link' => '/layanan/cetak-totebag',
             'poster' => 'storage/uploads/poster-promo.png',
-            'video_desktop' => 'storage/promo-videos/promo-desktop.mp4',
-            'video_mobile' => 'storage/promo-videos/promo-mobile.mp4',
             'is_active' => true,
             'sort' => 1,
         ]);
-        PromoVideo::create([
+        $video->items()->createMany([
+            [
+                'caption' => 'Persiapan bahan',
+                'poster' => 'storage/uploads/poster-promo.png',
+                'video_desktop' => 'storage/promo-videos/promo-desktop.mp4',
+                'video_mobile' => 'storage/promo-videos/promo-mobile.mp4',
+                'sort' => 0,
+            ],
+            [
+                'caption' => 'Proses cetak',
+                'video_desktop' => 'storage/promo-videos/promo-kedua.mp4',
+                'sort' => 1,
+            ],
+        ]);
+
+        $off = PromoVideo::create([
             'title' => 'Video Promosi Nonaktif',
-            'video_desktop' => 'storage/promo-videos/promo-nonaktif.mp4',
             'is_active' => false,
             'sort' => 2,
+        ]);
+        $off->items()->create([
+            'video_desktop' => 'storage/promo-videos/promo-nonaktif.mp4',
+            'sort' => 0,
         ]);
 
         $this->get('/')
             ->assertOk()
             ->assertSee('section--promo-video', false)
-            ->assertSee('data-video-open', false)
+            ->assertSee('data-story-open', false)
+            ->assertSee('data-story-index="0"', false)
             ->assertSee('data-video-preview', false)
-            ->assertSee('promo-video-modal', false)
-            ->assertSee('data-video-player', false)
+            ->assertSee('promo-story', false)
+            ->assertSee('data-story-video', false)
+            ->assertSee('data-story-bars', false)
             ->assertSee('data-src-desktop="'.asset('storage/promo-videos/promo-desktop.mp4').'"', false)
             ->assertSee('data-src-mobile="'.asset('storage/promo-videos/promo-mobile.mp4').'"', false)
-            ->assertSee('data-poster="'.asset('storage/uploads/poster-promo.png').'"', false)
+            ->assertSee('poster="'.asset('storage/uploads/poster-promo.png').'"', false)
             ->assertSee('href="'.url('/layanan/cetak-totebag').'"', false)
             ->assertSee('promo-video-caption is-link', false)
+            ->assertSee('2 video', false)
+            ->assertSee('Persiapan bahan', false)
+            ->assertSee('Proses cetak', false)
             ->assertSee('loading="lazy"', false)
             ->assertSee('data-blur-img', false)
-            ->assertSee('controls', false)
             ->assertSee('Video Promosi Aktif')
             ->assertDontSee('Video Promosi Nonaktif')
             ->assertDontSee('promo-nonaktif.mp4', false)
@@ -163,6 +183,23 @@ class PublicPagesTest extends TestCase
         $article = Article::firstOrFail();
         $this->get('/blog/'.$article->slug)->assertOk()->assertSee($article->title);
         $this->get('/layanan/tidak-ada')->assertNotFound();
+    }
+
+    public function test_tombol_kartu_layanan_memakai_tautan_kustom(): void
+    {
+        $service = Service::firstOrFail();
+        $service->forceFill(['link' => 'https://wa.me/6281234567890'])->save();
+
+        $this->get('/layanan')
+            ->assertOk()
+            ->assertSee('href="https://wa.me/6281234567890"', false)
+            ->assertSee('target="_blank"', false)
+            ->assertSee('Buka tautan pemesanan '.$service->name, false);
+
+        $service->forceFill(['link' => '/layanan/cetak-totebag'])->save();
+        $this->get('/layanan')
+            ->assertOk()
+            ->assertSee('href="'.url('/layanan/cetak-totebag').'"', false);
     }
 
     public function test_pencarian_layanan(): void

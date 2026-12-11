@@ -80,8 +80,36 @@
     </div>
 </section>
 
-{{-- Video promosi --}}
-@if($promoVideos->isNotEmpty())
+{{-- Video promosi gaya story: satu judul, beberapa segmen video --}}
+@php
+    $storyCards = $promoVideos->map(function ($video) {
+        $items = $video->items->map(fn ($item) => [
+            'desktop' => $item->video_desktop ? img($item->video_desktop) : '',
+            'mobile' => $item->video_mobile ? img($item->video_mobile) : '',
+            'poster' => $item->poster ? img($item->poster) : '',
+            'caption' => (string) ($item->caption ?? ''),
+        ])->values();
+
+        // Dukungan data lama: video yang belum punya segmen tetap tampil sebagai satu story.
+        if ($items->isEmpty() && ($video->video_desktop || $video->video_mobile)) {
+            $items = collect([[
+                'desktop' => $video->video_desktop ? img($video->video_desktop) : '',
+                'mobile' => $video->video_mobile ? img($video->video_mobile) : '',
+                'poster' => $video->poster ? img($video->poster) : '',
+                'caption' => '',
+            ]]);
+        }
+
+        return [
+            'title' => $video->title,
+            'description' => (string) ($video->description ?? ''),
+            'link' => $video->link ? url($video->link) : '',
+            'poster' => $video->poster ? img($video->poster) : ($items->first()['poster'] ?? ''),
+            'items' => $items->all(),
+        ];
+    })->filter(fn ($story) => count($story['items']) > 0)->values();
+@endphp
+@if($storyCards->isNotEmpty())
 <section class="section section--promo-video" id="video-promosi" aria-labelledby="promo-video-title" data-skeleton>
     <div class="container">
         <div class="section-head">
@@ -90,27 +118,29 @@
             <p>{{ data_get($ht, 'videoPromo.text', 'Kenali proses dan hasil cetak kami lewat video singkat berikut.') }}</p>
         </div>
         <div class="promo-video-grid">
-            @foreach($promoVideos as $video)
+            @foreach($storyCards as $i => $story)
+                @php
+                    $first = $story['items'][0];
+                    $count = count($story['items']);
+                @endphp
                 <div class="promo-video-card">
                     <span class="promo-video-thumb">
-                        @if($video->poster)<img src="{{ img($video->poster) }}" alt="" loading="lazy" decoding="async" data-blur-img>@endif
+                        @if($story['poster'])<img src="{{ $story['poster'] }}" alt="" loading="lazy" decoding="async" data-blur-img>@endif
                         <video data-video-preview muted loop playsinline preload="metadata"
-                               data-src-desktop="{{ $video->video_desktop ? img($video->video_desktop) : '' }}"
-                               data-src-mobile="{{ $video->video_mobile ? img($video->video_mobile) : '' }}"
-                               @if($video->poster) poster="{{ img($video->poster) }}" @endif></video>
-                        <button type="button" class="promo-video-play" data-video-open
-                                data-title="{{ $video->title }}"
-                                data-description="{{ $video->description ?? '' }}"
-                                data-src-desktop="{{ $video->video_desktop ? img($video->video_desktop) : '' }}"
-                                data-src-mobile="{{ $video->video_mobile ? img($video->video_mobile) : '' }}"
-                                data-poster="{{ $video->poster ? img($video->poster) : '' }}"
-                                aria-label="Putar video {{ $video->title }}">
+                               data-src-desktop="{{ $first['desktop'] }}"
+                               data-src-mobile="{{ $first['mobile'] }}"
+                               @if($story['poster']) poster="{{ $story['poster'] }}" @endif></video>
+                        <button type="button" class="promo-video-play" data-story-open data-story-index="{{ $i }}"
+                                aria-label="Buka story {{ $story['title'] }}">
                             <i data-lucide="play" class="i"></i>
                         </button>
-                        @if($video->link)
-                            <a class="promo-video-caption is-link" href="{{ url($video->link) }}">{{ $video->title }}</a>
+                        @if($count > 1)
+                            <span class="promo-video-count"><i data-lucide="layers" class="i"></i>{{ $count }} video</span>
+                        @endif
+                        @if($story['link'])
+                            <a class="promo-video-caption is-link" href="{{ $story['link'] }}">{{ $story['title'] }}</a>
                         @else
-                            <span class="promo-video-caption">{{ $video->title }}</span>
+                            <span class="promo-video-caption">{{ $story['title'] }}</span>
                         @endif
                     </span>
                 </div>
@@ -119,21 +149,41 @@
     </div>
 </section>
 
-{{-- Pemutar video promosi layar penuh --}}
-<div class="promo-video-modal" id="promo-video-modal" hidden>
-    <div class="promo-video-modal-backdrop" data-video-close></div>
-    <div class="promo-video-modal-panel" role="dialog" aria-modal="true" aria-labelledby="promo-video-modal-title">
-        <div class="promo-video-modal-bar">
-            <div>
-                <h2 id="promo-video-modal-title"></h2>
-                <p data-video-description hidden></p>
+{{-- Penampil story layar penuh --}}
+<div class="promo-story" id="promo-story" hidden
+     data-stories="{{ json_encode($storyCards->all(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_APOS | JSON_HEX_QUOT) }}">
+    <div class="promo-story-backdrop" data-story-close></div>
+    <div class="promo-story-shell" role="dialog" aria-modal="true" aria-labelledby="promo-story-title">
+        <div class="promo-story-frame" data-story-frame>
+            <div class="promo-story-blur" data-story-blur aria-hidden="true"></div>
+            <video class="promo-story-video" data-story-video playsinline preload="metadata"></video>
+            <div class="promo-story-buffering" data-story-buffering hidden>
+                <span class="promo-story-spinner" aria-hidden="true"></span>
+                <small>Memuat video…</small>
             </div>
-            <button type="button" class="promo-video-modal-close" data-video-close aria-label="Tutup video">
-                <i data-lucide="x" class="i"></i>
-            </button>
-        </div>
-        <div class="promo-video-modal-stage">
-            <video data-video-player controls playsinline preload="metadata"></video>
+            <div class="promo-story-bars" data-story-bars aria-hidden="true"></div>
+
+            <div class="promo-story-head">
+                <div class="promo-story-meta">
+                    <h2 id="promo-story-title"></h2>
+                    <p data-story-desc hidden></p>
+                </div>
+                <div class="promo-story-tools">
+                    <button type="button" class="promo-story-icon" data-story-mute aria-label="Nyalakan suara">
+                        <i data-lucide="volume-x" class="i" data-story-mute-off></i>
+                        <i data-lucide="volume-2" class="i" data-story-mute-on hidden></i>
+                    </button>
+                    <button type="button" class="promo-story-icon" data-story-close aria-label="Tutup story">
+                        <i data-lucide="x" class="i"></i>
+                    </button>
+                </div>
+            </div>
+
+            <p class="promo-story-caption" data-story-caption hidden></p>
+            <a class="promo-story-link" data-story-link hidden>Selengkapnya <i data-lucide="arrow-right" class="i"></i></a>
+
+            <button type="button" class="promo-story-nav is-prev" data-story-prev aria-label="Video sebelumnya"></button>
+            <button type="button" class="promo-story-nav is-next" data-story-next aria-label="Video berikutnya"></button>
         </div>
     </div>
 </div>

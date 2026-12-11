@@ -270,6 +270,9 @@ abstract class CrudController extends Controller
         $attributes = [];
 
         foreach ($fields as $f) {
+            if (($f['persist'] ?? true) === false) {
+                continue;
+            }
             $name = $f['name'];
             $fieldRules = (array) ($f['rules'] ?? ['nullable']);
 
@@ -322,6 +325,9 @@ abstract class CrudController extends Controller
         $data = [];
 
         foreach ($fields as $f) {
+            if (($f['persist'] ?? true) === false) {
+                continue;
+            }
             $name = $f['name'];
             $value = $validated[$name] ?? null;
 

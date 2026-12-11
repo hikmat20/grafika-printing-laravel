@@ -30,7 +30,7 @@ class PageController extends Controller
 
         return view('pages.home', [
             'banners' => Banner::where('is_active', true)->orderBy('sort')->get(),
-            'promoVideos' => PromoVideo::where('is_active', true)->orderBy('sort')->get(),
+            'promoVideos' => PromoVideo::with('items')->where('is_active', true)->orderBy('sort')->get(),
             'categories' => $categories,
             'featured' => $featured,
             'latest' => $latest,

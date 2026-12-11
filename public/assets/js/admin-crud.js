@@ -906,6 +906,134 @@
 
     $$('[data-image-field]').forEach(initImageField);
 
+    /* ---------- Segmen video story: tambah, hapus, dan penomoran ---------- */
+    function initStoryField(wrapper) {
+        var list = $('[data-story-list]', wrapper);
+        var template = $('[data-story-template]', wrapper);
+        if (!list || !template) { return; }
+        var counter = 0;
+
+        function visibleItems() {
+            return $$('[data-story-item]', list).filter(function (item) {
+                return !item.hidden;
+            });
+        }
+
+        function renumber() {
+            var visible = visibleItems();
+            visible.forEach(function (item, index) {
+                var label = $('[data-story-number]', item);
+                if (label) { label.textContent = 'Video ' + (index + 1); }
+            });
+            var empty = $('[data-story-empty]', wrapper);
+            if (empty) { empty.hidden = visible.length > 0; }
+            var total = $('[data-story-total]', wrapper);
+            if (total) {
+                total.textContent = visible.length + ' video pada cerita ini';
+            }
+        }
+
+        function addRow() {
+            var html = template.innerHTML.replace(/__INDEX__/g, 'n' + (++counter));
+            var holder = document.createElement('div');
+            holder.innerHTML = html.trim();
+            var row = holder.firstElementChild;
+            if (row) {
+                list.appendChild(row);
+                renumber();
+            }
+            return row;
+        }
+
+        // Beri tahu bila file di kolom "Versi HP" sebenarnya bukan video vertikal.
+        function checkMobileAspect(input) {
+            var item = input.closest('[data-story-item]');
+            var warn = item ? $('[data-story-mobile-warn]', item) : null;
+            if (!warn) { return; }
+            var file = input.files && input.files[0];
+            if (!file) { warn.hidden = true; return; }
+
+            var url = URL.createObjectURL(file);
+            var probe = document.createElement('video');
+            probe.preload = 'metadata';
+            probe.onloadedmetadata = function () {
+                var landscape = probe.videoWidth > 0 && probe.videoHeight > 0 && probe.videoWidth >= probe.videoHeight;
+                warn.hidden = !landscape;
+                URL.revokeObjectURL(url);
+            };
+            probe.onerror = function () {
+                warn.hidden = true;
+                URL.revokeObjectURL(url);
+            };
+            probe.src = url;
+        }
+
+        function promoteMobileVideo(item) {
+            var mobileInput = $('[data-story-file="mobile"]', item);
+            if (!mobileInput || !mobileInput.files || !mobileInput.files[0]) { return; }
+            var newRow = addRow();
+            if (!newRow) { return; }
+            var desktopInput = $('[data-story-file="desktop"]', newRow);
+            try {
+                var transfer = new DataTransfer();
+                transfer.items.add(mobileInput.files[0]);
+                desktopInput.files = transfer.files;
+            } catch (error) {
+                // Peramban lama: biarkan pengguna memilih ulang file di kartu baru.
+            }
+            mobileInput.value = '';
+            var warn = $('[data-story-mobile-warn]', item);
+            if (warn) { warn.hidden = true; }
+            newRow.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            var caption = $('input[name*="[caption]"]', newRow);
+            if (caption) { caption.focus({ preventScroll: true }); }
+        }
+
+        wrapper.addEventListener('click', function (event) {
+            var add = event.target.closest('[data-story-add]');
+            if (add) {
+                var row = addRow();
+                if (row) {
+                    var firstInput = row.querySelector('input[type="file"]');
+                    if (firstInput) { firstInput.focus(); }
+                }
+                return;
+            }
+
+            var promote = event.target.closest('[data-story-promote]');
+            if (promote) {
+                var promotedItem = promote.closest('[data-story-item]');
+                if (promotedItem) { promoteMobileVideo(promotedItem); }
+                return;
+            }
+
+            var remove = event.target.closest('[data-story-remove]');
+            if (remove) {
+                var item = remove.closest('[data-story-item]');
+                if (!item) { return; }
+                var idField = item.querySelector('input[name*="[id]"]');
+                var flag = $('[data-story-remove-flag]', item);
+                if (idField && idField.value && flag) {
+                    flag.value = '1';
+                    item.hidden = true;
+                    item.classList.add('is-removed');
+                } else {
+                    item.remove();
+                }
+                renumber();
+            }
+        });
+
+        list.addEventListener('change', function (event) {
+            var input = event.target.closest('[data-story-file="mobile"]');
+            if (input) { checkMobileAspect(input); }
+        });
+
+        renumber();
+    }
+
+    $$('[data-story-field]').forEach(initStoryField);
+
     /* ---------- Pratinjau formulir: memuat halaman asli situs ---------- */
     var previewModal = document.getElementById('crud-preview-modal');
     var previewFrame = document.getElementById('crud-preview-frame');

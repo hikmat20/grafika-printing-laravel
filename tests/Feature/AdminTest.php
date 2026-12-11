@@ -157,10 +157,11 @@ class AdminTest extends TestCase
         ]);
         $res = $this->post('/admin/services', [
             'name' => 'Stempel Kilat', 'category_id' => Category::first()->id, 'price_from' => 35000, 'unit' => 'pcs',
-            'is_active' => 1, 'variants' => $variants,
+            'link' => 'https://wa.me/6281234567890', 'is_active' => 1, 'variants' => $variants,
         ]);
         $res->assertRedirect('/admin/services');
         $s = Service::where('slug', 'stempel-kilat')->firstOrFail();
+        $this->assertSame('https://wa.me/6281234567890', $s->link);
         $this->assertSame(40000, $s->unitPrice(['Ukuran' => 'M']));
         $this->assertSame(40000, $s->price_from);
         $this->assertSame(40000, $s->priceRows()[0]['price']);
@@ -265,7 +266,7 @@ class AdminTest extends TestCase
         $this->assertTrue(Storage::disk('public')->exists(Str::after($path, 'storage/')));
     }
 
-    public function test_crud_video_promosi_dengan_poster_dan_dua_ukuran_video(): void
+    public function test_crud_video_promosi_story_dengan_beberapa_segmen(): void
     {
         Storage::fake('public');
         $this->actingAs($this->admin());
@@ -275,41 +276,70 @@ class AdminTest extends TestCase
             'description' => 'Lihat proses cetak kami.',
             'link' => '/layanan/cetak-totebag',
             'poster_file' => UploadedFile::fake()->image('poster-promo.png', 1280, 720),
-            'video_desktop_file' => UploadedFile::fake()->create('promo-desktop.mp4', 1024, 'video/mp4'),
-            'video_mobile_file' => UploadedFile::fake()->create('promo-mobile.webm', 1024, 'video/webm'),
+            'story_items_submitted' => 1,
+            'story_items' => [
+                '0' => [
+                    'caption' => 'Persiapan bahan',
+                    'poster_file' => UploadedFile::fake()->image('segmen-1.png', 1280, 720),
+                    'desktop_file' => UploadedFile::fake()->create('segmen-1.mp4', 1024, 'video/mp4'),
+                    'mobile_file' => UploadedFile::fake()->create('segmen-1-mobile.webm', 1024, 'video/webm'),
+                ],
+                'n1' => [
+                    'caption' => 'Proses cetak',
+                    'desktop_file' => UploadedFile::fake()->create('segmen-2.mp4', 1024, 'video/mp4'),
+                ],
+            ],
             'is_active' => 1,
         ])->assertRedirect('/admin/promo-videos');
 
-        $video = PromoVideo::where('title', 'Video Promosi Toko')->firstOrFail();
+        $video = PromoVideo::with('items')->where('title', 'Video Promosi Toko')->firstOrFail();
         $this->assertSame('/layanan/cetak-totebag', $video->link);
         $this->assertStringStartsWith('storage/uploads/', $video->poster);
-        $this->assertStringStartsWith('storage/promo-videos/', $video->video_desktop);
-        $this->assertStringStartsWith('storage/promo-videos/', $video->video_mobile);
+        $this->assertCount(2, $video->items);
+        $this->assertSame(2, $video->fresh()->items_count);
+        $this->assertSame('Persiapan bahan', $video->items[0]->caption);
+        $this->assertSame('Proses cetak', $video->items[1]->caption);
         $this->assertTrue($video->is_active);
-        foreach (['poster', 'video_desktop', 'video_mobile'] as $field) {
-            $this->assertTrue(Storage::disk('public')->exists(Str::after($video->{$field}, 'storage/')));
+        foreach ($video->items as $item) {
+            $this->assertStringStartsWith('storage/promo-videos/', $item->video_desktop);
+            $this->assertTrue(Storage::disk('public')->exists(Str::after($item->video_desktop, 'storage/')));
         }
+        $this->assertStringStartsWith('storage/uploads/', $video->items[0]->poster);
+        $this->assertStringStartsWith('storage/promo-videos/', $video->items[0]->video_mobile);
+
+        $this->get('/admin/promo-videos')->assertOk()
+            ->assertSee('Jumlah video')
+            ->assertSee('Video Promosi Toko');
 
         $this->get('/admin/promo-videos/'.$video->id.'/edit')->assertOk()
-            ->assertSee($video->video_desktop, false)
-            ->assertSee($video->video_mobile, false);
+            ->assertSee('Persiapan bahan')
+            ->assertSee($video->items[0]->video_desktop, false)
+            ->assertSee($video->items[0]->video_mobile, false);
 
-        $desktopPath = $video->video_desktop;
+        $desktopPath = $video->items[0]->video_desktop;
         $this->put('/admin/promo-videos/'.$video->id, [
             'title' => 'Video Promosi Terbaru',
             'description' => 'Deskripsi baru.',
             'poster' => $video->poster,
-            'video_desktop' => $video->video_desktop,
-            'video_mobile' => $video->video_mobile,
+            'story_items_submitted' => 1,
+            'story_items' => $video->items->map(fn ($item) => [
+                'id' => $item->id,
+                'caption' => $item->caption,
+                'poster' => $item->poster,
+                'video_desktop' => $item->video_desktop,
+                'video_mobile' => $item->video_mobile,
+            ])->all(),
         ])->assertRedirect('/admin/promo-videos');
 
         $video->refresh();
         $this->assertSame('Video Promosi Terbaru', $video->title);
-        $this->assertSame($desktopPath, $video->video_desktop);
+        $this->assertCount(2, $video->items);
+        $this->assertSame($desktopPath, $video->items[0]->video_desktop);
         $this->assertFalse($video->is_active);
 
         $this->delete('/admin/promo-videos/'.$video->id)->assertRedirect('/admin/promo-videos');
         $this->assertDatabaseMissing('promo_videos', ['id' => $video->id]);
+        $this->assertDatabaseMissing('promo_video_items', ['promo_video_id' => $video->id]);
     }
 
     public function test_validasi_form_video_promosi(): void
@@ -319,8 +349,16 @@ class AdminTest extends TestCase
         $this->post('/admin/promo-videos', [
             'title' => '',
             'link' => 'javascript:alert(1)',
-            'video_desktop_file' => UploadedFile::fake()->create('naskah.txt', 4, 'text/plain'),
-        ])->assertSessionHasErrors(['title', 'link', 'video_desktop_file']);
+            'story_items_submitted' => 1,
+        ])->assertSessionHasErrors(['title', 'link']);
+
+        $this->post('/admin/promo-videos', [
+            'title' => 'Video Valid',
+            'story_items_submitted' => 1,
+            'story_items' => [
+                ['desktop_file' => UploadedFile::fake()->create('naskah.txt', 4, 'text/plain')],
+            ],
+        ])->assertSessionHasErrors(['story_items.0.desktop_file']);
     }
 
     public function test_izin_modul_video_promosi(): void

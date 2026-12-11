@@ -33,7 +33,7 @@ class ServiceController extends CrudController
         [
             'id' => 'utama', 'title' => 'Informasi Layanan', 'icon' => 'printer',
             'desc' => 'Nama, kategori, dan penjelasan yang dilihat pembeli di halaman layanan.',
-            'fields' => ['name', 'slug', 'category_id', 'short', 'description'],
+            'fields' => ['name', 'slug', 'category_id', 'link', 'short', 'description'],
         ],
         [
             'id' => 'harga', 'title' => 'Harga & Estimasi', 'icon' => 'badge-dollar-sign',
@@ -97,6 +97,10 @@ class ServiceController extends CrudController
             ['name' => 'category_id', 'label' => 'Kategori', 'type' => 'select', 'rules' => ['required', 'exists:categories,id'],
                 'options' => Category::orderBy('sort')->pluck('name', 'id')->all(),
                 'help' => 'Kategori membantu pembeli menemukan layanan sejenis.'],
+            ['name' => 'link', 'label' => 'Tautan pemesanan', 'type' => 'text',
+                'rules' => ['nullable', 'max:255', 'regex:/^(\/(?!\/)|https?:\/\/)/i'],
+                'placeholder' => 'https://wa.me/6281234567890 atau /layanan/cetak-totebag',
+                'help' => 'Opsional. Jika diisi, tombol “Lihat Detail” dan tombol keranjang pada kartu layanan akan membuka tautan ini. Bisa berupa alamat halaman (diawali /) atau tautan lengkap https://.'],
             ['name' => 'short', 'label' => 'Ringkasan singkat', 'type' => 'textarea', 'rows' => 3,
                 'rules' => ['nullable', 'max:300'],
                 'placeholder' => 'Cetak dokumen hitam putih cepat, rapi, dan hemat untuk kebutuhan harian.',
