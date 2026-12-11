@@ -745,6 +745,7 @@
         var drop = wrapper.querySelector('[data-dropzone]');
         var input = wrapper.querySelector('[data-image-input]');
         var path = wrapper.querySelector('[data-image-path]');
+        var pathText = wrapper.querySelector('[data-image-path-text]');
         var preview = wrapper.querySelector('[data-image-preview]');
         var empty = wrapper.querySelector('[data-drop-empty]');
         var previewBox = wrapper.querySelector('[data-drop-preview]');
@@ -755,6 +756,17 @@
         var base = page.getAttribute('data-image-base') || '';
 
         if (!drop || !input) { return; }
+
+        function syncPathText(pendingName) {
+            if (!pathText) { return; }
+            if (pendingName) {
+                pathText.textContent = pendingName + ' · akan disimpan';
+                return;
+            }
+            pathText.textContent = (path && path.value) ? path.value : 'Belum ada gambar';
+        }
+
+        syncPathText();
 
         function showError(message) {
             if (!error) { return; }
@@ -820,6 +832,7 @@
             var objectUrl = URL.createObjectURL(file);
             wrapper.setAttribute('data-object-url', objectUrl);
             show(objectUrl, file.name + ' · ' + formatSize(file.size));
+            syncPathText(file.name);
         }
 
         function openPicker(event) {
@@ -843,6 +856,7 @@
                 if (path) { path.value = ''; }
                 show('');
                 showError('');
+                syncPathText();
             });
         }
 
@@ -850,6 +864,7 @@
             path.addEventListener('input', function () {
                 if (input.files && input.files.length) { clearSelection(); }
                 show(path.value ? resolve(path.value) : '', path.value ? 'Gambar tersimpan' : '');
+                syncPathText();
             });
         }
 

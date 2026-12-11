@@ -116,9 +116,10 @@
                 </div>
 
                 <div class="crud-image-path">
-                    <label class="crud-path-label" for="{{ $id }}">Path gambar <span>(biasanya tidak perlu diubah)</span></label>
-                    <input class="form-control crud-input" type="text" id="{{ $id }}" name="{{ $name }}"
-                           value="{{ $value }}" placeholder="assets/images/..." data-image-path>
+                    <span class="crud-path-label">Path gambar <span>(biasanya tidak perlu diubah)</span></span>
+                    {{-- Nilai tetap dikirim lewat input tersembunyi; admin cukup mengunggah atau menghapus gambar. --}}
+                    <input type="hidden" id="{{ $id }}" name="{{ $name }}" value="{{ $value }}" data-image-path>
+                    <p class="crud-path-value" data-image-path-text>{{ $value ?: 'Belum ada gambar' }}</p>
                 </div>
 
                 <p class="crud-error crud-image-error" data-image-error hidden></p>

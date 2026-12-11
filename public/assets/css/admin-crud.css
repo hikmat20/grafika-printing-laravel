@@ -919,6 +919,12 @@ textarea.crud-input { min-height: 96px; resize: vertical; }
 .crud-image-path { display: grid; gap: .25rem; }
 .crud-path-label { color: var(--cr-muted); font-size: .72rem; font-weight: 600; }
 .crud-path-label span { color: var(--cr-subtle); font-weight: 400; }
+.crud-path-value {
+    margin: 0; padding: .45rem .6rem; border-radius: 8px;
+    border: 1px solid var(--cr-border); background: #f8fafc;
+    color: var(--cr-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .72rem; line-height: 1.45; word-break: break-all;
+}
 
 /* ---------- Sidebar formulir ---------- */
 .crud-side-card {
