@@ -22,7 +22,7 @@
                             <tr>
                                 <td data-label="Layanan">
                                     <div class="cart-item">
-                                        <img src="{{ img($l->service->image) }}" alt="" width="72" height="54">
+                                        <img src="{{ img($l->service->image) }}" alt="{{ $l->service->name }}" width="72" height="54">
                                         <div class="cart-item-info"><a href="{{ route('services.show', $l->service) }}"><strong>{{ $l->service->name }}</strong></a>
                                             @if($l->options)<p class="cart-opts">{{ collect($l->options)->map(fn ($v, $k) => "$k: $v")->implode(' • ') }}</p>@endif</div>
                                             <span class="cart-item-price">{{ rupiah($l->unit_price) }} <small>/ {{ $l->service->unit }}</small></span>

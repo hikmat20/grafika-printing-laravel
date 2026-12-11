@@ -5,7 +5,7 @@
 @endphp
 <article class="card-x service-card">
     <div class="card-media">
-        <img src="{{ img($s->image) }}" alt="{{ $s->image_alt }}" width="800" height="600" loading="lazy">
+        <img src="{{ img($s->image) }}" alt="{{ $s->image_alt ?: $s->name }}" width="800" height="600" loading="lazy">
         <span class="tag">{{ $s->category?->name }}</span>
     </div>
     <div class="card-body-x">

@@ -13,7 +13,7 @@
                     @foreach(data_get($about, 'highlights', []) as $h)<li class="mb-1"><i data-lucide="badge-check" class="i"></i> {{ $h }}</li>@endforeach
                 </ul>
             </div>
-            <div class="col-lg-6"><img class="img-fluid rounded-4" src="{{ img(data_get($about, 'image')) }}" alt="{{ data_get($about, 'imageAlt') }}" width="800" height="600"></div>
+            <div class="col-lg-6"><img class="img-fluid rounded-4" src="{{ img(data_get($about, 'image')) }}" alt="{{ data_get($about, 'imageAlt') ?: data_get($about, 'title') }}" width="800" height="600"></div>
         </div>
 
         @if($stats = setting('tenant.stats'))

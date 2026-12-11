@@ -9,7 +9,7 @@
             @foreach($items as $p)
                 <div class="col-12 col-sm-6 col-lg-3">
                     <article class="card-x">
-                        <div class="card-media"><img src="{{ img($p->image) }}" alt="{{ $p->image_alt }}" width="800" height="600" loading="lazy">@if($p->category)<span class="tag">{{ $p->category }}</span>@endif</div>
+                        <div class="card-media"><img src="{{ img($p->image) }}" alt="{{ $p->image_alt ?: $p->title }}" width="800" height="600" loading="lazy">@if($p->category)<span class="tag">{{ $p->category }}</span>@endif</div>
                         <div class="card-body-x">
                             <h3>{{ $p->title }}</h3>
                             <p>{{ $p->description }}</p>

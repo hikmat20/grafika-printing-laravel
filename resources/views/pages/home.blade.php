@@ -44,7 +44,7 @@
                             @if($b->image_link)<a class="banner-art-link" href="{{ url($b->image_link) }}" aria-label="{{ $b->image_alt ?: $b->title }}">@endif
                                 <picture>
                                     @if($b->image_mobile)<source media="(max-width: 767px)" srcset="{{ img($b->image_mobile) }}">@endif
-                                    <img src="{{ img($b->image) }}" alt="{{ $b->image_alt }}" width="800" height="600" @if($i === 0) fetchpriority="high" @else loading="lazy" @endif>
+                                    <img src="{{ img($b->image) }}" alt="{{ $b->image_alt ?: $b->title }}" width="800" height="600" @if($i === 0) fetchpriority="high" @else loading="lazy" @endif>
                                 </picture>
                             @if($b->image_link)</a>@endif
                         </div>
@@ -129,7 +129,7 @@
                 @endphp
                 <div class="promo-video-card {{ $first['type'] === 'image' ? 'is-image' : '' }}">
                     <span class="promo-video-thumb">
-                        @if($story['poster'])<img src="{{ $story['poster'] }}" alt="" loading="lazy" decoding="async" data-blur-img>@endif
+                        @if($story['poster'])<img src="{{ $story['poster'] }}" alt="Poster video promosi {{ $story['title'] }}" loading="lazy" decoding="async" data-blur-img>@endif
                         @if($first['type'] !== 'image')
                             <video data-video-preview muted loop playsinline preload="metadata"
                                    data-src-desktop="{{ $first['desktop'] }}"
@@ -208,7 +208,7 @@
             <div class="category-simple-grid">
                 @foreach($categories as $c)
                     <a class="category-simple-card" href="{{ route('services.index', ['kategori' => $c->slug]) }}">
-                        <img src="{{ img($c->image ?: $c->services->first()?->image) }}" alt="" width="72" height="72" loading="lazy">
+                        <img src="{{ img($c->image ?: $c->services->first()?->image) }}" alt="{{ $c->name }}" width="72" height="72" loading="lazy">
                         <span class="category-simple-copy">
                             <strong>{{ $c->name }}</strong>
                             <small>{{ $c->services_count }} layanan</small>
@@ -223,7 +223,7 @@
                     @foreach($categories as $c)
                         <a class="category-round-item" href="{{ route('services.index', ['kategori' => $c->slug]) }}">
                             <span class="category-round-media">
-                                <img src="{{ img($c->image ?: $c->services->first()?->image) }}" alt="" width="100" height="100" loading="lazy">
+                                <img src="{{ img($c->image ?: $c->services->first()?->image) }}" alt="{{ $c->name }}" width="100" height="100" loading="lazy">
                             </span>
                             <span class="category-round-name">{{ $c->name }}</span>
                         </a>
@@ -240,7 +240,7 @@
             <div class="mosaic">
                 @foreach($categories as $i => $c)
                     <a class="mosaic-tile {{ $i < 2 ? 'is-lg' : '' }}" href="{{ route('services.index', ['kategori' => $c->slug]) }}">
-                        <img class="mosaic-img" src="{{ img($c->image ?: $c->services->first()?->image) }}" alt="" width="800" height="600" loading="lazy">
+                        <img class="mosaic-img" src="{{ img($c->image ?: $c->services->first()?->image) }}" alt="{{ $c->name }}" width="800" height="600" loading="lazy">
                         <span class="mosaic-ico"><i data-lucide="{{ $c->icon }}" class="i"></i></span>
                         <span class="mosaic-body"><strong>{{ $c->name }}</strong><span>{{ $c->services_count }} layanan</span></span>
                         <i data-lucide="arrow-right" class="i mosaic-go"></i>

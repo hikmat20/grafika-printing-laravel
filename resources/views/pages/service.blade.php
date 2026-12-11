@@ -17,7 +17,7 @@
                 <div class="d-flex flex-wrap gap-2 mb-3">
                     <a class="tag-pill" href="{{ route('services.index', ['kategori' => $service->category?->slug]) }}">{{ $service->category?->name }}</a>
                 </div>
-                <figure class="detail-media"><img src="{{ img($service->image) }}" alt="{{ $service->image_alt }}" width="800" height="600"></figure>
+                <figure class="detail-media"><img src="{{ img($service->image) }}" alt="{{ $service->image_alt ?: $service->name }}" width="800" height="600"></figure>
                 <h2 class="h4">Tentang layanan ini</h2>
                 <p class="text-muted-x">{{ $service->description }}</p>
 

@@ -103,7 +103,7 @@
                                 @foreach($navCategories as $c)
                                     <div class="tile-col">
                                         <a class="tile-media" href="{{ route('services.index', ['kategori' => $c->slug]) }}" tabindex="-1" aria-hidden="true">
-                                            <img src="{{ img($c->services->first()?->image) }}" alt="" width="400" height="225" loading="lazy">
+                                            <img src="{{ img($c->services->first()?->image) }}" alt="{{ $c->name }}" width="400" height="225" loading="lazy">
                                         </a>
                                         <a class="tile-title" href="{{ route('services.index', ['kategori' => $c->slug]) }}">{{ $c->name }}</a>
                                         <ul>

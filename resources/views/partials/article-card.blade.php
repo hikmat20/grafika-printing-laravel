@@ -1,6 +1,6 @@
 <article class="card-x article-card">
     <div class="card-media">
-        <img src="{{ img($a->image) }}" alt="{{ $a->image_alt }}" width="800" height="600" loading="lazy">
+        <img src="{{ img($a->image) }}" alt="{{ $a->image_alt ?: $a->title }}" width="800" height="600" loading="lazy">
         @if($a->category)<span class="tag">{{ $a->category }}</span>@endif
     </div>
     <div class="card-body-x">

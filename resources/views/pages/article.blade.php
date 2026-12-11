@@ -8,7 +8,7 @@
             <div class="col-lg-8">
                 <div class="meta-row mb-3"><time datetime="{{ $article->published_at?->toDateString() }}">{{ tanggal_id($article->published_at) }}</time>
                     @if($article->author)<span aria-hidden="true">•</span><span>{{ $article->author }}</span>@endif<span aria-hidden="true">•</span><span>{{ $article->read_time }} menit baca</span></div>
-                <figure class="detail-media"><img src="{{ img($article->image) }}" alt="{{ $article->image_alt }}" width="800" height="600"></figure>
+                <figure class="detail-media"><img src="{{ img($article->image) }}" alt="{{ $article->image_alt ?: $article->title }}" width="800" height="600"></figure>
                 <div class="prose-article">
                     @foreach($article->body ?? [] as $b)
                         @switch($b['type'] ?? 'p')
