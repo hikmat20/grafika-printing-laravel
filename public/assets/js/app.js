@@ -333,6 +333,7 @@
 
     var storyFrame = $('[data-story-frame]', storyRoot);
     var storyPlayer = $('[data-story-video]', storyRoot);
+    var storyImage = $('[data-story-image]', storyRoot);
     var storyBars = $('[data-story-bars]', storyRoot);
     var storyTitle = $('#promo-story-title', storyRoot);
     var storyDesc = $('[data-story-desc]', storyRoot);
@@ -347,6 +348,69 @@
     var storyMuted = false;
     var storyTurning = false;
     var narrowScreen = window.matchMedia('(max-width: 767px)');
+
+    // Gambar story diputar otomatis dengan durasi tetap, seperti story Instagram.
+    var imageDuration = 5000;
+    var imageProgress = 0;
+    var imageStartedAt = 0;
+    var imageFrame = null;
+    var imagePlaying = false;
+
+    var currentItem = function () {
+      var story = stories[storyIndex];
+      return story && story.items ? story.items[itemIndex] : null;
+    };
+
+    var isImageItem = function () {
+      var item = currentItem();
+      return !!item && (item.type === 'image' || (!item.desktop && !item.mobile && item.image));
+    };
+
+    var stopImageTimer = function () {
+      if (imageFrame) cancelAnimationFrame(imageFrame);
+      imageFrame = null;
+      imagePlaying = false;
+    };
+
+    var tickImage = function () {
+      if (!isImageItem()) { stopImageTimer(); return; }
+      var ratio = (performance.now() - imageStartedAt) / imageDuration;
+      imageProgress = Math.max(0, Math.min(1, ratio));
+      setBarProgress(itemIndex, imageProgress);
+      if (imageProgress >= 1) {
+        imageFrame = null;
+        imagePlaying = false;
+        nextStoryItem();
+        return;
+      }
+      imageFrame = requestAnimationFrame(tickImage);
+    };
+
+    var startImageTimer = function (fromStart) {
+      if (!isImageItem()) return;
+      stopImageTimer();
+      if (fromStart) imageProgress = 0;
+      setBarProgress(itemIndex, imageProgress);
+      imageStartedAt = performance.now() - (imageProgress * imageDuration);
+      imagePlaying = true;
+      imageFrame = requestAnimationFrame(tickImage);
+    };
+
+    var pauseCurrent = function () {
+      if (isImageItem()) {
+        stopImageTimer();
+        return;
+      }
+      if (storyPlayer) storyPlayer.pause();
+    };
+
+    var resumeCurrent = function () {
+      if (isImageItem()) {
+        if (!imagePlaying && imageProgress < 1) startImageTimer(false);
+        return;
+      }
+      playStory();
+    };
 
     var storySource = function (item) {
       if (!item) return '';
@@ -410,11 +474,12 @@
       }
     };
 
-    var loadStoryItem = function (restoreTime) {
+    var loadStoryItem = function () {
       var story = stories[storyIndex];
-      if (!story || !story.items[itemIndex] || !storyPlayer) return;
+      if (!story || !story.items[itemIndex]) return;
       var item = story.items[itemIndex];
-      var src = storySource(item);
+      var isImage = isImageItem();
+      var src = isImage ? '' : storySource(item);
 
       storyTitle.textContent = story.title || 'Video Promosi';
       storyDesc.textContent = story.description || '';
@@ -423,44 +488,65 @@
       storyCaption.hidden = !storyCaption.textContent;
       storyLink.href = story.link || '#';
       storyLink.hidden = !story.link;
+      if (storyMute) storyMute.hidden = isImage;
 
-      var poster = item.poster || story.poster || '';
+      var poster = item.poster || story.poster || item.image || '';
       if (poster) {
         storyBlur.style.backgroundImage = 'url("' + poster.replace(/"/g, '\\"') + '")';
-        storyPlayer.setAttribute('poster', poster);
       } else {
         storyBlur.style.backgroundImage = 'none';
-        storyPlayer.removeAttribute('poster');
       }
 
-      storyPlayer.muted = storyMuted;
+      stopImageTimer();
+
+      if (isImage) {
+        setBuffering(false);
+        if (storyPlayer) {
+          storyPlayer.pause();
+          storyPlayer.removeAttribute('src');
+          storyPlayer.removeAttribute('poster');
+          storyPlayer.load();
+          storyPlayer.hidden = true;
+        }
+        if (storyImage) {
+          storyImage.hidden = false;
+          storyImage.src = item.image;
+          storyImage.alt = item.caption || story.title || '';
+        }
+        setBarProgress(itemIndex, 0);
+        startImageTimer(true);
+        return;
+      }
+
+      if (storyImage) {
+        storyImage.hidden = true;
+        storyImage.removeAttribute('src');
+      }
+      if (storyPlayer) {
+        storyPlayer.hidden = false;
+        if (poster) storyPlayer.setAttribute('poster', poster);
+        else storyPlayer.removeAttribute('poster');
+        storyPlayer.muted = storyMuted;
+      }
       syncMuteIcon();
       if (!src) return;
 
       setBuffering(true);
-      var resume = typeof restoreTime === 'number' ? restoreTime : 0;
-      var wasPlaying = typeof restoreTime === 'number';
       storyPlayer.src = src;
       storyPlayer.load();
-      if (resume > 0) {
-        storyPlayer.addEventListener('loadedmetadata', function () {
-          try { storyPlayer.currentTime = resume; } catch (error) {}
-          if (wasPlaying) playStory();
-        }, { once: true });
-      } else {
-        playStory();
-      }
+      playStory();
     };
 
     var showStoryItem = function (nextItem, autoplay) {
       var story = stories[storyIndex];
       if (!story) return;
+      stopImageTimer();
       itemIndex = Math.max(0, Math.min(story.items.length - 1, nextItem));
       for (var i = 0; i < story.items.length; i++) {
         setBarProgress(i, i < itemIndex ? 1 : 0);
       }
       loadStoryItem();
-      if (!autoplay) storyPlayer.pause();
+      if (!autoplay) pauseCurrent();
     };
 
     var openStory = function (trigger, index) {
@@ -491,10 +577,15 @@
 
     var closeStory = function () {
       if (storyRoot.hidden) return;
+      stopImageTimer();
       if (storyPlayer) {
         storyPlayer.pause();
         storyPlayer.removeAttribute('src');
         storyPlayer.load();
+      }
+      if (storyImage) {
+        storyImage.hidden = true;
+        storyImage.removeAttribute('src');
       }
       // Hentikan animasi 3D yang mungkin masih berjalan agar bisa dibuka lagi dengan bersih.
       if (storyFrame && typeof storyFrame.getAnimations === 'function') {
@@ -525,7 +616,7 @@
       }
 
       storyTurning = true;
-      if (storyPlayer) storyPlayer.pause();
+      pauseCurrent();
       var outAngle = direction === 'prev' ? 90 : -90;
       var inAngle = direction === 'prev' ? -90 : 90;
 
@@ -628,25 +719,25 @@
       zone.addEventListener('pointerdown', function () {
         holdStart = Date.now();
         held = true;
-        if (storyPlayer) storyPlayer.pause();
+        pauseCurrent();
       });
       zone.addEventListener('pointerup', function () {
         if (!held) return;
         held = false;
         if (Date.now() - holdStart < 260) {
           navigate();
-        } else if (storyPlayer) {
-          playStory();
+        } else {
+          resumeCurrent();
         }
       });
       zone.addEventListener('pointercancel', function () {
         held = false;
-        if (storyPlayer) playStory();
+        resumeCurrent();
       });
       zone.addEventListener('pointerleave', function () {
         if (!held) return;
         held = false;
-        if (storyPlayer) playStory();
+        resumeCurrent();
       });
       zone.addEventListener('click', function (event) {
         if (event.detail === 0) navigate();
@@ -661,7 +752,7 @@
     });
 
     var switchStorySource = function () {
-      if (storyRoot.hidden || !storyPlayer) return;
+      if (storyRoot.hidden || !storyPlayer || isImageItem()) return;
       var story = stories[storyIndex];
       if (!story || !story.items[itemIndex]) return;
       var next = storySource(story.items[itemIndex]);

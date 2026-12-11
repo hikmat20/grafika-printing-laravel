@@ -308,7 +308,7 @@ class AdminTest extends TestCase
         $this->assertStringStartsWith('storage/promo-videos/', $video->items[0]->video_mobile);
 
         $this->get('/admin/promo-videos')->assertOk()
-            ->assertSee('Jumlah video')
+            ->assertSee('Jumlah story')
             ->assertSee('Video Promosi Toko');
 
         $this->get('/admin/promo-videos/'.$video->id.'/edit')->assertOk()
@@ -340,6 +340,55 @@ class AdminTest extends TestCase
         $this->delete('/admin/promo-videos/'.$video->id)->assertRedirect('/admin/promo-videos');
         $this->assertDatabaseMissing('promo_videos', ['id' => $video->id]);
         $this->assertDatabaseMissing('promo_video_items', ['promo_video_id' => $video->id]);
+    }
+
+    public function test_crud_story_gambar_dengan_status_per_story(): void
+    {
+        Storage::fake('public');
+        $this->actingAs($this->admin());
+
+        $this->post('/admin/promo-videos', [
+            'title' => 'Story Gambar',
+            'story_items_submitted' => 1,
+            'story_items' => [
+                '0' => [
+                    'caption' => 'Poster promo',
+                    'is_active' => '1',
+                    'media_file' => UploadedFile::fake()->image('story-promo.png', 900, 1200),
+                ],
+                '1' => [
+                    'caption' => 'Arsip lama',
+                    'is_active' => '0',
+                    'media_file' => UploadedFile::fake()->create('story-lama.mp4', 512, 'video/mp4'),
+                ],
+            ],
+            'is_active' => 1,
+        ])->assertRedirect('/admin/promo-videos');
+
+        $video = PromoVideo::with('items')->where('title', 'Story Gambar')->firstOrFail();
+        $this->assertCount(2, $video->items);
+
+        $image = $video->items[0];
+        $this->assertSame('image', $image->media_type);
+        $this->assertStringStartsWith('storage/uploads/', $image->image);
+        $this->assertSame($image->image, $image->poster);
+        $this->assertTrue($image->is_active);
+
+        $hidden = $video->items[1];
+        $this->assertSame('video', $hidden->media_type);
+        $this->assertStringStartsWith('storage/promo-videos/', $hidden->video_desktop);
+        $this->assertFalse($hidden->is_active);
+
+        // Poster kartu otomatis memakai gambar story pertama.
+        $this->assertSame($image->image, $video->fresh()->poster);
+
+        $this->get('/admin/promo-videos/'.$video->id.'/edit')->assertOk()
+            ->assertSee('Poster promo')
+            ->assertSee('Tidak tampil');
+
+        $this->get('/')->assertOk()
+            ->assertSee('Poster promo')
+            ->assertDontSee('Arsip lama');
     }
 
     public function test_validasi_form_video_promosi(): void

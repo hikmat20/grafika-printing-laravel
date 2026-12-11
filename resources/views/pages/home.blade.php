@@ -84,6 +84,8 @@
 @php
     $storyCards = $promoVideos->map(function ($video) {
         $items = $video->items->map(fn ($item) => [
+            'type' => $item->media_type,
+            'image' => $item->image ? img($item->image) : '',
             'desktop' => $item->video_desktop ? img($item->video_desktop) : '',
             'mobile' => $item->video_mobile ? img($item->video_mobile) : '',
             'poster' => $item->poster ? img($item->poster) : '',
@@ -93,6 +95,8 @@
         // Dukungan data lama: video yang belum punya segmen tetap tampil sebagai satu story.
         if ($items->isEmpty() && ($video->video_desktop || $video->video_mobile)) {
             $items = collect([[
+                'type' => 'video',
+                'image' => '',
                 'desktop' => $video->video_desktop ? img($video->video_desktop) : '',
                 'mobile' => $video->video_mobile ? img($video->video_mobile) : '',
                 'poster' => $video->poster ? img($video->poster) : '',
@@ -123,19 +127,21 @@
                     $first = $story['items'][0];
                     $count = count($story['items']);
                 @endphp
-                <div class="promo-video-card">
+                <div class="promo-video-card {{ $first['type'] === 'image' ? 'is-image' : '' }}">
                     <span class="promo-video-thumb">
                         @if($story['poster'])<img src="{{ $story['poster'] }}" alt="" loading="lazy" decoding="async" data-blur-img>@endif
-                        <video data-video-preview muted loop playsinline preload="metadata"
-                               data-src-desktop="{{ $first['desktop'] }}"
-                               data-src-mobile="{{ $first['mobile'] }}"
-                               @if($story['poster']) poster="{{ $story['poster'] }}" @endif></video>
+                        @if($first['type'] !== 'image')
+                            <video data-video-preview muted loop playsinline preload="metadata"
+                                   data-src-desktop="{{ $first['desktop'] }}"
+                                   data-src-mobile="{{ $first['mobile'] }}"
+                                   @if($story['poster']) poster="{{ $story['poster'] }}" @endif></video>
+                        @endif
                         <button type="button" class="promo-video-play" data-story-open data-story-index="{{ $i }}"
                                 aria-label="Buka story {{ $story['title'] }}">
                             <i data-lucide="play" class="i"></i>
                         </button>
                         @if($count > 1)
-                            <span class="promo-video-count"><i data-lucide="layers" class="i"></i>{{ $count }} video</span>
+                            <span class="promo-video-count"><i data-lucide="layers" class="i"></i>{{ $count }} story</span>
                         @endif
                         @if($story['link'])
                             <a class="promo-video-caption is-link" href="{{ $story['link'] }}">{{ $story['title'] }}</a>
@@ -156,10 +162,11 @@
     <div class="promo-story-shell" role="dialog" aria-modal="true" aria-labelledby="promo-story-title">
         <div class="promo-story-frame" data-story-frame>
             <div class="promo-story-blur" data-story-blur aria-hidden="true"></div>
+            <img class="promo-story-image" data-story-image alt="" hidden>
             <video class="promo-story-video" data-story-video playsinline preload="metadata"></video>
             <div class="promo-story-buffering" data-story-buffering hidden>
                 <span class="promo-story-spinner" aria-hidden="true"></span>
-                <small>Memuat video…</small>
+                <small>Memuat…</small>
             </div>
             <div class="promo-story-bars" data-story-bars aria-hidden="true"></div>
 

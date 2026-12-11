@@ -115,7 +115,7 @@ class PublicPagesTest extends TestCase
             ->assertSee('poster="'.asset('storage/uploads/poster-promo.png').'"', false)
             ->assertSee('href="'.url('/layanan/cetak-totebag').'"', false)
             ->assertSee('promo-video-caption is-link', false)
-            ->assertSee('2 video', false)
+            ->assertSee('2 story', false)
             ->assertSee('Persiapan bahan', false)
             ->assertSee('Proses cetak', false)
             ->assertSee('loading="lazy"', false)
@@ -124,6 +124,40 @@ class PublicPagesTest extends TestCase
             ->assertDontSee('Video Promosi Nonaktif')
             ->assertDontSee('promo-nonaktif.mp4', false)
             ->assertDontSee('autoplay', false);
+    }
+
+    public function test_beranda_menampilkan_story_gambar_dan_menyembunyikan_story_nonaktif(): void
+    {
+        $video = PromoVideo::create([
+            'title' => 'Story Gambar Aktif',
+            'poster' => 'storage/uploads/poster-kartu.png',
+            'is_active' => true,
+            'sort' => 1,
+        ]);
+        $video->items()->createMany([
+            [
+                'caption' => 'Gambar promosi',
+                'image' => 'storage/uploads/story-gambar.webp',
+                'poster' => 'storage/uploads/story-gambar.webp',
+                'sort' => 0,
+            ],
+            [
+                'caption' => 'Story disembunyikan',
+                'video_desktop' => 'storage/promo-videos/story-nonaktif.mp4',
+                'is_active' => false,
+                'sort' => 1,
+            ],
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Story Gambar Aktif')
+            ->assertSee('promo-video-card is-image', false)
+            ->assertSee('data-story-image', false)
+            ->assertSee('story-gambar.webp', false)
+            ->assertSee('Gambar promosi', false)
+            ->assertDontSee('Story disembunyikan')
+            ->assertDontSee('story-nonaktif.mp4', false);
     }
 
     public function test_gambar_kategori_kustom_dipakai_di_beranda(): void

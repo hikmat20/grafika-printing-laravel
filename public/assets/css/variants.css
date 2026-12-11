@@ -1105,6 +1105,8 @@ html[data-checkout="focus"] .page-head h1 { font-size: clamp(1.5rem, 1.2rem + 1v
 }
 .promo-video-thumb img.is-loaded { filter: none; transform: none; opacity: 1; }
 .promo-video-card:hover .promo-video-thumb img.is-loaded { opacity: 0; }
+/* Kartu berisi gambar tidak punya pratinjau video: gambar tetap tampil. */
+.promo-video-card.is-image:hover .promo-video-thumb img.is-loaded { opacity: 1; }
 .promo-video-play {
     position: absolute; inset: 0; z-index: 3; display: grid; place-items: start end;
     padding: .55rem; border: 0; font: inherit; cursor: pointer;
@@ -1191,6 +1193,12 @@ html[data-checkout="focus"] .page-head h1 { font-size: clamp(1.5rem, 1.2rem + 1v
     position: relative; z-index: 1; display: block;
     width: 100%; height: 100%; object-fit: contain; background: transparent;
 }
+.promo-story-video[hidden] { display: none; }
+.promo-story-image {
+    position: relative; z-index: 1; display: block;
+    width: 100%; height: 100%; object-fit: contain; background: transparent;
+}
+.promo-story-image[hidden] { display: none; }
 .promo-story-buffering {
     position: absolute; inset: 0; z-index: 3;
     display: grid; place-content: center; justify-items: center; gap: .55rem;
@@ -1242,6 +1250,7 @@ html[data-checkout="focus"] .page-head h1 { font-size: clamp(1.5rem, 1.2rem + 1v
 }
 .promo-story-icon:hover { background: rgba(255, 255, 255, .22); }
 .promo-story-icon:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
+.promo-story-icon[hidden] { display: none; }
 .promo-story-icon .i { width: 18px; height: 18px; }
 .promo-story-icon .i[hidden] { display: none; }
 .promo-story-caption {

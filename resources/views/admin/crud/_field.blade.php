@@ -128,31 +128,90 @@
                 $storyItems = $record->exists ? $record->items : collect();
                 $oldItems = old('story_items');
                 $rows = is_array($oldItems) ? $oldItems : null;
+                $storyCount = $rows !== null ? count($rows) : $storyItems->count();
             @endphp
             <div class="crud-story-field" data-story-field>
                 <input type="hidden" name="story_items_submitted" value="1">
-                <div class="crud-story-guide">
-                    <p><strong>Setiap kartu di bawah adalah satu video cerita.</strong> Untuk menampilkan beberapa video dalam satu judul, klik <em>Tambah video story</em> lalu unggah video berikutnya di kartu baru.</p>
-                    <p><strong>Versi HP</strong> hanya untuk video yang sama dalam format vertikal 9:16. Jangan menaruh video lain di kolom tersebut.</p>
-                    <p class="crud-story-total" data-story-total>0 video pada cerita ini</p>
+                <div class="crud-story-toolbar">
+                    <p class="crud-story-hint">Klik kotak story untuk mengubah media, caption, atau status. Klik tombol <strong>+</strong> untuk menambah story.</p>
+                    <span class="crud-story-total" data-story-total>{{ $storyCount }} story</span>
                 </div>
-                <div class="crud-story-list" data-story-list>
-                    @if($rows !== null)
-                        @foreach($rows as $index => $row)
-                            @include('admin.crud._story-item', ['index' => $index, 'item' => null, 'row' => $row])
-                        @endforeach
-                    @else
-                        @foreach($storyItems as $index => $item)
-                            @include('admin.crud._story-item', ['index' => $index, 'item' => $item, 'row' => []])
-                        @endforeach
-                    @endif
+
+                <div class="crud-story-row">
+                    <div class="crud-story-list" data-story-list>
+                        @if($rows !== null)
+                            @foreach($rows as $index => $row)
+                                @include('admin.crud._story-item', ['index' => $index, 'item' => null, 'row' => $row])
+                            @endforeach
+                        @else
+                            @foreach($storyItems as $index => $item)
+                                @include('admin.crud._story-item', ['index' => $index, 'item' => $item, 'row' => []])
+                            @endforeach
+                        @endif
+                    </div>
+                    <button type="button" class="crud-story-tile crud-story-add" data-story-add title="Tambah story" aria-label="Tambah story">
+                        <i data-lucide="plus" class="i"></i>
+                        <span>Tambah</span>
+                    </button>
                 </div>
-                <button type="button" class="btn btn-outline-brand btn-sm crud-story-add" data-story-add>
-                    <i data-lucide="plus" class="i"></i><span>Tambah video story</span>
-                </button>
+
                 <template data-story-template>
                     @include('admin.crud._story-item', ['index' => '__INDEX__', 'item' => null, 'row' => []])
                 </template>
+
+                <div class="crud-story-modal" data-story-modal hidden>
+                    <div class="crud-story-backdrop" data-story-close-modal></div>
+                    <div class="crud-story-dialog" role="dialog" aria-modal="true" aria-labelledby="crud-story-title">
+                        <div class="crud-story-dialog-head">
+                            <div>
+                                <span class="crud-step">Story</span>
+                                <h3 id="crud-story-title" data-story-modal-title>Tambah story</h3>
+                            </div>
+                            <button type="button" class="crud-mini-btn" data-story-close-modal aria-label="Tutup">
+                                <i data-lucide="x" class="i"></i>
+                            </button>
+                        </div>
+
+                        <div class="crud-story-dialog-body">
+                            <div class="crud-story-preview" data-story-preview>
+                                <img alt="Pratinjau story" data-story-preview-img hidden>
+                                <video controls playsinline data-story-preview-video hidden></video>
+                                <span class="crud-story-preview-empty" data-story-preview-empty>
+                                    <i data-lucide="image-plus" class="i"></i>
+                                    <small>Belum ada media</small>
+                                </span>
+                            </div>
+
+                            <div class="crud-story-fields">
+                                <label class="crud-story-input">
+                                    <span>Media (gambar/video)</span>
+                                    <input class="form-control crud-input" type="file" accept="image/*,video/mp4,video/webm" data-story-modal-file>
+                                    <small>JPG, PNG, WEBP, GIF maks 4 MB · MP4 atau WebM maks 50 MB</small>
+                                </label>
+                                <label class="crud-story-input">
+                                    <span>Caption</span>
+                                    <input class="form-control crud-input" type="text" maxlength="200" placeholder="Contoh: Proses cetak paperbag" data-story-modal-caption>
+                                </label>
+                                <label class="crud-story-input">
+                                    <span>Status</span>
+                                    <select class="form-select crud-input" data-story-modal-active>
+                                        <option value="1">Tampil</option>
+                                        <option value="0">Tidak tampil</option>
+                                    </select>
+                                </label>
+                                <p class="crud-error" data-story-modal-error hidden>Pilih gambar atau video terlebih dahulu.</p>
+                            </div>
+                        </div>
+
+                        <div class="crud-story-dialog-foot">
+                            <button type="button" class="crud-mini-btn is-danger" data-story-modal-remove>Hapus story</button>
+                            <span class="crud-story-foot-spacer"></span>
+                            <button type="button" class="btn btn-outline-brand btn-sm" data-story-close-modal>Batal</button>
+                            <button type="button" class="btn btn-brand btn-sm" data-story-modal-save>Simpan story</button>
+                        </div>
+                    </div>
+                </div>
+
                 @error('story_items')
                     <p class="crud-error"><i data-lucide="alert-circle" class="i"></i> {{ $message }}</p>
                 @enderror

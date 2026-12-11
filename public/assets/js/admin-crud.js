@@ -906,31 +906,35 @@
 
     $$('[data-image-field]').forEach(initImageField);
 
-    /* ---------- Segmen video story: tambah, hapus, dan penomoran ---------- */
+    /* ---------- Story: kotak media + modal tambah/ubah ---------- */
     function initStoryField(wrapper) {
         var list = $('[data-story-list]', wrapper);
         var template = $('[data-story-template]', wrapper);
-        if (!list || !template) { return; }
+        var modal = $('[data-story-modal]', wrapper);
+        if (!list || !template || !modal) { return; }
+
         var counter = 0;
+        var activeItem = null;
+        var pending = null;
+
+        var previewImg = $('[data-story-preview-img]', modal);
+        var previewVideo = $('[data-story-preview-video]', modal);
+        var previewEmpty = $('[data-story-preview-empty]', modal);
+        var modalTitle = $('[data-story-modal-title]', modal);
+        var modalFile = $('[data-story-modal-file]', modal);
+        var modalCaption = $('[data-story-modal-caption]', modal);
+        var modalActive = $('[data-story-modal-active]', modal);
+        var modalError = $('[data-story-modal-error]', modal);
+
+        function itemField(row, selector) { return row ? $(selector, row) : null; }
 
         function visibleItems() {
-            return $$('[data-story-item]', list).filter(function (item) {
-                return !item.hidden;
-            });
+            return $$('[data-story-item]', list).filter(function (item) { return !item.hidden; });
         }
 
-        function renumber() {
-            var visible = visibleItems();
-            visible.forEach(function (item, index) {
-                var label = $('[data-story-number]', item);
-                if (label) { label.textContent = 'Video ' + (index + 1); }
-            });
-            var empty = $('[data-story-empty]', wrapper);
-            if (empty) { empty.hidden = visible.length > 0; }
+        function updateCount() {
             var total = $('[data-story-total]', wrapper);
-            if (total) {
-                total.textContent = visible.length + ' video pada cerita ini';
-            }
+            if (total) { total.textContent = visibleItems().length + ' story'; }
         }
 
         function addRow() {
@@ -940,96 +944,225 @@
             var row = holder.firstElementChild;
             if (row) {
                 list.appendChild(row);
-                renumber();
+                updateCount();
             }
             return row;
         }
 
-        // Beri tahu bila file di kolom "Versi HP" sebenarnya bukan video vertikal.
-        function checkMobileAspect(input) {
-            var item = input.closest('[data-story-item]');
-            var warn = item ? $('[data-story-mobile-warn]', item) : null;
-            if (!warn) { return; }
-            var file = input.files && input.files[0];
-            if (!file) { warn.hidden = true; return; }
-
-            var url = URL.createObjectURL(file);
-            var probe = document.createElement('video');
-            probe.preload = 'metadata';
-            probe.onloadedmetadata = function () {
-                var landscape = probe.videoWidth > 0 && probe.videoHeight > 0 && probe.videoWidth >= probe.videoHeight;
-                warn.hidden = !landscape;
-                URL.revokeObjectURL(url);
-            };
-            probe.onerror = function () {
-                warn.hidden = true;
-                URL.revokeObjectURL(url);
-            };
-            probe.src = url;
+        function setTypeLabel(row, type) {
+            var label = itemField(row, '[data-story-type-label]');
+            if (label) { label.textContent = type === 'video' ? 'Video' : (type === 'image' ? 'Gambar' : ''); }
         }
 
-        function promoteMobileVideo(item) {
-            var mobileInput = $('[data-story-file="mobile"]', item);
-            if (!mobileInput || !mobileInput.files || !mobileInput.files[0]) { return; }
-            var newRow = addRow();
-            if (!newRow) { return; }
-            var desktopInput = $('[data-story-file="desktop"]', newRow);
+        function setThumb(row, type, url) {
+            var thumb = itemField(row, '[data-story-thumb]');
+            if (!thumb) { return; }
+            thumb.querySelectorAll('img, video, .crud-story-plus').forEach(function (el) { el.remove(); });
+
+            if (type === 'video' && url) {
+                var video = document.createElement('video');
+                video.src = url.indexOf('blob:') === 0 ? url : url + '#t=0.1';
+                video.muted = true;
+                video.playsInline = true;
+                video.preload = 'metadata';
+                thumb.insertBefore(video, thumb.firstChild);
+            } else if (url) {
+                var img = document.createElement('img');
+                img.src = url;
+                img.alt = '';
+                thumb.insertBefore(img, thumb.firstChild);
+            } else {
+                var plus = document.createElement('span');
+                plus.className = 'crud-story-plus';
+                plus.textContent = '+';
+                thumb.insertBefore(plus, thumb.firstChild);
+            }
+
+            row.setAttribute('data-media-type', type || '');
+            row.setAttribute('data-media-src', url || '');
+            setTypeLabel(row, type);
+            var tile = itemField(row, '[data-story-edit]');
+            if (tile) { tile.classList.toggle('is-empty', !url); }
+        }
+
+        function setCaption(row, caption) {
+            var input = itemField(row, '[data-story-caption]');
+            if (input) { input.value = caption; }
+            var tile = itemField(row, '[data-story-edit]');
+            if (tile) {
+                tile.title = caption || 'Story tanpa caption';
+                tile.setAttribute('aria-label', 'Ubah story ' + (caption || 'tanpa caption'));
+            }
+        }
+
+        function setActiveDot(row, active) {
+            var dot = itemField(row, '[data-story-inactive]');
+            if (dot) { dot.hidden = active; }
+        }
+
+        function copyFiles(files, target) {
+            if (!target || !files || !files.length) { return; }
             try {
                 var transfer = new DataTransfer();
-                transfer.items.add(mobileInput.files[0]);
-                desktopInput.files = transfer.files;
+                for (var i = 0; i < files.length; i++) { transfer.items.add(files[i]); }
+                target.files = transfer.files;
             } catch (error) {
-                // Peramban lama: biarkan pengguna memilih ulang file di kartu baru.
+                // Peramban lama: file harus dipilih ulang.
             }
-            mobileInput.value = '';
-            var warn = $('[data-story-mobile-warn]', item);
-            if (warn) { warn.hidden = true; }
-            newRow.scrollIntoView({ block: 'center', behavior: 'smooth' });
-            var caption = $('input[name*="[caption]"]', newRow);
-            if (caption) { caption.focus({ preventScroll: true }); }
+        }
+
+        function revokePending() {
+            if (pending && pending.url) { URL.revokeObjectURL(pending.url); }
+            pending = null;
+        }
+
+        function showPreview(url, type) {
+            if (previewImg) {
+                var showImage = !!(url && type === 'image');
+                previewImg.hidden = !showImage;
+                if (showImage) { previewImg.src = url; }
+                else { previewImg.removeAttribute('src'); }
+            }
+            if (previewVideo) {
+                var showVideo = !!(url && type === 'video');
+                previewVideo.hidden = !showVideo;
+                if (showVideo) {
+                    if (previewVideo.getAttribute('src') !== url) { previewVideo.src = url; }
+                } else {
+                    previewVideo.pause();
+                    previewVideo.removeAttribute('src');
+                    previewVideo.load();
+                }
+            }
+            if (previewEmpty) { previewEmpty.hidden = !!url; }
+        }
+
+        function openModal(row) {
+            if (!row) { return; }
+            activeItem = row;
+            revokePending();
+            var type = row.getAttribute('data-media-type') || '';
+            var url = row.getAttribute('data-media-src') || '';
+            var idInput = itemField(row, '[data-story-id]');
+            modalTitle.textContent = idInput && idInput.value ? 'Ubah story' : 'Tambah story';
+            modalCaption.value = (itemField(row, '[data-story-caption]') || {}).value || '';
+            var activeValue = (itemField(row, '[data-story-active]') || {}).value;
+            modalActive.value = activeValue === '0' ? '0' : '1';
+            modalFile.value = '';
+            if (modalError) { modalError.hidden = true; }
+            showPreview(url, type);
+            modal.hidden = false;
+            document.body.style.overflow = 'hidden';
+            window.setTimeout(function () { if (modalCaption) { modalCaption.focus(); } }, 60);
+        }
+
+        function closeModal(discard) {
+            if (modal.hidden) { return; }
+            modal.hidden = true;
+            document.body.style.overflow = '';
+            revokePending();
+            modalFile.value = '';
+            showPreview('', '');
+
+            var row = activeItem;
+            activeItem = null;
+            if (discard && row) {
+                var idInput = itemField(row, '[data-story-id]');
+                var fileInput = itemField(row, '[data-story-file]');
+                var hasFile = fileInput && fileInput.files && fileInput.files.length;
+                if ((!idInput || !idInput.value) && !row.getAttribute('data-media-src') && !hasFile) {
+                    if (row._ownPreviewUrl) { URL.revokeObjectURL(row._ownPreviewUrl); }
+                    row.remove();
+                    updateCount();
+                }
+            }
+        }
+
+        function saveModal() {
+            if (!activeItem) { return; }
+            var row = activeItem;
+            var caption = modalCaption ? modalCaption.value.trim() : '';
+            var active = modalActive && modalActive.value === '0' ? '0' : '1';
+            var fileInput = itemField(row, '[data-story-file]');
+            var hasExisting = !!row.getAttribute('data-media-src');
+
+            if (!pending && !hasExisting && !(fileInput && fileInput.files && fileInput.files.length)) {
+                if (modalError) { modalError.hidden = false; }
+                if (modalFile) { modalFile.focus(); }
+                return;
+            }
+
+            if (pending) {
+                copyFiles([pending.file], fileInput);
+                if (row._ownPreviewUrl) { URL.revokeObjectURL(row._ownPreviewUrl); }
+                row._ownPreviewUrl = pending.url;
+                setThumb(row, pending.type, pending.url);
+                pending = null; // URL tetap dipakai untuk thumbnail tile.
+            }
+
+            setCaption(row, caption);
+            var activeInput = itemField(row, '[data-story-active]');
+            if (activeInput) { activeInput.value = active; }
+            setActiveDot(row, active === '1');
+            closeModal(false);
+        }
+
+        function removeActive() {
+            if (!activeItem) { return; }
+            var row = activeItem;
+            var idInput = itemField(row, '[data-story-id]');
+            var flag = itemField(row, '[data-story-remove-flag]');
+            if (idInput && idInput.value && flag) {
+                flag.value = '1';
+                row.hidden = true;
+                row.classList.add('is-removed');
+            } else {
+                row.remove();
+            }
+            if (row._ownPreviewUrl) { URL.revokeObjectURL(row._ownPreviewUrl); row._ownPreviewUrl = null; }
+            closeModal(false);
+            updateCount();
         }
 
         wrapper.addEventListener('click', function (event) {
-            var add = event.target.closest('[data-story-add]');
-            if (add) {
-                var row = addRow();
-                if (row) {
-                    var firstInput = row.querySelector('input[type="file"]');
-                    if (firstInput) { firstInput.focus(); }
-                }
+            if (event.target.closest('[data-story-add]')) {
+                openModal(addRow());
                 return;
             }
+            var edit = event.target.closest('[data-story-edit]');
+            if (edit) { openModal(edit.closest('[data-story-item]')); return; }
+            if (event.target.closest('[data-story-modal-save]')) { saveModal(); return; }
+            if (event.target.closest('[data-story-modal-remove]')) { removeActive(); return; }
+            if (event.target.closest('[data-story-close-modal]')) { closeModal(true); }
+        });
 
-            var promote = event.target.closest('[data-story-promote]');
-            if (promote) {
-                var promotedItem = promote.closest('[data-story-item]');
-                if (promotedItem) { promoteMobileVideo(promotedItem); }
+        modalFile.addEventListener('change', function () {
+            var file = modalFile.files && modalFile.files[0];
+            if (!file) {
+                var current = activeItem ? activeItem.getAttribute('data-media-src') : '';
+                var currentType = activeItem ? activeItem.getAttribute('data-media-type') : '';
+                revokePending();
+                showPreview(current, currentType);
                 return;
             }
+            revokePending();
+            var type = (file.type || '').indexOf('video/') === 0 ? 'video' : 'image';
+            pending = { file: file, type: type, url: URL.createObjectURL(file) };
+            if (modalError) { modalError.hidden = true; }
+            showPreview(pending.url, type);
+        });
 
-            var remove = event.target.closest('[data-story-remove]');
-            if (remove) {
-                var item = remove.closest('[data-story-item]');
-                if (!item) { return; }
-                var idField = item.querySelector('input[name*="[id]"]');
-                var flag = $('[data-story-remove-flag]', item);
-                if (idField && idField.value && flag) {
-                    flag.value = '1';
-                    item.hidden = true;
-                    item.classList.add('is-removed');
-                } else {
-                    item.remove();
-                }
-                renumber();
+        modal.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeModal(true);
+            } else if (event.key === 'Enter' && event.target.tagName === 'INPUT' && event.target !== modalFile) {
+                event.preventDefault();
+                saveModal();
             }
         });
 
-        list.addEventListener('change', function (event) {
-            var input = event.target.closest('[data-story-file="mobile"]');
-            if (input) { checkMobileAspect(input); }
-        });
-
-        renumber();
+        updateCount();
     }
 
     $$('[data-story-field]').forEach(initStoryField);
