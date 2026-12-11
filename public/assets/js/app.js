@@ -341,8 +341,6 @@
     var storyBlur = $('[data-story-blur]', storyRoot);
     var storyBuffering = $('[data-story-buffering]', storyRoot);
     var storyMute = $('[data-story-mute]', storyRoot);
-    var storyMuteOff = $('[data-story-mute-off]', storyRoot);
-    var storyMuteOn = $('[data-story-mute-on]', storyRoot);
     var storyTrigger = null;
     var storyIndex = 0;
     var itemIndex = 0;
@@ -376,9 +374,20 @@
     };
 
     var syncMuteIcon = function () {
-      if (storyMuteOff) storyMuteOff.hidden = !storyMuted;
-      if (storyMuteOn) storyMuteOn.hidden = storyMuted;
-      if (storyMute) storyMute.setAttribute('aria-label', storyMuted ? 'Nyalakan suara' : 'Matikan suara');
+      // Ikon Lucide adalah <svg>; ambil ulang karena placeholder <i> diganti saat createIcons().
+      // Properti .hidden juga tidak berlaku pada SVG, jadi atur atributnya.
+      var toggleIcon = function (selector, show) {
+        var icon = $(selector, storyRoot);
+        if (!icon) return;
+        if (show) icon.removeAttribute('hidden');
+        else icon.setAttribute('hidden', '');
+      };
+      toggleIcon('[data-story-mute-off]', storyMuted);
+      toggleIcon('[data-story-mute-on]', !storyMuted);
+      if (storyMute) {
+        storyMute.setAttribute('aria-label', storyMuted ? 'Nyalakan suara' : 'Matikan suara');
+        storyMute.setAttribute('aria-pressed', storyMuted ? 'true' : 'false');
+      }
     };
 
     var setBuffering = function (visible) {
