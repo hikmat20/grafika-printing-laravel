@@ -841,8 +841,9 @@
         }
 
         drop.addEventListener('click', function (event) {
+            // Klik sintetis dari input file sendiri akan memicu handler ini lagi → rekursi tanpa akhir.
+            if (event.target === input) { return; }
             if (event.target.closest('[data-image-remove]') || event.target.closest('[data-image-browse]')) { return; }
-            if (previewBox && !previewBox.hidden) { return; }
             openPicker(event);
         });
 
