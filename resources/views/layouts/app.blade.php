@@ -87,7 +87,7 @@
                     <span class="inq-count" data-always data-cart-count @if(!$cartCount) hidden @endif>{{ $cartCount }}</span></span>
                 <span class="hc-text"><small>Keranjang</small><strong data-cart-total>{{ rupiah($cartTotal) }}</strong></span>
             </a>
-            <button type="button" class="menu-btn" id="menu-open" aria-label="Buka menu" aria-expanded="false" aria-controls="mobile-menu"><i data-lucide="menu" class="i"></i></button>
+            <button type="button" class="menu-btn" id="menu-open" aria-label="Buka menu" aria-expanded="false" aria-controls="mobile-menu"><i data-lucide="ellipsis-vertical" class="i"></i></button>
         </div>
     </div>
     <div class="store-nav market-nav">
