@@ -14,13 +14,31 @@ class ServiceController extends Controller
         $q = trim((string) $request->query('q', ''));
         $kategori = (string) $request->query('kategori', '');
 
+        $sortOptions = [
+            'populer' => 'Paling populer',
+            'nama-az' => 'Nama A-Z',
+            'nama-za' => 'Nama Z-A',
+            'harga-rendah' => 'Harga Terendah',
+            'harga-tinggi' => 'Harga Tertinggi',
+        ];
+        $sort = (string) $request->query('sort', 'populer');
+        if (! array_key_exists($sort, $sortOptions)) {
+            $sort = 'populer';
+        }
+
         $services = Service::active()->with('category')
+            ->withSum('orderItems', 'qty')
             ->when($q !== '', function ($query) use ($q) {
                 $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%';
                 $query->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('short', 'like', $like)->orWhere('description', 'like', $like));
             })
             ->when($kategori !== '', fn ($query) => $query->whereHas('category', fn ($c) => $c->where('slug', $kategori)))
-            ->orderBy('sort')->get();
+            ->when($sort === 'populer', fn ($query) => $query->orderByDesc('order_items_sum_qty')->orderBy('sort')->orderBy('name'))
+            ->when($sort === 'nama-az', fn ($query) => $query->orderBy('name'))
+            ->when($sort === 'nama-za', fn ($query) => $query->orderByDesc('name'))
+            ->when($sort === 'harga-rendah', fn ($query) => $query->orderBy('price_from')->orderBy('name'))
+            ->when($sort === 'harga-tinggi', fn ($query) => $query->orderByDesc('price_from')->orderBy('name'))
+            ->get();
 
         return view('pages.services', [
             'services' => $services,
@@ -29,6 +47,8 @@ class ServiceController extends Controller
             'totalServices' => Service::active()->count(),
             'q' => $q,
             'kategori' => $kategori,
+            'sort' => $sort,
+            'sortOptions' => $sortOptions,
             'seo' => [
                 'title' => setting('tenant.seo.pages.services.title'),
                 'description' => setting('tenant.seo.pages.services.description'),

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Article;
 use App\Models\Banner;
 use App\Models\Category;
+use App\Models\Order;
 use App\Models\PromoVideo;
 use App\Models\Setting;
 use App\Models\Service;
@@ -253,6 +254,42 @@ class PublicPagesTest extends TestCase
             ->assertDontSee('search-bar-page', false)
             ->assertSee('Semua <span class="chip-count">'.$total.'</span>', false)
             ->assertSee(e($category->name).' <span class="chip-count">'.$categoryCount.'</span>', false);
+    }
+
+    public function test_sortir_layanan(): void
+    {
+        $ids = fn ($response) => collect($response->viewData('services'))->pluck('id')->all();
+
+        $this->assertSame(
+            Service::active()->orderBy('name')->pluck('id')->all(),
+            $ids($this->get('/layanan?sort=nama-az')),
+        );
+        $this->assertSame(
+            Service::active()->orderByDesc('name')->pluck('id')->all(),
+            $ids($this->get('/layanan?sort=nama-za')),
+        );
+        $this->assertSame(
+            Service::active()->orderBy('price_from')->orderBy('name')->pluck('id')->all(),
+            $ids($this->get('/layanan?sort=harga-rendah')),
+        );
+        $this->assertSame(
+            Service::active()->orderByDesc('price_from')->orderBy('name')->pluck('id')->all(),
+            $ids($this->get('/layanan?sort=harga-tinggi')),
+        );
+
+        // Default "Paling populer": layanan dengan qty pesanan terbanyak tampil pertama.
+        $popular = Service::active()->firstOrFail();
+        $order = Order::create(['code' => 'SC-SORT-1', 'customer_name' => 'Uji', 'customer_phone' => '0812345678', 'total' => 0]);
+        $order->items()->create([
+            'service_id' => $popular->id,
+            'name' => $popular->name,
+            'qty' => 9999,
+            'unit_price' => 0,
+        ]);
+
+        $response = $this->get('/layanan');
+        $response->assertOk()->assertSee('Paling populer');
+        $this->assertSame($popular->id, $ids($response)[0]);
     }
 
     public function test_formulir_kontak_menyimpan_pesan(): void

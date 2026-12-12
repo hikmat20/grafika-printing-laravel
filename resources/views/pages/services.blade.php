@@ -6,10 +6,24 @@
 <section class="section pt-4">
     <div class="container">
         <div class="chip-row" aria-label="{{ data_get($pt, 'categoryLabel', 'Kategori') }}">
-            <a href="{{ route('services.index', array_filter(['q' => $q])) }}" class="{{ $kategori === '' ? 'is-active' : '' }}">Semua <span class="chip-count">{{ $totalServices }}</span></a>
+            <a href="{{ route('services.index', array_filter(['q' => $q, 'sort' => $sort !== 'populer' ? $sort : null])) }}" class="{{ $kategori === '' ? 'is-active' : '' }}">Semua <span class="chip-count">{{ $totalServices }}</span></a>
             @foreach($categories as $c)
-                <a href="{{ route('services.index', array_filter(['q' => $q, 'kategori' => $c->slug])) }}" class="{{ $kategori === $c->slug ? 'is-active' : '' }}">{{ $c->name }} <span class="chip-count">{{ $c->services_count }}</span></a>
+                <a href="{{ route('services.index', array_filter(['q' => $q, 'sort' => $sort !== 'populer' ? $sort : null, 'kategori' => $c->slug])) }}" class="{{ $kategori === $c->slug ? 'is-active' : '' }}">{{ $c->name }} <span class="chip-count">{{ $c->services_count }}</span></a>
             @endforeach
+        </div>
+
+        <div class="sort-bar">
+            <form class="sort-form" method="get" action="{{ route('services.index') }}">
+                @if($q)<input type="hidden" name="q" value="{{ $q }}">@endif
+                @if($kategori)<input type="hidden" name="kategori" value="{{ $kategori }}">@endif
+                <label for="sort">Urutkan</label>
+                <select id="sort" name="sort" class="form-select" data-auto-submit>
+                    @foreach($sortOptions as $value => $label)
+                        <option value="{{ $value }}" @selected($sort === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <noscript><button class="btn btn-brand btn-sm" type="submit">Terapkan</button></noscript>
+            </form>
         </div>
 
         @if($services->isEmpty())

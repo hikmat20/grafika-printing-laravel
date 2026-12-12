@@ -102,6 +102,15 @@ html { font-size: 90%; }
     font-size: .72rem; font-weight: 700; line-height: 1;
 }
 .chip-row a.is-active .chip-count, .chip-row a:hover .chip-count { background: rgba(255, 255, 255, .24); }
+.sort-bar { display: flex; justify-content: flex-end; margin: -.75rem 0 1.25rem; }
+.sort-form { display: flex; align-items: center; gap: .5rem; }
+.sort-form label { margin: 0; color: var(--c-muted); font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+.sort-form .form-select { min-width: 190px; }
+@media (max-width: 575.98px) {
+    .sort-bar { margin-top: -.5rem; }
+    .sort-form { width: 100%; }
+    .sort-form .form-select { flex: 1; min-width: 0; }
+}
 /* HP: filter kategori menjadi slider geser satu baris */
 @media (max-width: 767.98px) {
     .chip-row {

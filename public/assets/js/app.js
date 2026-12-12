@@ -27,6 +27,16 @@
     if (form && form.requestSubmit) form.requestSubmit();
   });
 
+  /* Select filter/sortir: kirim formulir otomatis saat pilihan berubah */
+  $$('[data-auto-submit]').forEach(function (select) {
+    select.addEventListener('change', function () {
+      var form = select.form;
+      if (!form) return;
+      if (form.requestSubmit) form.requestSubmit();
+      else form.submit();
+    });
+  });
+
   /* Dropdown navigasi */
   function closeDropdowns(except) {
     $$('.has-dropdown.is-open').forEach(function (li) {
