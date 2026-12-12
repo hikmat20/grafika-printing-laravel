@@ -628,6 +628,30 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
   .banner-slide p { max-width: none; }
 }
 
+/* Ponsel: gambar banner menempel penuh ke tepi kiri/kanan/atas kartu,
+   ditampilkan utuh (tidak dipotong), lalu teks di bawahnya. */
+@media (max-width: 767.98px) {
+  .banner-slide {
+    gap: 0;
+    padding: 0;
+  }
+  .banner-slide .banner-art {
+    width: 100%;
+  }
+  .banner-slide .banner-art img {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    aspect-ratio: auto;
+    object-fit: contain;
+    object-position: top center;
+  }
+  .banner-slide .banner-copy {
+    width: 100%;
+    padding: .95rem 1rem 1.15rem;
+  }
+}
+
 /* Kategori varian "mosaic": dua ubin besar, lalu ubin kecil */
 .mosaic { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .mosaic-tile { position: relative; isolation: isolate; display: flex; align-items: flex-end; gap: .7rem; grid-column: span 1; min-height: 130px; padding: .85rem; border-radius: var(--r-card); overflow: hidden; background: var(--c-primary); color: var(--c-on-dark); }
