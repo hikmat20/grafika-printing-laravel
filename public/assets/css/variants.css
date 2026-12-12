@@ -622,20 +622,18 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
   .banner-layout-split.banner-image-left .banner-copy { margin-left: auto; }
 }
 
-/* Tablet & ponsel: isi kartu banner ditumpuk penuh selebar kartu.
-   Gambar di atas, lalu teks/CTA di bawahnya. */
+/* Tablet & ponsel: gambar banner menempel penuh ke tepi kiri/kanan/atas kartu,
+   ditampilkan utuh (tidak dipotong), lalu teks/CTA di bawahnya. */
 @media (max-width: 991.98px) {
   .banner .slider-track { align-items: flex-start; }
-  /* Kartu mode gambar saja: tepi kartu mengikuti gambar, tanpa sisa ruang teks. */
-  .banner-slide.banner-layout-image { padding: 0; }
   .banner-slide {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
     align-items: stretch;
-    gap: .85rem;
+    gap: 0;
     min-height: 0;
-    padding: clamp(1rem, 2.4vw, 1.35rem);
+    padding: 0;
   }
   .banner-slide .banner-art {
     position: relative;
@@ -652,33 +650,6 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
   }
   .banner-slide .banner-art img {
     width: 100%;
-    height: clamp(170px, 38vw, 300px);
-    max-height: none;
-    aspect-ratio: auto;
-    object-fit: cover;
-    object-position: center;
-  }
-  .banner-slide .banner-copy {
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    text-align: left;
-  }
-  .banner-slide p { max-width: none; }
-}
-
-/* Ponsel: gambar banner menempel penuh ke tepi kiri/kanan/atas kartu,
-   ditampilkan utuh (tidak dipotong), lalu teks di bawahnya. */
-@media (max-width: 767.98px) {
-  .banner-slide {
-    gap: 0;
-    padding: 0;
-  }
-  .banner-slide .banner-art {
-    width: 100%;
-  }
-  .banner-slide .banner-art img {
-    width: 100%;
     height: auto;
     max-height: none;
     aspect-ratio: auto;
@@ -687,8 +658,12 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
   }
   .banner-slide .banner-copy {
     width: 100%;
-    padding: .95rem 1rem 1.15rem;
+    max-width: none;
+    margin: 0;
+    padding: clamp(.95rem, 2.4vw, 1.4rem);
+    text-align: left;
   }
+  .banner-slide p { max-width: none; }
 }
 
 /* Kategori varian "mosaic": dua ubin besar, lalu ubin kecil */
