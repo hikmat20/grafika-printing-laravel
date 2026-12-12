@@ -102,6 +102,22 @@ html { font-size: 90%; }
     font-size: .72rem; font-weight: 700; line-height: 1;
 }
 .chip-row a.is-active .chip-count, .chip-row a:hover .chip-count { background: rgba(255, 255, 255, .24); }
+/* HP: filter kategori menjadi slider geser satu baris */
+@media (max-width: 767.98px) {
+    .chip-row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        scroll-padding-inline: .25rem;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-inline: contain;
+        scrollbar-width: none;
+        margin-inline: -.25rem;
+        padding: 0 .25rem .35rem;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip-row a { flex: 0 0 auto; white-space: nowrap; scroll-snap-align: start; }
+}
 .login-wrap { max-width: 420px; margin: 3rem auto; }
 
 /* ---------- Panel admin ---------- */
