@@ -24,7 +24,9 @@ class ServiceController extends Controller
 
         return view('pages.services', [
             'services' => $services,
-            'categories' => Category::orderBy('sort')->get(),
+            'categories' => Category::withCount(['allServices as services_count' => fn ($query) => $query->where('is_active', true)])
+                ->orderBy('sort')->get(),
+            'totalServices' => Service::active()->count(),
             'q' => $q,
             'kategori' => $kategori,
             'seo' => [

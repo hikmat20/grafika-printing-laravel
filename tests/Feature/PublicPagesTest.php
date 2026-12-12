@@ -242,6 +242,19 @@ class PublicPagesTest extends TestCase
         $this->get('/layanan?q=zzzzzz')->assertOk()->assertSee('tidak ditemukan', false);
     }
 
+    public function test_filter_kategori_menampilkan_jumlah_layanan(): void
+    {
+        $category = Category::has('services')->firstOrFail();
+        $categoryCount = $category->services()->count();
+        $total = Service::active()->count();
+
+        $this->get('/layanan')
+            ->assertOk()
+            ->assertDontSee('search-bar-page', false)
+            ->assertSee('Semua <span class="chip-count">'.$total.'</span>', false)
+            ->assertSee(e($category->name).' <span class="chip-count">'.$categoryCount.'</span>', false);
+    }
+
     public function test_formulir_kontak_menyimpan_pesan(): void
     {
         $this->post('/kontak', ['name' => 'Budi', 'message' => 'Halo'])->assertRedirect('/kontak');
