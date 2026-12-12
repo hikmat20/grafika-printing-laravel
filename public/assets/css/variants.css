@@ -411,8 +411,8 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
 .cart-sum { display: none; font-weight: 700; font-size: .8125rem; white-space: nowrap; }
 @media (min-width: 768px) { .cart-sum { display: inline; } }
 
-/* HP: logo tanpa nama situs, kolom cari sejajar logo, tombol menu ringkas (ikon titik tiga) */
-@media (max-width: 767.98px) {
+/* HP & tablet: logo tanpa nama situs, kolom cari sejajar logo, tombol menu ringkas (ikon titik tiga) */
+@media (max-width: 991.98px) {
   html[data-header="market"] .market-inner {
     flex-wrap: nowrap;
     gap: .5rem;
