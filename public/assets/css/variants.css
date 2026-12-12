@@ -625,6 +625,9 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
 /* Tablet & ponsel: isi kartu banner ditumpuk penuh selebar kartu.
    Gambar di atas, lalu teks/CTA di bawahnya. */
 @media (max-width: 991.98px) {
+  .banner .slider-track { align-items: flex-start; }
+  /* Kartu mode gambar saja: tepi kartu mengikuti gambar, tanpa sisa ruang teks. */
+  .banner-slide.banner-layout-image { padding: 0; }
   .banner-slide {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
