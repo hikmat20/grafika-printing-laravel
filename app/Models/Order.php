@@ -45,8 +45,8 @@ class Order extends Model
     protected $fillable = [
         'code', 'tracking_token', 'customer_name', 'customer_phone', 'note', 'status', 'read_at',
         'payment_method', 'payment_status', 'paid_at', 'payment_proof', 'payment_reference',
-        'cancelled_at', 'cancel_reason',
-        'subtotal', 'shipping_cost', 'total',
+        'cancelled_at', 'cancel_reason', 'completed_at', 'customer_confirmed_at',
+        'subtotal', 'shipping_cost', 'total', 'price_adjustment', 'price_adjustment_reason',
         'delivery', 'region_id', 'address', 'postal', 'courier', 'courier_code', 'weight_gram', 'eta', 'resi',
     ];
 
@@ -64,12 +64,32 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function logs(): HasMany
+    {
+        return $this->hasMany(OrderStatusLog::class)->latest();
+    }
+
+    /** Catat peristiwa penting pada pesanan untuk ditampilkan sebagai riwayat/timeline. */
+    public function addLog(string $title, ?string $note = null, string $actor = 'system', ?int $userId = null, ?string $status = null): OrderStatusLog
+    {
+        return $this->logs()->create([
+            'user_id' => $userId,
+            'status' => $status ?? $this->status,
+            'title' => $title,
+            'note' => $note,
+            'actor' => $actor,
+        ]);
+    }
+
     protected function casts(): array
     {
         return [
             'read_at' => 'datetime',
             'paid_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'customer_confirmed_at' => 'datetime',
+            'price_adjustment' => 'integer',
         ];
     }
 

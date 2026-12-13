@@ -81,6 +81,29 @@ class Shipping
         return null;
     }
 
+    /**
+     * Semua layanan kurir yang dikonfigurasi, tanpa harga.
+     * Dipakai sebagai pilihan fallback saat JavaScript nonaktif.
+     *
+     * @return array<int, array{id:string,label:string,note:string,eta:string}>
+     */
+    public function allCourierServices(): array
+    {
+        $out = [];
+        foreach ((array) setting('shipping.couriers', []) as $c) {
+            foreach ((array) ($c['services'] ?? []) as $s) {
+                $out[] = [
+                    'id' => ($c['id'] ?? '').':'.($s['id'] ?? ''),
+                    'label' => trim(($c['name'] ?? '').' '.($s['name'] ?? '')),
+                    'note' => (string) ($s['note'] ?? ''),
+                    'eta' => (string) ($s['etaText'] ?? ''),
+                ];
+            }
+        }
+
+        return $out;
+    }
+
     protected function etaText(array $days, int $add): string
     {
         $a = (int) ($days[0] ?? 0) + $add;

@@ -79,6 +79,19 @@
                                 <p class="form-note mt-0" id="weight-note">Berat total ±{{ rtrim(rtrim(number_format($grams / 1000, 2, ',', '.'), '0'), ',') }} kg. Pilih kota untuk melihat ongkir.</p>
                                 <div id="courier-list" aria-live="polite"></div>
                                 @error('courier')<div class="field-error">{{ $message }}</div>@enderror
+                                @if($allCouriers)
+                                    <noscript>
+                                        <style>#ship-fields { display: block !important; }</style>
+                                        <label class="form-label mt-2" for="courier-fallback">Layanan pengiriman</label>
+                                        <select class="form-select" id="courier-fallback" name="courier">
+                                            <option value="">— Pilih kurir —</option>
+                                            @foreach($allCouriers as $c)
+                                                <option value="{{ $c['id'] }}">{{ $c['label'] }}{{ $c['eta'] ? ' · '.$c['eta'] : '' }}</option>
+                                            @endforeach
+                                        </select>
+                                        <p class="form-note">JavaScript nonaktif: ongkir dihitung otomatis setelah pesanan dibuat.</p>
+                                    </noscript>
+                                @endif
                             </fieldset>
                         </div>
 

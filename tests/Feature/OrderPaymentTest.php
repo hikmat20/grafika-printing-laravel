@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Order;
 use App\Models\User;
+use App\Support\Courier;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -152,5 +153,139 @@ class OrderPaymentTest extends TestCase
             ->assertOk()
             ->assertSee('dibatalkan', false)
             ->assertSee('Stok kertas habis');
+    }
+
+    public function test_checkout_mencatat_riwayat_dan_invoice_butuh_akses(): void
+    {
+        $this->post('/keranjang', ['slug' => 'fotocopy', 'qty' => 10]);
+        $this->post('/checkout', [
+            'customer_name' => 'Siti',
+            'customer_phone' => '081234567890',
+        ])->assertRedirectContains('https://wa.me/');
+
+        $order = Order::with('logs')->firstOrFail();
+        $this->assertTrue($order->logs->contains('title', 'Pesanan dibuat'));
+
+        $this->get(route('order.invoice', $order))->assertForbidden();
+        $this->get(route('order.invoice', ['order' => $order, 'token' => $order->tracking_token]))
+            ->assertOk()
+            ->assertSee('Invoice', false)
+            ->assertSee($order->code)
+            ->assertSee(rupiah($order->total));
+    }
+
+    public function test_admin_menyesuaikan_total_dan_riwayatnya_tercatat(): void
+    {
+        $order = $this->order();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.orders.adjustment', $order), [
+                'price_adjustment' => 5000,
+                'price_adjustment_reason' => 'Tambahan tinta warna',
+            ])->assertRedirect();
+
+        $order->refresh();
+        $this->assertSame(5000, $order->price_adjustment);
+        $this->assertSame(7500, (int) $order->total);
+        $this->assertSame('Tambahan tinta warna', $order->price_adjustment_reason);
+        $this->assertDatabaseHas('order_status_logs', [
+            'order_id' => $order->id,
+            'title' => 'Harga final disesuaikan',
+        ]);
+
+        $order->update(['payment_status' => 'paid', 'paid_at' => now()]);
+        $this->actingAs($admin)
+            ->patch(route('admin.orders.adjustment', $order), [
+                'price_adjustment' => -1000,
+                'price_adjustment_reason' => 'Diskon',
+            ])->assertSessionHasErrors('price_adjustment');
+        $this->assertSame(7500, (int) $order->fresh()->total);
+    }
+
+    public function test_admin_mencatat_catatan_saat_mengubah_status(): void
+    {
+        $order = $this->order();
+
+        $this->actingAs($this->admin())
+            ->patch(route('admin.orders.update', $order), [
+                'status' => 'diproses',
+                'admin_note' => 'Menunggu bahan dari supplier',
+            ])->assertRedirect();
+
+        $this->assertDatabaseHas('order_status_logs', [
+            'order_id' => $order->id,
+            'title' => 'Status: Sedang dikerjakan',
+            'note' => 'Menunggu bahan dari supplier',
+            'actor' => 'admin',
+        ]);
+    }
+
+    public function test_pelanggan_mengonfirmasi_pesanan_diterima(): void
+    {
+        $order = $this->order(['status' => 'siap']);
+
+        $this->post(route('order.confirmReceived', $order), ['token' => $order->tracking_token])
+            ->assertRedirect();
+
+        $order->refresh();
+        $this->assertSame('selesai', $order->status);
+        $this->assertNotNull($order->completed_at);
+        $this->assertNotNull($order->customer_confirmed_at);
+        $this->assertDatabaseHas('order_status_logs', [
+            'order_id' => $order->id,
+            'title' => 'Pesanan diterima pelanggan',
+            'actor' => 'customer',
+        ]);
+    }
+
+    public function test_perintah_auto_complete_menyelesaikan_pesanan_lama(): void
+    {
+        $order = $this->order(['status' => 'siap', 'payment_status' => 'paid', 'paid_at' => now()]);
+        Order::whereKey($order->id)->update(['updated_at' => now()->subDays(10)]);
+
+        $this->artisan('orders:auto-complete')->assertExitCode(0);
+
+        $order->refresh();
+        $this->assertSame('selesai', $order->status);
+        $this->assertNotNull($order->completed_at);
+        $this->assertDatabaseHas('order_status_logs', [
+            'order_id' => $order->id,
+            'title' => 'Pesanan selesai otomatis',
+        ]);
+    }
+
+    public function test_perintah_membatalkan_pesanan_belum_dibayar(): void
+    {
+        $unpaid = $this->order(['payment_method' => 'transfer']);
+        $cash = $this->order(['payment_method' => 'cash']);
+        Order::whereKey($unpaid->id)->update(['created_at' => now()->subHours(30)]);
+        Order::whereKey($cash->id)->update(['created_at' => now()->subHours(30)]);
+
+        $this->artisan('orders:cancel-unpaid')->assertExitCode(0);
+
+        $this->assertSame('dibatalkan', $unpaid->fresh()->status);
+        $this->assertSame('diterima', $cash->fresh()->status);
+        $this->assertDatabaseHas('order_status_logs', [
+            'order_id' => $unpaid->id,
+            'title' => 'Pesanan dibatalkan otomatis',
+        ]);
+    }
+
+    public function test_keranjang_menyediakan_fallback_kurir_tanpa_javascript(): void
+    {
+        $this->post('/keranjang', ['slug' => 'fotocopy', 'qty' => 1]);
+
+        $this->get('/keranjang')
+            ->assertOk()
+            ->assertSee('courier-fallback', false)
+            ->assertSee('name="courier"', false);
+    }
+
+    public function test_tautan_pelacakan_kurir(): void
+    {
+        $this->assertSame('https://www.jet.co.id/track', Courier::trackingUrl('jnt:ez', 'JP123'));
+        $this->assertNull(Courier::trackingUrl('jnt:ez', null));
+        $this->assertNull(Courier::trackingUrl('kurir-tidak-dikenal', 'JP123'));
     }
 }

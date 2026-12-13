@@ -31,6 +31,9 @@
             <a class="btn btn-wa" href="{{ $wa }}" target="_blank" rel="noopener">
                 <i data-lucide="message-circle" class="i"></i><span>Hubungi WhatsApp</span>
             </a>
+            <a class="btn btn-outline-brand" href="{{ route('order.invoice', ['order' => $order, 'token' => $order->tracking_token]) }}" target="_blank" rel="noopener">
+                <i data-lucide="receipt-text" class="i"></i><span>Invoice</span>
+            </a>
             <a class="btn btn-outline-brand" href="{{ route('admin.orders.index') }}">
                 <i data-lucide="list" class="i"></i><span>Daftar pesanan</span>
             </a>
@@ -106,6 +109,24 @@
                 </div>
             @endif
 
+            @if(! $order->isPaid() && ! $order->isCancelled())
+                <form class="mt-4 pt-3" style="border-top: 1px dashed var(--cr-border)" method="post" action="{{ route('admin.orders.adjustment', $order) }}">
+                    @csrf @method('PATCH')
+                    <label class="crud-label" for="price_adjustment">Sesuaikan harga final</label>
+                    <div class="d-flex flex-wrap gap-2 align-items-end">
+                        <div>
+                            <input class="crud-input" id="price_adjustment" name="price_adjustment" type="number" step="500" value="{{ old('price_adjustment', $order->price_adjustment) }}" placeholder="Contoh: 15000 atau -5000">
+                        </div>
+                        <div style="flex:1 1 220px">
+                            <input class="crud-input" id="price_adjustment_reason" name="price_adjustment_reason" value="{{ old('price_adjustment_reason', $order->price_adjustment_reason) }}" maxlength="255" required placeholder="Alasan (wajib)">
+                        </div>
+                        <button class="btn btn-outline-brand" type="submit"><i data-lucide="calculator" class="i"></i> Simpan harga</button>
+                    </div>
+                    <p class="crud-help mb-0 mt-1">Total = subtotal + ongkir + penyesuaian. Isi 0 untuk mengembalikan harga awal.</p>
+                    @error('price_adjustment')<p class="crud-error">{{ $message }}</p>@enderror
+                </form>
+            @endif
+
             @if(! $order->isCancelled() && $order->status !== 'selesai')
                 <form class="mt-4 pt-3" style="border-top: 1px dashed var(--cr-border)" method="post" action="{{ route('admin.orders.cancel', $order) }}">
                     @csrf @method('PATCH')
@@ -120,6 +141,37 @@
             @elseif($order->isCancelled())
                 <p class="mb-0 mt-3 text-muted-x">Dibatalkan {{ $order->cancelled_at?->format('d M Y, H:i') }}{{ $order->cancel_reason ? ' · '.$order->cancel_reason : '' }}.</p>
             @endif
+        </div>
+    </section>
+
+    {{-- Riwayat pesanan --}}
+    <section class="crud-card" aria-labelledby="history-title">
+        <div class="ops-card-head">
+            <div>
+                <span class="ops-card-eyebrow"><i data-lucide="history" class="i"></i> Riwayat</span>
+                <h2 id="history-title">Jejak pesanan</h2>
+                <p>Perubahan status, pembayaran, dan harga tercatat di sini.</p>
+            </div>
+        </div>
+        <div class="ops-card-body">
+            <ol class="order-log">
+                @forelse($order->logs as $log)
+                    <li class="order-log-item">
+                        <span class="order-log-dot is-{{ $log->actor }}"></span>
+                        <div>
+                            <strong>{{ $log->title }}</strong>
+                            @if($log->note)<p class="mb-1">{{ $log->note }}</p>@endif
+                            <small>
+                                {{ $log->created_at->format('d M Y, H:i') }}
+                                · {{ ['admin' => 'Admin', 'customer' => 'Pelanggan', 'system' => 'Sistem'][$log->actor] ?? $log->actor }}
+                                @if($log->user) ({{ $log->user->name }}) @endif
+                            </small>
+                        </div>
+                    </li>
+                @empty
+                    <li class="text-muted-x">Belum ada riwayat.</li>
+                @endforelse
+            </ol>
         </div>
     </section>
 
@@ -187,7 +239,13 @@
                     <div class="ops-summary">
                         <div class="ops-summary-row"><span>Subtotal</span><strong>{{ rupiah($order->subtotal) }}</strong></div>
                         <div class="ops-summary-row"><span>Ongkir{{ $order->courier ? ' · '.strtoupper($order->courier) : '' }}</span><strong>{{ rupiah($order->shipping_cost) }}</strong></div>
+                        @if($order->price_adjustment)
+                            <div class="ops-summary-row"><span>Penyesuaian harga</span><strong>{{ $order->price_adjustment > 0 ? '+' : '-' }}{{ rupiah(abs($order->price_adjustment)) }}</strong></div>
+                        @endif
                         <div class="ops-summary-row is-total"><span>Total</span><strong>{{ rupiah($order->total) }}</strong></div>
+                        @if($order->price_adjustment_reason)
+                            <p class="crud-help mb-0 mt-2">{{ $order->price_adjustment_reason }}</p>
+                        @endif
                     </div>
                 </div>
             </section>
@@ -270,6 +328,9 @@
                             <label class="crud-label" for="resi">Nomor resi</label>
                             <input class="crud-input mb-2" id="resi" name="resi" value="{{ old('resi', $order->resi) }}" maxlength="80" placeholder="Contoh: JNE-0012345">
                         @endif
+
+                        <label class="crud-label" for="admin_note">Catatan untuk pelanggan (opsional)</label>
+                        <textarea class="crud-input mb-2" id="admin_note" name="admin_note" rows="2" maxlength="500" placeholder="Contoh: bahan sedang menunggu kiriman supplier">{{ old('admin_note') }}</textarea>
 
                         <button class="btn btn-brand w-100" type="submit">
                             <i data-lucide="save" class="i"></i> Simpan perubahan

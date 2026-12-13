@@ -20,6 +20,7 @@ class CartController extends Controller
             'total' => $cart->total(),
             'regions' => Region::orderBy('province')->orderBy('city')->get()->groupBy('province'),
             'pickup' => $shipping->pickupEnabled(),
+            'allCouriers' => $shipping->allCourierServices(),
             'grams' => $shipping->weightGram($cart->lines()),
             'seo' => [
                 'title' => setting('tenant.seo.pages.cart.title'),

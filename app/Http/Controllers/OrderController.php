@@ -103,11 +103,14 @@ class OrderController extends Controller
                 ]);
             }
 
+            $order->addLog('Pesanan dibuat', 'Pesanan masuk melalui website.', 'customer');
+
             return $order;
         });
 
         $cart->clear();
         Notifier::newOrder($order);
+        Notifier::orderCreated($order);
 
         return redirect()->away(wa_url($this->waMessage($order)));
     }
@@ -138,7 +141,7 @@ class OrderController extends Controller
         $order = null;
         $accessDenied = false;
         if ($code !== '') {
-            $found = Order::with(['items', 'region'])->where('code', $code)->first();
+            $found = Order::with(['items', 'region', 'logs.user'])->where('code', $code)->first();
             if ($found) {
                 $byToken = $found->tracking_token && $token !== '' && hash_equals($found->tracking_token, $token);
                 $byPhone = strlen($phoneKey) === 4
@@ -192,10 +195,43 @@ class OrderController extends Controller
             'payment_reference' => ($data['payment_reference'] ?? null) ?: $order->payment_reference,
             'payment_status' => 'pending',
         ]);
+        $order->addLog('Bukti pembayaran diunggah', $order->payment_reference, 'customer');
 
         Notifier::paymentProof($order);
 
         return back()->with('status', 'Bukti pembayaran diterima. Admin akan memverifikasi pesanan Anda.');
+    }
+
+    /** Invoice/halaman cetak pesanan untuk pelanggan. */
+    public function invoice(Request $request, Order $order): View
+    {
+        $this->ensureOrderAccess($request, $order);
+
+        return view('pages.invoice', [
+            'order' => $order->load(['items', 'region', 'logs']),
+        ]);
+    }
+
+    /** Pelanggan mengonfirmasi pesanan sudah diterima/diambil. */
+    public function confirmReceived(Request $request, Order $order): RedirectResponse
+    {
+        $this->ensureOrderAccess($request, $order);
+
+        if ($order->isCancelled()) {
+            return back()->withErrors(['order' => 'Pesanan ini sudah dibatalkan.']);
+        }
+        if ($order->status !== 'siap') {
+            return back()->withErrors(['order' => 'Pesanan belum berstatus siap diambil/dikirim.']);
+        }
+
+        $order->update([
+            'status' => 'selesai',
+            'completed_at' => now(),
+            'customer_confirmed_at' => now(),
+        ]);
+        $order->addLog('Pesanan diterima pelanggan', 'Dikonfirmasi oleh pelanggan.', 'customer', null, 'selesai');
+
+        return back()->with('status', 'Terima kasih! Pesanan sudah ditandai selesai.');
     }
 
     protected function ensureOrderAccess(Request $request, Order $order): void

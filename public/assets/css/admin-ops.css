@@ -51,6 +51,16 @@
 .ops-status.is-paid { background: #E3F6E8; color: #1B6B33; }
 .ops-status.is-refunded { background: #FDECEC; color: #C93B3B; }
 
+/* Riwayat pesanan (timeline sederhana) */
+.order-log { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; }
+.order-log-item { position: relative; display: flex; gap: .65rem; padding-left: .15rem; }
+.order-log-dot { flex: none; width: 9px; height: 9px; margin-top: .35rem; border-radius: 50%; background: var(--cr-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cr-primary) 15%, transparent); }
+.order-log-dot.is-customer { background: #22A06B; box-shadow: 0 0 0 3px rgba(34,160,107,.15); }
+.order-log-dot.is-system { background: #94A3B8; box-shadow: 0 0 0 3px rgba(148,163,184,.18); }
+.order-log-item strong { display: block; color: var(--cr-primary-dark); font-size: .86rem; }
+.order-log-item p { margin: .1rem 0 .15rem; color: var(--cr-muted); font-size: .8rem; }
+.order-log-item small { color: var(--cr-subtle); font-size: .72rem; }
+
 .ops-status-legend {
     display: inline-flex;
     align-items: center;

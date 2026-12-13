@@ -42,6 +42,15 @@ html { font-size: 90%; }
 .pay-instructions li { margin-bottom: .2rem; }
 .pay-proof { display: block; max-width: 190px; width: 100%; margin: .35rem 0 .75rem; border: 1px solid var(--c-border); border-radius: 10px; }
 .pay-upload { display: grid; gap: .45rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--c-border); }
+.pickup-info { display: grid; gap: .15rem; padding: .75rem .85rem; border: 1px solid var(--c-border); border-radius: 12px; background: var(--c-surface); }
+.order-log { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .85rem; }
+.order-log-item { display: flex; gap: .6rem; }
+.order-log-dot { flex: none; width: 9px; height: 9px; margin-top: .35rem; border-radius: 50%; background: var(--c-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-primary) 15%, transparent); }
+.order-log-dot.is-customer { background: #22A06B; box-shadow: 0 0 0 3px rgba(34,160,107,.15); }
+.order-log-dot.is-system { background: #94A3B8; box-shadow: 0 0 0 3px rgba(148,163,184,.18); }
+.order-log-item strong { display: block; font-size: .86rem; }
+.order-log-item p { margin: .1rem 0 .15rem; color: var(--c-muted); font-size: .8rem; }
+.order-log-item small { color: var(--c-muted); font-size: .72rem; }
 .flash-save-toast {
     position: fixed;
     z-index: 2000;

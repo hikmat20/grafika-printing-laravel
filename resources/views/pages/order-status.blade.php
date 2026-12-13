@@ -55,15 +55,50 @@
                 </ul>
                 <div class="summary-row"><span>Subtotal</span><span>{{ rupiah($order->subtotal) }}</span></div>
                 <div class="summary-row"><span>Ongkir{{ $order->courier ? ' ('.$order->courier.')' : '' }}</span><span>{{ $order->isShipped() ? rupiah($order->shipping_cost) : 'Gratis' }}</span></div>
-                <div class="summary-row total"><span>Estimasi total</span><span>{{ rupiah($order->total) }}</span></div>
+                @if($order->price_adjustment)
+                    <div class="summary-row"><span>Penyesuaian harga</span><span>{{ $order->price_adjustment > 0 ? '+' : '-' }}{{ rupiah(abs($order->price_adjustment)) }}</span></div>
+                @endif
+                <div class="summary-row total"><span>Total</span><span>{{ rupiah($order->total) }}</span></div>
+                @if($order->price_adjustment_reason)
+                    <p class="form-note mb-0">{{ $order->price_adjustment_reason }}</p>
+                @endif
 
                 <h3 class="h6 mt-4">Pengambilan / pengiriman</h3>
                 @if($order->isShipped())
                     <p class="mb-1">{{ $order->courier }} • est. {{ $order->eta }}</p>
                     <p class="mb-1 text-muted-x">{{ $order->address }}, {{ $order->region?->label() }}{{ $order->postal ? ' '.$order->postal : '' }}</p>
                     <p class="mb-0">Nomor resi: <strong>{{ $order->resi ?: 'belum ada (diisi saat pesanan dikirim)' }}</strong></p>
+                    @if($order->resi && ($trackUrl = \App\Support\Courier::trackingUrl($order->courier_code, $order->resi)))
+                        <a class="btn btn-outline-brand btn-sm mt-2" href="{{ $trackUrl }}" target="_blank" rel="noopener">Lacak di situs kurir</a>
+                    @endif
                 @else
-                    <p class="mb-0">Ambil di toko — {{ setting('shipping.pickup.note') }}</p>
+                    <div class="pickup-info">
+                        <p class="mb-1"><strong>Ambil di toko</strong> — {{ setting('shipping.pickup.note') }}</p>
+                        <p class="mb-1">{{ setting('tenant.address') }}{{ setting('tenant.city') ? ', '.setting('tenant.city') : '' }}</p>
+                        <p class="mb-1 text-muted-x">{{ setting('tenant.hoursSummary') }}{{ setting('tenant.phoneDisplay') ? ' • '.setting('tenant.phoneDisplay') : '' }}</p>
+                        <p class="mb-1">Tunjukkan kode pesanan <strong>{{ $order->code }}</strong> saat mengambil.</p>
+                        @if(setting('tenant.mapLink'))<a class="btn btn-outline-brand btn-sm mt-1" href="{{ setting('tenant.mapLink') }}" target="_blank" rel="noopener">Lihat lokasi toko</a>@endif
+                        @if($order->status === 'siap')
+                            <p class="mb-0 mt-2"><strong>Pesanan Anda sudah siap diambil.</strong></p>
+                        @endif
+                    </div>
+                @endif
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 my-3">
+                <a class="btn btn-outline-brand" href="{{ route('order.invoice', array_filter(['order' => $order, 'token' => $token ?: null, 'hp' => $token ? null : $phoneKey])) }}" target="_blank" rel="noopener">
+                    <i data-lucide="receipt-text" class="i"></i> Cetak invoice
+                </a>
+                @if($order->status === 'siap' && ! $order->isCancelled())
+                    <form method="post" action="{{ route('order.confirmReceived', $order) }}">
+                        @csrf
+                        @if($token)
+                            <input type="hidden" name="token" value="{{ $token }}">
+                        @else
+                            <input type="hidden" name="hp" value="{{ $phoneKey }}">
+                        @endif
+                        <button class="btn btn-brand" type="submit"><i data-lucide="package-check" class="i"></i> Saya sudah menerima pesanan</button>
+                    </form>
                 @endif
             </div>
 
@@ -117,6 +152,24 @@
                         <i data-lucide="message-circle" class="i"></i> Tanya admin soal pembayaran
                     </a>
                 @endif
+            </div>
+
+            <div class="summary-card mt-3">
+                <h3 class="h6">Riwayat pesanan</h3>
+                <ol class="order-log">
+                    @forelse($order->logs->sortBy('created_at') as $log)
+                        <li class="order-log-item">
+                            <span class="order-log-dot is-{{ $log->actor }}"></span>
+                            <div>
+                                <strong>{{ $log->title }}</strong>
+                                @if($log->note)<p class="mb-1">{{ $log->note }}</p>@endif
+                                <small>{{ $log->created_at->format('d M Y, H:i') }} · {{ ['admin' => 'Admin', 'customer' => 'Anda', 'system' => 'Sistem'][$log->actor] ?? $log->actor }}</small>
+                            </div>
+                        </li>
+                    @empty
+                        <li class="text-muted-x">Belum ada riwayat.</li>
+                    @endforelse
+                </ol>
             </div>
         @endif
     </div>

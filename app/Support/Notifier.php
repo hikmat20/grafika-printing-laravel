@@ -44,6 +44,35 @@ class Notifier
         static::admin("Pesanan baru {$order->code}", implode("\n", $lines));
     }
 
+    /** Konfirmasi pesanan diterima ke pelanggan (WhatsApp bila notifikasi aktif). */
+    public static function orderCreated(Order $order): void
+    {
+        $order->loadMissing('items');
+        $text = 'Halo '.$order->customer_name.', pesanan '.$order->code.' di '.setting('tenant.name', config('app.name'))." sudah kami terima.\n"
+            .'Total estimasi: '.rupiah($order->total)."\n"
+            .'Pembayaran: '.$order->paymentMethodLabel()."\n";
+        foreach (Payment::instructions($order->payment_method) as $line) {
+            $text .= '- '.$line."\n";
+        }
+        $text .= 'Lacak: '.route('order.status', array_filter(['kode' => $order->code, 'token' => $order->tracking_token]));
+
+        static::whatsapp($order->customer_phone, $text);
+    }
+
+    /** Kabari pelanggan bila admin menyesuaikan harga final. */
+    public static function priceAdjusted(Order $order): void
+    {
+        if (! setting('notify.customer_status', true)) {
+            return;
+        }
+
+        $text = 'Halo '.$order->customer_name.', total pesanan '.$order->code.' diperbarui menjadi '.rupiah($order->total).'.'
+            .($order->price_adjustment_reason ? "\nCatatan: {$order->price_adjustment_reason}" : '')
+            ."\n".'Lacak: '.route('order.status', array_filter(['kode' => $order->code, 'token' => $order->tracking_token]));
+
+        static::whatsapp($order->customer_phone, $text);
+    }
+
     public static function newMessage(ContactMessage $m): void
     {
         $body = "Pesan kontak baru dari {$m->name}\n"
