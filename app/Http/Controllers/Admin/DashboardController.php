@@ -21,7 +21,7 @@ class DashboardController extends Controller
         $days = self::CHART_DAYS;
         $from = now()->startOfDay()->subDays($days - 1);
 
-        $daily = Order::query()->where('created_at', '>=', $from)->get(['created_at', 'total']);
+        $daily = Order::query()->where('created_at', '>=', $from)->get(['created_at', 'total', 'payment_status']);
 
         $counts = [];
         $revenues = [];
@@ -35,7 +35,9 @@ class DashboardController extends Controller
             $key = $row->created_at->toDateString();
             if (array_key_exists($key, $counts)) {
                 $counts[$key]++;
-                $revenues[$key] += (int) $row->total;
+                if ($row->payment_status === 'paid') {
+                    $revenues[$key] += (int) $row->total;
+                }
             }
         }
 

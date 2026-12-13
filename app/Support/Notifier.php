@@ -55,6 +55,34 @@ class Notifier
         static::admin('Pesan kontak baru dari '.$m->name, $body);
     }
 
+    /** Beri tahu admin bahwa pelanggan mengunggah bukti pembayaran. */
+    public static function paymentProof(Order $order): void
+    {
+        $body = "Pesanan {$order->code}\n"
+            ."Pelanggan: {$order->customer_name} ({$order->customer_phone})\n"
+            ."Metode: {$order->paymentMethodLabel()}\n"
+            .'Total: '.rupiah($order->total)."\n"
+            .($order->payment_reference ? "Referensi: {$order->payment_reference}\n" : '')
+            ."\nVerifikasi: ".route('admin.orders.show', $order);
+
+        static::admin('Bukti pembayaran '.$order->code, $body);
+    }
+
+    /** Kabari pelanggan saat admin memverifikasi atau menolak bukti pembayaran. */
+    public static function paymentStatus(Order $order, bool $verified = true): void
+    {
+        if (! setting('notify.customer_status', true)) {
+            return;
+        }
+
+        $text = $verified
+            ? 'Halo '.$order->customer_name.', pembayaran pesanan '.$order->code.' sebesar '.rupiah($order->total).' sudah kami terima. Pesanan akan segera diproses.'
+            : 'Halo '.$order->customer_name.', bukti pembayaran pesanan '.$order->code.' belum dapat kami verifikasi. Silakan unggah ulang bukti pembayaran atau hubungi admin.';
+        $text .= "\n".'Lacak: '.route('order.status', array_filter(['kode' => $order->code, 'token' => $order->tracking_token]));
+
+        static::whatsapp($order->customer_phone, $text);
+    }
+
     /** Kabari pelanggan lewat WhatsApp saat status pesanan berubah (bisa dimatikan di Pengaturan). */
     public static function orderStatus(Order $order): void
     {

@@ -83,7 +83,7 @@ class ShippingTest extends TestCase
         $this->assertSame(50, (int) $o->weight_gram);
         $this->assertSame('bekasi', $o->region->slug);
 
-        $this->get('/status-pesanan?kode='.$o->code)->assertOk()->assertSee('J&amp;T EZ', false)->assertSee('Jl. Mawar', false);
+        $this->get('/status-pesanan?kode='.$o->code.'&hp=7890')->assertOk()->assertSee('J&amp;T EZ', false)->assertSee('Jl. Mawar', false);
     }
 
     public function test_ongkir_dari_klien_diabaikan_dan_kurir_tidak_valid_ditolak(): void

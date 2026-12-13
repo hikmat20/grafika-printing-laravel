@@ -52,9 +52,74 @@
         <div class="ops-card-body">
             <ol class="ops-steps">
                 @foreach($statuses as $key => $label)
+                    @continue($key === 'dibatalkan')
                     <li class="ops-step {{ $loop->index < $step ? 'is-done' : ($loop->index === $step ? 'is-current' : '') }}">{{ $label }}</li>
                 @endforeach
             </ol>
+        </div>
+    </section>
+
+    {{-- Pembayaran & pembatalan --}}
+    <section class="crud-card" aria-labelledby="payment-title">
+        <div class="ops-card-head">
+            <div>
+                <span class="ops-card-eyebrow"><i data-lucide="wallet" class="i"></i> Pembayaran</span>
+                <h2 id="payment-title">{{ $order->paymentStatusLabel() }}</h2>
+                <p>{{ $order->paymentMethodLabel() }} · total {{ rupiah($order->total) }}</p>
+            </div>
+            <div class="ops-card-actions">
+                <span class="ops-status is-{{ $order->payment_status }}">{{ $order->paymentStatusLabel() }}</span>
+            </div>
+        </div>
+        <div class="ops-card-body">
+            @if($order->payment_reference)
+                <p class="mb-2"><strong>Referensi:</strong> {{ $order->payment_reference }}</p>
+            @endif
+            @if($order->paid_at)
+                <p class="mb-2 text-success">Dibayar {{ $order->paid_at->format('d M Y, H:i') }}</p>
+            @endif
+            @if($order->payment_proof)
+                <p class="mb-1">Bukti pembayaran:</p>
+                <a href="{{ img($order->payment_proof) }}" target="_blank" rel="noopener">
+                    <img src="{{ img($order->payment_proof) }}" alt="Bukti pembayaran {{ $order->code }}" style="max-width: 220px; width: 100%; border: 1px solid var(--cr-border); border-radius: 10px; margin-bottom: .9rem">
+                </a>
+            @endif
+
+            @if(! $order->isPaid())
+                <div class="d-flex flex-wrap gap-2 align-items-end">
+                    <form method="post" action="{{ route('admin.orders.payment.update', $order) }}" class="d-flex flex-wrap gap-2 align-items-end">
+                        @csrf @method('PATCH')
+                        <input type="hidden" name="action" value="verify">
+                        <div>
+                            <label class="crud-label" for="payment_reference">Referensi pembayaran</label>
+                            <input class="crud-input" id="payment_reference" name="payment_reference" value="{{ old('payment_reference', $order->payment_reference) }}" maxlength="100" placeholder="Opsional">
+                        </div>
+                        <button class="btn btn-brand" type="submit"><i data-lucide="check" class="i"></i> Tandai lunas</button>
+                    </form>
+                    @if($order->payment_status === 'pending')
+                        <form method="post" action="{{ route('admin.orders.payment.update', $order) }}">
+                            @csrf @method('PATCH')
+                            <input type="hidden" name="action" value="reject">
+                            <button class="btn btn-outline-danger" type="submit"><i data-lucide="x" class="i"></i> Tolak bukti</button>
+                        </form>
+                    @endif
+                </div>
+            @endif
+
+            @if(! $order->isCancelled() && $order->status !== 'selesai')
+                <form class="mt-4 pt-3" style="border-top: 1px dashed var(--cr-border)" method="post" action="{{ route('admin.orders.cancel', $order) }}">
+                    @csrf @method('PATCH')
+                    <label class="crud-label" for="cancel_reason">Batalkan pesanan</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        <input class="crud-input" id="cancel_reason" name="cancel_reason" maxlength="255" required placeholder="Alasan pembatalan (dilihat pelanggan)">
+                        <button class="btn btn-outline-danger" type="submit" onclick="return confirm('Batalkan pesanan {{ $order->code }}?')">
+                            <i data-lucide="ban" class="i"></i> Batalkan
+                        </button>
+                    </div>
+                </form>
+            @elseif($order->isCancelled())
+                <p class="mb-0 mt-3 text-muted-x">Dibatalkan {{ $order->cancelled_at?->format('d M Y, H:i') }}{{ $order->cancel_reason ? ' · '.$order->cancel_reason : '' }}.</p>
+            @endif
         </div>
     </section>
 
@@ -196,6 +261,7 @@
                         <label class="crud-label" for="status">Status pesanan</label>
                         <select class="crud-input mb-2" id="status" name="status">
                             @foreach($statuses as $k => $label)
+                                @continue($k === 'dibatalkan')
                                 <option value="{{ $k }}" @selected($order->status === $k)>{{ $label }}</option>
                             @endforeach
                         </select>

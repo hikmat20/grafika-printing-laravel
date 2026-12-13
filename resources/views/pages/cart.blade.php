@@ -82,6 +82,19 @@
                             </fieldset>
                         </div>
 
+                        <fieldset class="mb-3">
+                            <legend class="form-label">Metode pembayaran</legend>
+                            @foreach(\App\Models\Order::PAYMENT_METHODS as $value => $label)
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="payment_method" id="pay-{{ $value }}" value="{{ $value }}" @checked(old('payment_method', 'transfer') === $value)>
+                                    <label class="form-check-label" for="pay-{{ $value }}">{{ $label }}
+                                        @if($value === 'cash')<small class="text-muted-x">— khusus ambil di toko</small>@endif
+                                    </label>
+                                </div>
+                            @endforeach
+                            @error('payment_method')<div class="field-error">{{ $message }}</div>@enderror
+                        </fieldset>
+
                         <div class="mb-3"><label class="form-label" for="note">Catatan (opsional)</label><textarea class="form-control" id="note" name="note" rows="2">{{ old('note') }}</textarea></div>
                         <div class="summary-row"><span>Subtotal</span><span>{{ rupiah($total) }}</span></div>
                         <div class="summary-row"><span>Ongkir</span><span id="sum-ship">Gratis</span></div>

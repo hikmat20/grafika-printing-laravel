@@ -30,7 +30,8 @@ Route::patch('/keranjang/{key}', [CartController::class, 'update'])->name('cart.
 Route::delete('/keranjang/{key}', [CartController::class, 'remove'])->name('cart.remove');
 Route::post('/checkout', [OrderController::class, 'checkout'])->middleware('throttle:10,1')->name('checkout');
 Route::get('/ongkir', [OrderController::class, 'quotes'])->middleware('throttle:60,1')->name('shipping.quotes');
-Route::get('/status-pesanan', [OrderController::class, 'status'])->name('order.status');
+Route::get('/status-pesanan', [OrderController::class, 'status'])->middleware('throttle:20,1')->name('order.status');
+Route::post('/status-pesanan/{order}/bukti-bayar', [OrderController::class, 'paymentProof'])->middleware('throttle:10,1')->name('order.paymentProof');
 
 /* ------------------------------- Autentikasi ----------------------------- */
 Route::middleware('guest')->group(function () {
@@ -82,6 +83,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('orders', [Admin\OrderController::class, 'index'])->name('orders.index');
         Route::get('orders/{order}', [Admin\OrderController::class, 'show'])->name('orders.show');
         Route::patch('orders/{order}', [Admin\OrderController::class, 'update'])->name('orders.update');
+        Route::patch('orders/{order}/payment', [Admin\OrderController::class, 'updatePayment'])->name('orders.payment.update');
+        Route::patch('orders/{order}/cancel', [Admin\OrderController::class, 'cancel'])->name('orders.cancel');
         Route::delete('orders/{order}', [Admin\OrderController::class, 'destroy'])->name('orders.destroy');
         Route::patch('notifications/orders/{order}', [Admin\NotificationController::class, 'readOrder'])->name('notifications.orders.read');
     });

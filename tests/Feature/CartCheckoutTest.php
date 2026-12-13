@@ -74,7 +74,20 @@ class CartCheckoutTest extends TestCase
         $this->assertCount(1, $order->items);
         $this->assertNull(session('cart'));
 
-        $this->get('/status-pesanan?kode='.$order->code)->assertOk()->assertSee($order->code)->assertSee('Siti');
+        $this->get('/status-pesanan?kode='.$order->code.'&hp=7890')->assertOk()->assertSee($order->code)->assertSee('Siti');
+    }
+
+    public function test_keranjang_menampilkan_pilihan_metode_pembayaran(): void
+    {
+        $this->post('/keranjang', ['slug' => 'fotocopy', 'qty' => 1]);
+
+        $this->get('/keranjang')
+            ->assertOk()
+            ->assertSee('Metode pembayaran')
+            ->assertSee('name="payment_method"', false)
+            ->assertSee('value="transfer"', false)
+            ->assertSee('value="qris"', false)
+            ->assertSee('value="cash"', false);
     }
 
     public function test_checkout_keranjang_kosong_ditolak(): void

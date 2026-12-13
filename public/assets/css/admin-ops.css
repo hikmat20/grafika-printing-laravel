@@ -44,7 +44,12 @@
 .ops-status.is-diproses { background: #FFF4D6; color: #8A5B00; }
 .ops-status.is-siap { background: #F1EAFE; color: #6B32C4; }
 .ops-status.is-selesai { background: #E3F6E8; color: #1B6B33; }
+.ops-status.is-dibatalkan { background: #FDECEC; color: #C93B3B; }
 .ops-status.is-unread { background: #FDECEC; color: #C93B3B; }
+.ops-status.is-unpaid { background: #F1F1F1; color: #5B6472; }
+.ops-status.is-pending { background: #FFF4D6; color: #8A5B00; }
+.ops-status.is-paid { background: #E3F6E8; color: #1B6B33; }
+.ops-status.is-refunded { background: #FDECEC; color: #C93B3B; }
 
 .ops-status-legend {
     display: inline-flex;

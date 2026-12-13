@@ -15,6 +15,22 @@ class Order extends Model
         'diproses' => 'Sedang dikerjakan',
         'siap' => 'Siap diambil / dikirim',
         'selesai' => 'Selesai',
+        'dibatalkan' => 'Dibatalkan',
+    ];
+
+    /** Metode pembayaran manual yang didukung. */
+    public const PAYMENT_METHODS = [
+        'transfer' => 'Transfer bank',
+        'qris' => 'QRIS',
+        'cash' => 'Bayar di toko',
+    ];
+
+    /** Status pembayaran terpisah dari status pengerjaan. */
+    public const PAYMENT_STATUSES = [
+        'unpaid' => 'Belum dibayar',
+        'pending' => 'Menunggu verifikasi',
+        'paid' => 'Lunas',
+        'refunded' => 'Dikembalikan',
     ];
 
     /** Warna status untuk grafik dan lencana. */
@@ -23,12 +39,25 @@ class Order extends Model
         'diproses' => '#F59E0B',
         'siap' => '#7C3AED',
         'selesai' => '#22A06B',
+        'dibatalkan' => '#C93B3B',
     ];
 
     protected $fillable = [
-        'code', 'customer_name', 'customer_phone', 'note', 'status', 'read_at', 'subtotal', 'shipping_cost', 'total',
+        'code', 'tracking_token', 'customer_name', 'customer_phone', 'note', 'status', 'read_at',
+        'payment_method', 'payment_status', 'paid_at', 'payment_proof', 'payment_reference',
+        'cancelled_at', 'cancel_reason',
+        'subtotal', 'shipping_cost', 'total',
         'delivery', 'region_id', 'address', 'postal', 'courier', 'courier_code', 'weight_gram', 'eta', 'resi',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Order $order) {
+            if (! $order->tracking_token) {
+                $order->tracking_token = Str::random(48);
+            }
+        });
+    }
 
     public function items(): HasMany
     {
@@ -39,6 +68,8 @@ class Order extends Model
     {
         return [
             'read_at' => 'datetime',
+            'paid_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 
@@ -76,5 +107,25 @@ class Order extends Model
     public function statusLabel(): string
     {
         return self::STATUSES[$this->status] ?? $this->status;
+    }
+
+    public function paymentStatusLabel(): string
+    {
+        return self::PAYMENT_STATUSES[$this->payment_status] ?? (string) $this->payment_status;
+    }
+
+    public function paymentMethodLabel(): string
+    {
+        return $this->payment_method ? (self::PAYMENT_METHODS[$this->payment_method] ?? $this->payment_method) : 'Belum ditentukan';
+    }
+
+    public function isPaid(): bool
+    {
+        return $this->payment_status === 'paid';
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === 'dibatalkan' || $this->cancelled_at !== null;
     }
 }

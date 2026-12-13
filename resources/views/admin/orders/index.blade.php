@@ -43,10 +43,10 @@
 
         @foreach($statusLabels as $key => $label)
             <a class="ops-shortcut {{ $status === $key ? 'is-active' : '' }}" href="{{ route('admin.orders.index', ['status' => $key]) }}">
-                <span class="ops-shortcut-ico"><i data-lucide="{{ ['diterima' => 'inbox', 'diproses' => 'loader-circle', 'siap' => 'package-check', 'selesai' => 'circle-check'][$key] }}" class="i"></i></span>
+                <span class="ops-shortcut-ico"><i data-lucide="{{ ['diterima' => 'inbox', 'diproses' => 'loader-circle', 'siap' => 'package-check', 'selesai' => 'circle-check', 'dibatalkan' => 'ban'][$key] ?? 'circle' }}" class="i"></i></span>
                 <span class="ops-shortcut-body">
                     <strong>{{ $label }}</strong>
-                    <small>{{ ['diterima' => 'Perlu diproses', 'diproses' => 'Sedang dikerjakan', 'siap' => 'Menunggu serah terima', 'selesai' => 'Sudah beres'][$key] }}</small>
+                    <small>{{ ['diterima' => 'Perlu diproses', 'diproses' => 'Sedang dikerjakan', 'siap' => 'Menunggu serah terima', 'selesai' => 'Sudah beres', 'dibatalkan' => 'Tidak dilanjutkan'][$key] ?? '' }}</small>
                 </span>
                 @if(($statusCounts[$key] ?? 0) > 0)
                     <span class="ops-shortcut-count" aria-label="{{ number_format($statusCounts[$key]) }} pesanan">{{ number_format($statusCounts[$key]) }}</span>
@@ -126,7 +126,12 @@
                             </div>
                         </td>
                         <td data-label="Total"><strong class="crud-price">{{ rupiah($o->total) }}</strong></td>
-                        <td data-label="Status"><span class="ops-status is-{{ $o->status }}">{{ $o->statusLabel() }}</span></td>
+                        <td data-label="Status">
+                            <div class="d-flex flex-column gap-1 align-items-start">
+                                <span class="ops-status is-{{ $o->status }}">{{ $o->statusLabel() }}</span>
+                                <span class="ops-status is-{{ $o->payment_status }}">{{ $o->paymentStatusLabel() }}</span>
+                            </div>
+                        </td>
                         <td data-label="Dibuat">
                             <span class="crud-date">{{ $o->created_at->format('d/m/Y') }}</span>
                             <small class="crud-time">{{ $o->created_at->format('H:i') }}</small>

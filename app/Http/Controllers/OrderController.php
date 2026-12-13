@@ -6,12 +6,16 @@ use App\Models\Order;
 use App\Models\Region;
 use App\Support\Cart;
 use App\Support\Notifier;
+use App\Support\Payment;
 use App\Support\Shipping;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
@@ -27,6 +31,7 @@ class OrderController extends Controller
             'address' => ['required_if:delivery,ship', 'nullable', 'string', 'min:10', 'max:300'],
             'postal' => ['nullable', 'digits:5'],
             'courier' => ['required_if:delivery,ship', 'nullable', 'string', 'max:60'],
+            'payment_method' => ['nullable', Rule::in(array_keys(Order::PAYMENT_METHODS))],
         ], [
             'customer_phone.regex' => 'Nomor WhatsApp tidak valid.',
             'region.required_if' => 'Pilih kota tujuan.',
@@ -46,6 +51,11 @@ class OrderController extends Controller
             return back()->withInput()->withErrors(['delivery' => 'Ambil di toko sedang tidak tersedia.']);
         }
 
+        $paymentMethod = $data['payment_method'] ?? 'transfer';
+        if ($paymentMethod === 'cash' && $delivery === 'ship') {
+            return back()->withInput()->withErrors(['payment_method' => 'Pembayaran di toko hanya untuk pengambilan di toko. Pilih transfer atau QRIS untuk pengiriman.']);
+        }
+
         $grams = $shipping->weightGram($lines);
         $region = null;
         $quote = null;
@@ -60,13 +70,15 @@ class OrderController extends Controller
         $subtotal = (int) $lines->sum('subtotal');
         $cost = $quote['cost'] ?? 0;
 
-        $order = DB::transaction(function () use ($data, $lines, $delivery, $region, $quote, $grams, $subtotal, $cost) {
+        $order = DB::transaction(function () use ($data, $lines, $delivery, $region, $quote, $grams, $subtotal, $cost, $paymentMethod) {
             $order = Order::create([
                 'code' => Order::generateCode(),
                 'customer_name' => $data['customer_name'],
                 'customer_phone' => $data['customer_phone'],
                 'note' => $data['note'] ?? null,
                 'status' => 'diterima',
+                'payment_method' => $paymentMethod,
+                'payment_status' => 'unpaid',
                 'subtotal' => $subtotal,
                 'shipping_cost' => $cost,
                 'total' => $subtotal + $cost,
@@ -119,16 +131,84 @@ class OrderController extends Controller
     public function status(Request $request): View
     {
         $code = strtoupper(trim((string) $request->query('kode', '')));
-        $order = $code !== '' ? Order::with(['items', 'region'])->where('code', $code)->first() : null;
+        $token = trim((string) $request->query('token', ''));
+        $phone = preg_replace('/\D+/', '', (string) $request->query('hp', ''));
+        $phoneKey = strlen($phone) > 4 ? substr($phone, -4) : $phone;
+
+        $order = null;
+        $accessDenied = false;
+        if ($code !== '') {
+            $found = Order::with(['items', 'region'])->where('code', $code)->first();
+            if ($found) {
+                $byToken = $found->tracking_token && $token !== '' && hash_equals($found->tracking_token, $token);
+                $byPhone = strlen($phoneKey) === 4
+                    && str_ends_with(preg_replace('/\D+/', '', $found->customer_phone), $phoneKey);
+                if ($byToken || $byPhone) {
+                    $order = $found;
+                } else {
+                    $accessDenied = true;
+                }
+            }
+        }
 
         return view('pages.order-status', [
             'code' => $code,
             'order' => $order,
+            'accessDenied' => $accessDenied,
+            'token' => $token,
+            'phoneKey' => $phoneKey,
             'seo' => [
                 'title' => setting('tenant.seo.pages.orderStatus.title'),
                 'description' => setting('tenant.seo.pages.orderStatus.description'),
             ],
         ]);
+    }
+
+    /** Pelanggan mengunggah bukti pembayaran dari halaman lacak. */
+    public function paymentProof(Request $request, Order $order): RedirectResponse
+    {
+        $this->ensureOrderAccess($request, $order);
+
+        if ($order->isCancelled() || $order->isPaid()) {
+            return back()->withErrors(['proof' => 'Pesanan ini tidak menerima bukti pembayaran baru.']);
+        }
+
+        $data = $request->validate([
+            'proof' => ['required', 'image', 'max:4096'],
+            'payment_reference' => ['nullable', 'string', 'max:100'],
+        ], [
+            'proof.required' => 'Pilih gambar bukti pembayaran.',
+            'proof.image' => 'Bukti pembayaran harus berupa gambar.',
+            'proof.max' => 'Ukuran bukti pembayaran maksimal 4 MB.',
+        ]);
+
+        if ($order->payment_proof && str_starts_with($order->payment_proof, 'storage/')) {
+            Storage::disk('public')->delete(Str::after($order->payment_proof, 'storage/'));
+        }
+
+        $path = $request->file('proof')->store('payment-proofs', 'public');
+        $order->update([
+            'payment_proof' => 'storage/'.$path,
+            'payment_reference' => ($data['payment_reference'] ?? null) ?: $order->payment_reference,
+            'payment_status' => 'pending',
+        ]);
+
+        Notifier::paymentProof($order);
+
+        return back()->with('status', 'Bukti pembayaran diterima. Admin akan memverifikasi pesanan Anda.');
+    }
+
+    protected function ensureOrderAccess(Request $request, Order $order): void
+    {
+        $token = trim((string) $request->input('token', ''));
+        $phone = preg_replace('/\D+/', '', (string) $request->input('hp', ''));
+        $phoneKey = strlen($phone) > 4 ? substr($phone, -4) : $phone;
+
+        $byToken = $order->tracking_token && $token !== '' && hash_equals($order->tracking_token, $token);
+        $byPhone = strlen($phoneKey) === 4
+            && str_ends_with(preg_replace('/\D+/', '', $order->customer_phone), $phoneKey);
+
+        abort_unless($byToken || $byPhone, 403, 'Akses pesanan tidak valid.');
     }
 
     protected function waMessage(Order $order): string
@@ -146,6 +226,10 @@ class OrderController extends Controller
             $lines[] = 'Pengambilan: ambil di toko';
         }
         $lines[] = 'Estimasi total: '.rupiah($order->total).' (harga final dikonfirmasi admin)';
+        $lines[] = 'Pembayaran: '.$order->paymentMethodLabel();
+        foreach (Payment::instructions($order->payment_method) as $instruction) {
+            $lines[] = '- '.$instruction;
+        }
         $lines[] = 'Nama: '.$order->customer_name;
         $lines[] = 'WhatsApp: '.$order->customer_phone;
         if ($order->isShipped()) {
@@ -156,7 +240,7 @@ class OrderController extends Controller
         }
         $lines[] = '';
         $lines[] = 'Kode pesanan: '.$order->code;
-        $lines[] = 'Lacak: '.route('order.status', ['kode' => $order->code]);
+        $lines[] = 'Lacak: '.route('order.status', array_filter(['kode' => $order->code, 'token' => $order->tracking_token]));
 
         return implode("\n", $lines);
     }

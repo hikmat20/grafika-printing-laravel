@@ -74,6 +74,51 @@ class OrderController extends Controller
         return back()->with('status', 'Status pesanan diperbarui.');
     }
 
+    /** Admin memverifikasi atau menolak bukti pembayaran. */
+    public function updatePayment(Request $request, Order $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'action' => ['required', Rule::in(['verify', 'reject'])],
+            'payment_reference' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        if ($data['action'] === 'verify') {
+            $order->update([
+                'payment_status' => 'paid',
+                'paid_at' => now(),
+                'payment_reference' => ($data['payment_reference'] ?? null) ?: $order->payment_reference,
+            ]);
+            Notifier::paymentStatus($order, true);
+
+            return back()->with('status', 'Pembayaran ditandai lunas.');
+        }
+
+        $order->update(['payment_status' => 'unpaid', 'paid_at' => null]);
+        Notifier::paymentStatus($order, false);
+
+        return back()->with('status', 'Bukti pembayaran ditolak. Pelanggan diminta mengunggah ulang.');
+    }
+
+    public function cancel(Request $request, Order $order): RedirectResponse
+    {
+        if ($order->isCancelled()) {
+            return back()->with('status', 'Pesanan sudah dibatalkan.');
+        }
+
+        $data = $request->validate([
+            'cancel_reason' => ['required', 'string', 'max:255'],
+        ]);
+
+        $order->update([
+            'status' => 'dibatalkan',
+            'cancelled_at' => now(),
+            'cancel_reason' => $data['cancel_reason'],
+        ]);
+        Notifier::orderStatus($order);
+
+        return back()->with('status', 'Pesanan dibatalkan.');
+    }
+
     public function destroy(Order $order): RedirectResponse
     {
         $order->delete();

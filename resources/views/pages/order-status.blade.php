@@ -8,26 +8,45 @@
         <form class="search-bar-page" method="get" action="{{ route('order.status') }}">
             <label class="visually-hidden" for="kode">Kode pesanan</label>
             <input class="form-control" id="kode" name="kode" value="{{ $code }}" placeholder="Contoh: SC-261201-AB12" maxlength="40" required>
+            <label class="visually-hidden" for="hp">4 digit terakhir nomor WhatsApp</label>
+            <input class="form-control" id="hp" name="hp" value="{{ $phoneKey }}" placeholder="4 digit terakhir WhatsApp" inputmode="numeric" maxlength="4" pattern="[0-9]{4}">
             <button class="btn btn-brand" type="submit">Lacak</button>
         </form>
 
-        @if($code !== '' && ! $order)
+        @if(session('status'))
+            <div class="flash" role="status">{{ session('status') }}</div>
+        @endif
+
+        @if($accessDenied)
+            <div class="flash is-error" role="alert">Kode pesanan dan 4 digit terakhir nomor WhatsApp tidak cocok. Periksa kembali data Anda.</div>
+        @elseif($code !== '' && ! $order)
             <div class="flash is-error" role="alert">Pesanan dengan kode <strong>{{ $code }}</strong> tidak ditemukan. Periksa kembali kode Anda.</div>
         @endif
 
         @if($order)
+            @if($order->isCancelled())
+                <div class="flash is-error" role="alert">
+                    Pesanan ini <strong>dibatalkan</strong>{{ $order->cancel_reason ? ': '.$order->cancel_reason : '.' }}
+                </div>
+            @endif
+
             <div class="summary-card">
                 <h2 class="h5">Pesanan {{ $order->code }}</h2>
                 <p class="text-muted-x mb-0">Dibuat {{ tanggal_id($order->created_at) }} • a.n. {{ $order->customer_name }}</p>
-                <ol class="track">
-                    @foreach(\App\Models\Order::STATUSES as $key => $label)
-                        @php $i = $loop->index; $cur = $order->stepIndex(); @endphp
-                        <li class="{{ $i < $cur ? 'is-done' : ($i === $cur ? 'is-current' : '') }}">
-                            <span class="dot">{{ $i < $cur ? '✓' : $i + 1 }}</span>
-                            <span><strong>{{ $label }}</strong></span>
-                        </li>
-                    @endforeach
-                </ol>
+
+                @unless($order->isCancelled())
+                    <ol class="track">
+                        @foreach(\App\Models\Order::STATUSES as $key => $label)
+                            @continue($key === 'dibatalkan')
+                            @php $i = $loop->index; $cur = $order->stepIndex(); @endphp
+                            <li class="{{ $i < $cur ? 'is-done' : ($i === $cur ? 'is-current' : '') }}">
+                                <span class="dot">{{ $i < $cur ? '✓' : $i + 1 }}</span>
+                                <span><strong>{{ $label }}</strong></span>
+                            </li>
+                        @endforeach
+                    </ol>
+                @endunless
+
                 <h3 class="h6">Rincian</h3>
                 <ul class="list-unstyled">
                     @foreach($order->items as $it)
@@ -37,6 +56,7 @@
                 <div class="summary-row"><span>Subtotal</span><span>{{ rupiah($order->subtotal) }}</span></div>
                 <div class="summary-row"><span>Ongkir{{ $order->courier ? ' ('.$order->courier.')' : '' }}</span><span>{{ $order->isShipped() ? rupiah($order->shipping_cost) : 'Gratis' }}</span></div>
                 <div class="summary-row total"><span>Estimasi total</span><span>{{ rupiah($order->total) }}</span></div>
+
                 <h3 class="h6 mt-4">Pengambilan / pengiriman</h3>
                 @if($order->isShipped())
                     <p class="mb-1">{{ $order->courier }} • est. {{ $order->eta }}</p>
@@ -44,6 +64,58 @@
                     <p class="mb-0">Nomor resi: <strong>{{ $order->resi ?: 'belum ada (diisi saat pesanan dikirim)' }}</strong></p>
                 @else
                     <p class="mb-0">Ambil di toko — {{ setting('shipping.pickup.note') }}</p>
+                @endif
+            </div>
+
+            <div class="summary-card mt-3">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                    <h3 class="h6 mb-0">Pembayaran</h3>
+                    <span class="pay-badge is-{{ $order->payment_status }}">{{ $order->paymentStatusLabel() }}</span>
+                </div>
+                <p class="mt-2 mb-1">Metode: <strong>{{ $order->paymentMethodLabel() }}</strong></p>
+                @if($order->payment_reference)<p class="mb-1 text-muted-x">Referensi: {{ $order->payment_reference }}</p>@endif
+
+                @if($order->isPaid())
+                    <p class="mb-0 text-success">
+                        Pembayaran terverifikasi{{ $order->paid_at ? ' pada '.$order->paid_at->format('d M Y, H:i') : '' }}.
+                    </p>
+                @elseif(! $order->isCancelled())
+                    <ul class="pay-instructions">
+                        @foreach(\App\Support\Payment::instructions($order->payment_method) as $instruction)
+                            <li>{{ $instruction }}</li>
+                        @endforeach
+                    </ul>
+
+                    @if($order->payment_proof)
+                        <p class="mb-1">Bukti pembayaran yang tersimpan:</p>
+                        <a href="{{ img($order->payment_proof) }}" target="_blank" rel="noopener">
+                            <img class="pay-proof" src="{{ img($order->payment_proof) }}" alt="Bukti pembayaran {{ $order->code }}">
+                        </a>
+                    @endif
+
+                    @if($order->payment_method !== 'cash')
+                        <form class="pay-upload" method="post" enctype="multipart/form-data" action="{{ route('order.paymentProof', $order) }}">
+                            @csrf
+                            @if($token)
+                                <input type="hidden" name="token" value="{{ $token }}">
+                            @else
+                                <input type="hidden" name="hp" value="{{ $phoneKey }}">
+                            @endif
+                            <label class="form-label" for="payment_reference">Referensi transfer (opsional)</label>
+                            <input class="form-control" id="payment_reference" name="payment_reference" maxlength="100" placeholder="Contoh: nama pengirim atau nomor transaksi">
+                            <label class="form-label" for="proof">Unggah bukti pembayaran</label>
+                            <input class="form-control" id="proof" name="proof" type="file" accept="image/jpeg,image/png,image/webp" required>
+                            <small class="form-note">JPG, PNG, atau WEBP maksimal 4 MB.</small>
+                            @error('proof')<div class="field-error">{{ $message }}</div>@enderror
+                            <button class="btn btn-brand" type="submit">Kirim bukti pembayaran</button>
+                        </form>
+                    @endif
+                @endif
+
+                @if(! $order->isCancelled())
+                    <a class="btn btn-outline-brand mt-3" href="{{ wa_url('Halo, saya ingin menanyakan pembayaran pesanan '.$order->code.'.') }}" target="_blank" rel="noopener">
+                        <i data-lucide="message-circle" class="i"></i> Tanya admin soal pembayaran
+                    </a>
                 @endif
             </div>
         @endif

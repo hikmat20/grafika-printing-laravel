@@ -145,6 +145,34 @@ class SettingController extends Controller
             'help' => 'Teks pendukung di bawah judul ajakan.',
             'rules' => ['nullable', 'string', 'max:500'],
         ],
+        'payment.bankName' => [
+            'label' => 'Nama bank', 'type' => 'text', 'placeholder' => 'Contoh: BCA',
+            'help' => 'Ditampilkan pada instruksi transfer di halaman pesanan.',
+            'rules' => ['nullable', 'string', 'max:50'],
+        ],
+        'payment.bankAccount' => [
+            'label' => 'Nomor rekening', 'type' => 'text', 'placeholder' => 'Contoh: 1234567890',
+            'help' => 'Nomor rekening tujuan transfer.', 'rules' => ['nullable', 'string', 'max:50'],
+        ],
+        'payment.bankHolder' => [
+            'label' => 'Atas nama rekening', 'type' => 'text', 'placeholder' => 'Contoh: CV Smart Printing',
+            'help' => 'Nama pemilik rekening.', 'rules' => ['nullable', 'string', 'max:100'],
+        ],
+        'payment.transferNote' => [
+            'label' => 'Catatan transfer', 'type' => 'textarea', 'rows' => 2,
+            'placeholder' => 'Contoh: Cantumkan kode pesanan pada berita transfer.',
+            'help' => 'Petunjuk tambahan untuk pembayaran transfer.', 'rules' => ['nullable', 'string', 'max:300'],
+        ],
+        'payment.qrisText' => [
+            'label' => 'Instruksi QRIS', 'type' => 'textarea', 'rows' => 3,
+            'placeholder' => 'Contoh: Scan QRIS yang dikirim admin lewat WhatsApp, lalu unggah bukti bayarnya.',
+            'help' => 'Teks yang tampil bila pelanggan memilih QRIS.', 'rules' => ['nullable', 'string', 'max:300'],
+        ],
+        'payment.note' => [
+            'label' => 'Catatan pembayaran', 'type' => 'textarea', 'rows' => 2,
+            'placeholder' => 'Contoh: Pesanan diproses setelah pembayaran terverifikasi.',
+            'help' => 'Catatan umum di bagian pembayaran halaman pesanan.', 'rules' => ['nullable', 'string', 'max:300'],
+        ],
     ];
 
     /** Susunan kartu/bagian pada halaman pengaturan. */
@@ -178,6 +206,11 @@ class SettingController extends Controller
             'id' => 'cta', 'title' => 'Ajakan WhatsApp', 'icon' => 'message-circle',
             'desc' => 'Bagian ajakan di bawah halaman agar pembeli langsung memesan.',
             'fields' => ['cta.title', 'cta.text'],
+        ],
+        [
+            'id' => 'pembayaran', 'title' => 'Pembayaran', 'icon' => 'wallet',
+            'desc' => 'Informasi rekening dan instruksi pembayaran manual untuk pelanggan.',
+            'fields' => ['payment.bankName', 'payment.bankAccount', 'payment.bankHolder', 'payment.transferNote', 'payment.qrisText', 'payment.note'],
         ],
         [
             'id' => 'notifikasi', 'title' => 'Notifikasi', 'icon' => 'bell',
