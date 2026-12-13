@@ -229,6 +229,36 @@
                 });
             }
         }
+        // Desktop: lonceng dipindah ke baris yang sama dengan judul halaman.
+        var notifHome = document.querySelector('.admin-mobile-bar');
+        var desktopHeader = window.matchMedia('(min-width: 901px)');
+        var titleRow = null;
+        var placeNotif = function () {
+            if (!notif || !notifHome) return;
+            var heading = document.querySelector('.admin-main h1');
+            if (desktopHeader.matches && heading) {
+                if (!titleRow) {
+                    titleRow = document.createElement('div');
+                    titleRow.className = 'admin-title-row';
+                    heading.parentNode.insertBefore(titleRow, heading);
+                    titleRow.appendChild(heading);
+                }
+                if (notif.parentNode !== titleRow) titleRow.appendChild(notif);
+                notifHome.classList.add('is-notif-moved');
+            } else {
+                if (titleRow) {
+                    var movedHeading = titleRow.querySelector('h1');
+                    if (movedHeading && titleRow.parentNode) titleRow.parentNode.insertBefore(movedHeading, titleRow);
+                    titleRow.remove();
+                    titleRow = null;
+                }
+                if (notif.parentNode !== notifHome) notifHome.appendChild(notif);
+                notifHome.classList.remove('is-notif-moved');
+            }
+        };
+        placeNotif();
+        if (desktopHeader.addEventListener) desktopHeader.addEventListener('change', placeNotif);
+        else if (desktopHeader.addListener) desktopHeader.addListener(placeNotif);
         var toast = document.querySelector('[data-save-toast]');
         if (!toast) return;
         window.setTimeout(function () {
