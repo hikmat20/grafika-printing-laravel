@@ -33,6 +33,13 @@ class Order extends Model
         'refunded' => 'Dikembalikan',
     ];
 
+    /** Status persetujuan proof/desain dari pelanggan. */
+    public const PROOF_STATUSES = [
+        'pending' => 'Menunggu persetujuan',
+        'approved' => 'Disetujui',
+        'revision' => 'Minta revisi',
+    ];
+
     /** Warna status untuk grafik dan lencana. */
     public const STATUS_COLORS = [
         'diterima' => '#1A6FEB',
@@ -46,6 +53,7 @@ class Order extends Model
         'code', 'tracking_token', 'customer_name', 'customer_phone', 'customer_email', 'note', 'status', 'read_at',
         'payment_method', 'payment_status', 'paid_at', 'payment_proof', 'payment_reference',
         'cancelled_at', 'cancel_reason', 'completed_at', 'customer_confirmed_at',
+        'proof_status', 'proof_note', 'proof_requested_at', 'proof_approved_at',
         'subtotal', 'shipping_cost', 'tax_rate', 'tax_amount', 'tax_label', 'total', 'price_adjustment', 'price_adjustment_reason',
         'delivery', 'region_id', 'address', 'postal', 'courier', 'courier_code', 'weight_gram', 'eta', 'resi',
     ];
@@ -74,6 +82,11 @@ class Order extends Model
         return $this->hasMany(NotificationLog::class)->latest();
     }
 
+    public function files(): HasMany
+    {
+        return $this->hasMany(OrderFile::class)->latest();
+    }
+
     /** Catat peristiwa penting pada pesanan untuk ditampilkan sebagai riwayat/timeline. */
     public function addLog(string $title, ?string $note = null, string $actor = 'system', ?int $userId = null, ?string $status = null): OrderStatusLog
     {
@@ -94,6 +107,8 @@ class Order extends Model
             'cancelled_at' => 'datetime',
             'completed_at' => 'datetime',
             'customer_confirmed_at' => 'datetime',
+            'proof_requested_at' => 'datetime',
+            'proof_approved_at' => 'datetime',
             'price_adjustment' => 'integer',
             'tax_rate' => 'float',
             'tax_amount' => 'integer',
@@ -144,6 +159,11 @@ class Order extends Model
     public function paymentMethodLabel(): string
     {
         return $this->payment_method ? (self::PAYMENT_METHODS[$this->payment_method] ?? $this->payment_method) : 'Belum ditentukan';
+    }
+
+    public function proofStatusLabel(): string
+    {
+        return $this->proof_status ? (self::PROOF_STATUSES[$this->proof_status] ?? $this->proof_status) : 'Belum ada proof';
     }
 
     public function isPaid(): bool

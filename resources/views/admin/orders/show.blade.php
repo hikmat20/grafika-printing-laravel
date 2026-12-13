@@ -149,6 +149,56 @@
         </div>
     </section>
 
+    {{-- Berkas & proof --}}
+    <section class="crud-card" aria-labelledby="files-title">
+        <div class="ops-card-head">
+            <div>
+                <span class="ops-card-eyebrow"><i data-lucide="file-check-2" class="i"></i> Berkas &amp; Proof</span>
+                <h2 id="files-title">Persetujuan desain</h2>
+                <p>File desain pelanggan dan proof yang harus disetujui sebelum produksi.</p>
+            </div>
+            <div class="ops-card-actions">
+                @php $proofClass = ['pending' => 'is-pending', 'approved' => 'is-paid', 'revision' => 'is-diproses'][$order->proof_status] ?? 'is-unpaid'; @endphp
+                <span class="ops-status {{ $proofClass }}">{{ $order->proofStatusLabel() }}</span>
+            </div>
+        </div>
+        <div class="ops-card-body">
+            @if($order->proof_note)
+                <div class="ops-note mb-3"><i data-lucide="message-square-text" class="i"></i><span>Catatan revisi pelanggan: {{ $order->proof_note }}</span></div>
+            @endif
+
+            @php
+                $artworks = $order->files->where('type', 'artwork');
+                $proofs = $order->files->where('type', 'proof');
+            @endphp
+            @foreach([['File desain pelanggan', $artworks], ['Proof dari admin', $proofs]] as [$groupTitle, $group])
+                <h3 class="h6 mt-3">{{ $groupTitle }}</h3>
+                @forelse($group as $file)
+                    <div class="d-flex align-items-start gap-2 py-2" style="border-bottom: 1px solid #EEF1F6">
+                        <i data-lucide="{{ $file->isImage() ? 'image' : 'file-text' }}" class="i mt-1"></i>
+                        <div class="flex-grow-1" style="min-width: 0">
+                            <strong style="overflow-wrap:anywhere">{{ $file->original_name }}</strong>
+                            <div class="text-muted-x" style="font-size: .75rem">{{ ucfirst($file->uploaded_by) }} · {{ $file->humanSize() }} · {{ $file->created_at->format('d M Y, H:i') }}</div>
+                            @if($file->note)<div class="text-muted-x" style="font-size: .78rem">{{ $file->note }}</div>@endif
+                        </div>
+                        <a class="btn btn-outline-brand btn-sm" href="{{ route('admin.orders.files.show', ['order' => $order, 'file' => $file]) }}" target="_blank" rel="noopener">Lihat</a>
+                    </div>
+                @empty
+                    <p class="text-muted-x mb-0">Belum ada berkas.</p>
+                @endforelse
+            @endforeach
+
+            <form class="mt-4 pt-3" style="border-top: 1px dashed var(--cr-border)" method="post" enctype="multipart/form-data" action="{{ route('admin.orders.proof.store', $order) }}">
+                @csrf
+                <label class="crud-label" for="proof_file">Kirim proof baru</label>
+                <input class="crud-input mb-2" id="proof_file" name="proof_file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required>
+                <input class="crud-input mb-2" name="proof_note" maxlength="500" placeholder="Catatan untuk pelanggan (opsional)">
+                @error('proof_file')<p class="crud-error">{{ $message }}</p>@enderror
+                <button class="btn btn-brand" type="submit"><i data-lucide="send" class="i"></i> Kirim proof untuk disetujui</button>
+            </form>
+        </div>
+    </section>
+
     {{-- Riwayat pesanan --}}
     <section class="crud-card" aria-labelledby="history-title">
         <div class="ops-card-head">

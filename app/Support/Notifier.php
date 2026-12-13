@@ -101,6 +101,33 @@ class Notifier
         static::admin('Bukti pembayaran '.$order->code, $body, $order);
     }
 
+    /** Kabari pelanggan bahwa proof/desain siap ditinjau. */
+    public static function proofReady(Order $order): void
+    {
+        if (! static::customerEnabled()) {
+            return;
+        }
+
+        $text = 'Halo '.$order->customer_name.', proof pesanan '.$order->code.' sudah siap ditinjau. '
+            .'Silakan buka tautan berikut untuk menyetujui atau meminta revisi:'
+            ."\n".route('order.status', array_filter(['kode' => $order->code, 'token' => $order->tracking_token]));
+
+        static::whatsapp($order->customer_phone, $text, $order);
+        static::customerEmail($order, 'Proof pesanan '.$order->code, $text);
+    }
+
+    /** Beri tahu admin saat pelanggan menyetujui atau meminta revisi proof. */
+    public static function proofResponse(Order $order, bool $approved): void
+    {
+        $subject = 'Proof '.$order->code.' '.($approved ? 'disetujui' : 'diminta revisi');
+        $body = "Pesanan {$order->code}\n"
+            ."Pelanggan: {$order->customer_name} ({$order->customer_phone})\n"
+            .($approved ? 'Proof disetujui pelanggan.' : 'Catatan revisi: '.($order->proof_note ?: '-'))
+            ."\n\nKelola: ".route('admin.orders.show', $order);
+
+        static::admin($subject, $body, $order);
+    }
+
     /** Kabari pelanggan saat admin memverifikasi atau menolak bukti pembayaran. */
     public static function paymentStatus(Order $order, bool $verified = true): void
     {

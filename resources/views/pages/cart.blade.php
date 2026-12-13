@@ -45,7 +45,7 @@
                     </table>
                 </div>
                 <div class="col-lg-4">
-                    <form class="summary-card checkout-card" method="post" action="{{ route('checkout') }}" id="checkout-form"
+                    <form class="summary-card checkout-card" method="post" action="{{ route('checkout') }}" id="checkout-form" enctype="multipart/form-data"
                           data-subtotal="{{ $total }}" data-quotes-url="{{ route('shipping.quotes') }}"
                           data-old-courier="{{ old('courier') }}" data-old-region="{{ old('region') }}">
                         @csrf
@@ -95,6 +95,15 @@
                                 @endif
                             </fieldset>
                         </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="artwork_files">File desain (opsional)</label>
+                            <input class="form-control" id="artwork_files" name="artwork_files[]" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.ai,.cdr,.psd,.zip">
+                            <small class="form-note">Maks. 5 file, 5 MB per file (total 20 MB): PDF, JPG, PNG, WEBP, AI, CDR, PSD, ZIP.</small>
+                            @error('artwork_files')<div class="field-error">{{ $message }}</div>@enderror
+                            @error('artwork_files.*')<div class="field-error">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="mb-3"><label class="form-label" for="artwork_note">Catatan file desain (opsional)</label><input class="form-control" id="artwork_note" name="artwork_note" maxlength="500" value="{{ old('artwork_note') }}" placeholder="Contoh: warna biru pakai Pantone 286 C"></div>
 
                         <fieldset class="mb-3">
                             <legend class="form-label">Metode pembayaran</legend>

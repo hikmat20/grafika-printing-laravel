@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\OrderFile;
 use App\Support\Notifier;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -113,7 +114,7 @@ class OrderController extends Controller
             $order->forceFill(['read_at' => now()])->save();
         }
 
-        return view('admin.orders.show', ['order' => $order->load(['items', 'region', 'logs', 'notificationLogs'])]);
+        return view('admin.orders.show', ['order' => $order->load(['items', 'region', 'logs', 'notificationLogs', 'files'])]);
     }
 
     public function update(Request $request, Order $order): RedirectResponse
@@ -227,8 +228,7 @@ class OrderController extends Controller
     }
 
     /** Tampilkan bukti pembayaran privat di panel admin. */
-    public function paymentProof(Order $order)
-    {
+    public function paymentProof(Order $order)    {
         abort_unless($order->payment_proof, 404);
 
         if (str_starts_with($order->payment_proof, 'storage/')) {
@@ -236,6 +236,48 @@ class OrderController extends Controller
         }
 
         return Storage::disk('local')->response($order->payment_proof);
+    }
+
+    /** Unggah proof/desain untuk disetujui pelanggan. */
+    public function uploadProof(Request $request, Order $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'proof_file' => ['required', 'file', 'max:10240', 'extensions:pdf,jpg,jpeg,png,webp'],
+            'proof_note' => ['nullable', 'string', 'max:500'],
+        ], [
+            'proof_file.extensions' => 'Proof harus PDF, JPG, PNG, atau WEBP.',
+            'proof_file.max' => 'Ukuran proof maksimal 10 MB.',
+        ]);
+
+        $file = $request->file('proof_file');
+        $path = $file->store('order-files/'.$order->id, 'local');
+        $order->files()->create([
+            'uploaded_by' => 'admin',
+            'type' => 'proof',
+            'path' => $path,
+            'original_name' => $file->getClientOriginalName(),
+            'mime' => $file->getClientMimeType(),
+            'size' => $file->getSize(),
+            'note' => $data['proof_note'] ?? null,
+        ]);
+        $order->update([
+            'proof_status' => 'pending',
+            'proof_note' => null,
+            'proof_requested_at' => now(),
+            'proof_approved_at' => null,
+        ]);
+        $order->addLog('Proof dikirim ke pelanggan', $data['proof_note'] ?? null, 'admin', auth()->id());
+        Notifier::proofReady($order);
+
+        return back()->with('status', 'Proof dikirim ke pelanggan untuk disetujui.');
+    }
+
+    /** Unduh berkas pesanan (artwork/proof) dari penyimpanan privat. */
+    public function file(Order $order, OrderFile $file)
+    {
+        abort_unless($file->order_id === $order->id, 404);
+
+        return Storage::disk('local')->response($file->path, $file->original_name);
     }
 
     public function destroy(Order $order): RedirectResponse
@@ -246,6 +288,10 @@ class OrderController extends Controller
             } else {
                 Storage::disk('local')->delete($order->payment_proof);
             }
+        }
+
+        foreach ($order->files as $file) {
+            Storage::disk('local')->delete($file->path);
         }
 
         $order->delete();

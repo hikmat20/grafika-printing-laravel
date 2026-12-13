@@ -43,6 +43,103 @@ class OrderPaymentTest extends TestCase
         return User::where('is_admin', true)->firstOrFail();
     }
 
+    public function test_checkout_mengunggah_file_desain(): void
+    {
+        Storage::fake('local');
+
+        $this->post('/keranjang', ['slug' => 'fotocopy', 'qty' => 1]);
+        $this->post('/checkout', [
+            'customer_name' => 'Siti',
+            'customer_phone' => '081234567890',
+            'artwork_note' => 'Warna biru Pantone 286',
+            'artwork_files' => [
+                UploadedFile::fake()->create('desain.pdf', 120, 'application/pdf'),
+                UploadedFile::fake()->image('logo.png'),
+            ],
+        ])->assertRedirectContains('https://wa.me/');
+
+        $order = Order::with('files')->firstOrFail();
+        $this->assertCount(2, $order->files);
+        $this->assertSame('artwork', $order->files->first()->type);
+        $this->assertSame('Warna biru Pantone 286', $order->files->first()->note);
+        Storage::disk('local')->assertExists($order->files->first()->path);
+        $this->assertDatabaseHas('order_status_logs', ['order_id' => $order->id, 'title' => 'File desain diunggah']);
+    }
+
+    public function test_admin_mengirim_proof_lalu_pelanggan_menyetujui(): void
+    {
+        Storage::fake('local');
+        $order = $this->order();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post(route('admin.orders.proof.store', $order), [
+            'proof_file' => UploadedFile::fake()->image('proof.png'),
+            'proof_note' => 'Mohon cek warna',
+        ])->assertRedirect();
+
+        $order->refresh();
+        $this->assertSame('pending', $order->proof_status);
+        $proof = $order->files()->where('type', 'proof')->firstOrFail();
+        Storage::disk('local')->assertExists($proof->path);
+
+        $this->actingAs($admin)->get(route('admin.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Persetujuan desain')
+            ->assertSee('Kirim proof baru');
+
+        $this->get('/status-pesanan?kode='.$order->code.'&token='.$order->tracking_token)
+            ->assertOk()
+            ->assertSee('Persetujuan desain')
+            ->assertSee('Setujui proof');
+
+        $this->get(route('order.files.show', ['order' => $order, 'file' => $proof, 'token' => $order->tracking_token]))->assertOk();
+
+        $this->post(route('order.proof.respond', $order), [
+            'token' => $order->tracking_token,
+            'action' => 'approve',
+        ])->assertRedirect();
+
+        $order->refresh();
+        $this->assertSame('approved', $order->proof_status);
+        $this->assertNotNull($order->proof_approved_at);
+        $this->assertDatabaseHas('order_status_logs', ['order_id' => $order->id, 'title' => 'Proof disetujui pelanggan']);
+    }
+
+    public function test_pelanggan_meminta_revisi_proof(): void
+    {
+        Storage::fake('local');
+        $order = $this->order(['proof_status' => 'pending']);
+        $order->files()->create([
+            'uploaded_by' => 'admin', 'type' => 'proof', 'path' => 'order-files/proof.pdf',
+            'original_name' => 'proof.pdf', 'mime' => 'application/pdf', 'size' => 10,
+        ]);
+        Storage::disk('local')->put('order-files/proof.pdf', 'x');
+
+        $this->post(route('order.proof.respond', $order), [
+            'token' => $order->tracking_token,
+            'action' => 'revision',
+            'note' => 'Warna terlalu gelap',
+        ])->assertRedirect();
+
+        $order->refresh();
+        $this->assertSame('revision', $order->proof_status);
+        $this->assertSame('Warna terlalu gelap', $order->proof_note);
+    }
+
+    public function test_berkas_pesanan_tidak_bisa_diakses_tanpa_verifikasi(): void
+    {
+        Storage::fake('local');
+        $order = $this->order();
+        $file = $order->files()->create([
+            'uploaded_by' => 'customer', 'type' => 'artwork', 'path' => 'order-files/a.pdf',
+            'original_name' => 'a.pdf', 'mime' => 'application/pdf', 'size' => 10,
+        ]);
+        Storage::disk('local')->put('order-files/a.pdf', 'x');
+
+        $this->get(route('order.files.show', ['order' => $order, 'file' => $file]))->assertForbidden();
+        $this->get(route('order.files.show', ['order' => $order, 'file' => $file, 'hp' => '7890']))->assertOk();
+    }
+
     public function test_checkout_menyimpan_metode_pembayaran_dan_token_lacak(): void
     {
         $this->post('/keranjang', ['slug' => 'fotocopy', 'qty' => 10]);

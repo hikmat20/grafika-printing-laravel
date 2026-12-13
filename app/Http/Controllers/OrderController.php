@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\OrderFile;
 use App\Models\Region;
 use App\Support\Cart;
 use App\Support\Notifier;
@@ -33,6 +34,9 @@ class OrderController extends Controller
             'postal' => ['nullable', 'digits:5'],
             'courier' => ['required_if:delivery,ship', 'nullable', 'string', 'max:60'],
             'payment_method' => ['nullable', Rule::in(array_keys(Order::PAYMENT_METHODS))],
+            'artwork_files' => ['nullable', 'array', 'max:5'],
+            'artwork_files.*' => ['file', 'max:5120', 'extensions:pdf,jpg,jpeg,png,webp,ai,cdr,psd,zip'],
+            'artwork_note' => ['nullable', 'string', 'max:500'],
         ], [
             'customer_phone.regex' => 'Nomor WhatsApp tidak valid.',
             'region.required_if' => 'Pilih kota tujuan.',
@@ -40,7 +44,15 @@ class OrderController extends Controller
             'address.min' => 'Alamat terlalu singkat. Tulis jalan, nomor, RT/RW, dan kecamatan.',
             'courier.required_if' => 'Pilih layanan pengiriman.',
             'postal.digits' => 'Kode pos harus 5 angka.',
+            'artwork_files.max' => 'Maksimal 5 file desain.',
+            'artwork_files.*.max' => 'Ukuran tiap file maksimal 5 MB.',
+            'artwork_files.*.extensions' => 'Format file harus PDF, JPG, PNG, WEBP, AI, CDR, PSD, atau ZIP.',
         ]);
+
+        $artworkBytes = collect($request->file('artwork_files', []) ?: [])->sum(fn ($file) => $file->getSize());
+        if ($artworkBytes > 20 * 1024 * 1024) {
+            return back()->withInput()->withErrors(['artwork_files' => 'Total ukuran file desain maksimal 20 MB.']);
+        }
 
         $lines = $cart->lines();
         if ($lines->isEmpty()) {
@@ -117,6 +129,27 @@ class OrderController extends Controller
             return $order;
         });
 
+        $artworkFiles = $request->file('artwork_files', []);
+        foreach (is_array($artworkFiles) ? $artworkFiles : [] as $file) {
+            if (! $file) {
+                continue;
+            }
+            $path = $file->store('order-files/'.$order->id, 'local');
+            $order->files()->create([
+                'uploaded_by' => 'customer',
+                'type' => 'artwork',
+                'path' => $path,
+                'original_name' => $file->getClientOriginalName(),
+                'mime' => $file->getClientMimeType(),
+                'size' => $file->getSize(),
+                'note' => $data['artwork_note'] ?? null,
+            ]);
+        }
+        if (is_array($artworkFiles) && count($artworkFiles)) {
+            $note = $data['artwork_note'] ?? '';
+            $order->addLog('File desain diunggah', count($artworkFiles).' file'.($note !== '' ? ' · '.$note : ''), 'customer');
+        }
+
         $cart->clear();
         Notifier::newOrder($order);
         Notifier::orderCreated($order);
@@ -151,7 +184,7 @@ class OrderController extends Controller
         $accessDenied = false;
         $relatedOrders = collect();
         if ($code !== '') {
-            $found = Order::with(['items', 'region', 'logs.user'])->where('code', $code)->first();
+            $found = Order::with(['items', 'region', 'logs.user', 'files'])->where('code', $code)->first();
             if ($found) {
                 $byToken = $found->tracking_token && $token !== '' && hash_equals($found->tracking_token, $token);
                 $byPhone = strlen($phoneKey) === 4
@@ -235,9 +268,46 @@ class OrderController extends Controller
         return Storage::disk('local')->response($order->payment_proof);
     }
 
-    /** Invoice/halaman cetak pesanan untuk pelanggan. */
-    public function invoice(Request $request, Order $order): View
+    /** Unduh berkas pesanan (artwork/proof) sebagai pelanggan terverifikasi. */
+    public function file(Request $request, Order $order, OrderFile $file)
     {
+        $this->ensureOrderAccess($request, $order);
+        abort_unless($file->order_id === $order->id, 404);
+
+        return Storage::disk('local')->response($file->path, $file->original_name);
+    }
+
+    /** Pelanggan menyetujui proof atau meminta revisi. */
+    public function respondProof(Request $request, Order $order): RedirectResponse
+    {
+        $this->ensureOrderAccess($request, $order);
+
+        if ($order->proof_status !== 'pending') {
+            return back()->withErrors(['proof' => 'Proof ini sudah diputuskan atau belum tersedia.']);
+        }
+
+        $data = $request->validate([
+            'action' => ['required', 'in:approve,revision'],
+            'note' => ['required_if:action,revision', 'nullable', 'string', 'max:500'],
+        ], [
+            'note.required_if' => 'Tuliskan bagian yang perlu direvisi.',
+        ]);
+
+        if ($data['action'] === 'approve') {
+            $order->update(['proof_status' => 'approved', 'proof_note' => null, 'proof_approved_at' => now()]);
+            $order->addLog('Proof disetujui pelanggan', null, 'customer');
+            Notifier::proofResponse($order, true);
+        } else {
+            $order->update(['proof_status' => 'revision', 'proof_note' => $data['note']]);
+            $order->addLog('Pelanggan meminta revisi proof', $data['note'], 'customer');
+            Notifier::proofResponse($order, false);
+        }
+
+        return back()->with('status', 'Terima kasih, tanggapan proof sudah dikirim.');
+    }
+
+    /** Invoice/halaman cetak pesanan untuk pelanggan. */
+    public function invoice(Request $request, Order $order): View    {
         $this->ensureOrderAccess($request, $order);
 
         return view('pages.invoice', [

@@ -34,6 +34,8 @@ Route::get('/status-pesanan', [OrderController::class, 'status'])->middleware('t
 Route::post('/status-pesanan/{order}/bukti-bayar', [OrderController::class, 'paymentProof'])->middleware('throttle:10,1')->name('order.paymentProof');
 Route::get('/status-pesanan/{order}/invoice', [OrderController::class, 'invoice'])->middleware('throttle:20,1')->name('order.invoice');
 Route::get('/status-pesanan/{order}/bukti-bayar', [OrderController::class, 'paymentProofFile'])->middleware('throttle:20,1')->name('order.paymentProofFile');
+Route::get('/status-pesanan/{order}/berkas/{file}', [OrderController::class, 'file'])->middleware('throttle:30,1')->name('order.files.show');
+Route::post('/status-pesanan/{order}/proof', [OrderController::class, 'respondProof'])->middleware('throttle:10,1')->name('order.proof.respond');
 Route::post('/status-pesanan/{order}/konfirmasi', [OrderController::class, 'confirmReceived'])->middleware('throttle:10,1')->name('order.confirmReceived');
 
 /* ------------------------------- Autentikasi ----------------------------- */
@@ -88,6 +90,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('orders/export', [Admin\OrderController::class, 'export'])->name('orders.export');
         Route::get('orders/{order}', [Admin\OrderController::class, 'show'])->name('orders.show');
         Route::get('orders/{order}/payment-proof', [Admin\OrderController::class, 'paymentProof'])->name('orders.paymentProof');
+        Route::get('orders/{order}/files/{file}', [Admin\OrderController::class, 'file'])->name('orders.files.show');
+        Route::post('orders/{order}/proof', [Admin\OrderController::class, 'uploadProof'])->name('orders.proof.store');
         Route::patch('orders/{order}', [Admin\OrderController::class, 'update'])->name('orders.update');
         Route::patch('orders/{order}/payment', [Admin\OrderController::class, 'updatePayment'])->name('orders.payment.update');
         Route::patch('orders/{order}/adjustment', [Admin\OrderController::class, 'adjustTotal'])->name('orders.adjustment');

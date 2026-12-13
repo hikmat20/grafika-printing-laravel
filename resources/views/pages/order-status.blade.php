@@ -162,6 +162,62 @@
                 @endif
             </div>
 
+            @php
+                $artworks = $order->files->where('type', 'artwork');
+                $proofs = $order->files->where('type', 'proof');
+                $fileUrl = fn ($file) => route('order.files.show', array_filter([
+                    'order' => $order, 'file' => $file, 'token' => $token ?: null, 'hp' => $token ? null : $phoneKey,
+                ]));
+            @endphp
+
+            @if($order->files->isNotEmpty())
+                <div class="summary-card mt-3">
+                    <h3 class="h6">Berkas pesanan</h3>
+                    @foreach([['File desain Anda', $artworks], ['Proof dari admin', $proofs]] as [$groupTitle, $group])
+                        @if($group->isNotEmpty())
+                            <h4 class="h6 mt-3" style="font-size:.82rem">{{ $groupTitle }}</h4>
+                            <ul class="list-unstyled mb-0">
+                                @foreach($group as $file)
+                                    <li class="summary-row">
+                                        <a href="{{ $fileUrl($file) }}" target="_blank" rel="noopener">{{ $file->original_name }}</a>
+                                        <span class="text-muted-x">{{ $file->humanSize() }}</span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    @endforeach
+                </div>
+            @endif
+
+            @if($order->proof_status)
+                <div class="summary-card mt-3">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <h3 class="h6 mb-0">Persetujuan desain</h3>
+                        <span class="pay-badge {{ ['pending' => 'is-pending', 'approved' => 'is-paid', 'revision' => 'is-refunded'][$order->proof_status] ?? 'is-unpaid' }}">{{ $order->proofStatusLabel() }}</span>
+                    </div>
+
+                    @if($order->proof_status === 'pending')
+                        <p class="mt-2 mb-2">Periksa proof di atas. Setujui bila sudah sesuai, atau minta revisi dengan menjelaskan bagian yang perlu diubah.</p>
+                        <form class="pay-upload" method="post" action="{{ route('order.proof.respond', $order) }}">
+                            @csrf
+                            @if($token)<input type="hidden" name="token" value="{{ $token }}">@else<input type="hidden" name="hp" value="{{ $phoneKey }}">@endif
+                            <label class="form-label" for="note">Catatan revisi (wajib bila minta revisi)</label>
+                            <textarea class="form-control" id="note" name="note" rows="2" maxlength="500" placeholder="Contoh: warna logo terlalu gelap, mohon dinaikkan kontrasnya"></textarea>
+                            @error('note')<div class="field-error">{{ $message }}</div>@enderror
+                            @error('proof')<div class="field-error">{{ $message }}</div>@enderror
+                            <div class="d-flex flex-wrap gap-2">
+                                <button class="btn btn-brand" type="submit" name="action" value="approve"><i data-lucide="check" class="i"></i> Setujui proof</button>
+                                <button class="btn btn-outline-brand" type="submit" name="action" value="revision"><i data-lucide="rotate-ccw" class="i"></i> Minta revisi</button>
+                            </div>
+                        </form>
+                    @elseif($order->proof_status === 'revision')
+                        <p class="mt-2 mb-0">Revisi diminta{{ $order->proof_note ? ': '.$order->proof_note : '.' }} Admin akan mengirim proof baru.</p>
+                    @elseif($order->proof_status === 'approved')
+                        <p class="mt-2 mb-0">Proof disetujui{{ $order->proof_approved_at ? ' pada '.$order->proof_approved_at->format('d M Y, H:i') : '' }}. Pesanan siap dikerjakan.</p>
+                    @endif
+                </div>
+            @endif
+
             @if(setting('tenant.payment.refundPolicy'))
                 <div class="summary-card mt-3">
                     <h3 class="h6">Pembatalan &amp; refund</h3>
