@@ -42,6 +42,7 @@ Route::post('/keluar', [AuthController::class, 'logout'])->middleware('auth')->n
 /* ------------------------------- Panel admin ----------------------------- */
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::middleware('admin.permission:dashboard')->get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
+    Route::patch('notifications/read-all', [Admin\NotificationController::class, 'readAll'])->name('notifications.readAll');
 
     Route::middleware('admin.permission:categories')->group(function () {
         Route::patch('categories/reorder', [Admin\CategoryController::class, 'reorder'])->name('categories.reorder');
@@ -82,12 +83,14 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('orders/{order}', [Admin\OrderController::class, 'show'])->name('orders.show');
         Route::patch('orders/{order}', [Admin\OrderController::class, 'update'])->name('orders.update');
         Route::delete('orders/{order}', [Admin\OrderController::class, 'destroy'])->name('orders.destroy');
+        Route::patch('notifications/orders/{order}', [Admin\NotificationController::class, 'readOrder'])->name('notifications.orders.read');
     });
     Route::middleware('admin.permission:messages')->group(function () {
         Route::get('messages', [Admin\MessageController::class, 'index'])->name('messages.index');
         Route::patch('messages/read-all', [Admin\MessageController::class, 'markAllRead'])->name('messages.readAll');
         Route::patch('messages/{message}', [Admin\MessageController::class, 'update'])->name('messages.update');
         Route::delete('messages/{message}', [Admin\MessageController::class, 'destroy'])->name('messages.destroy');
+        Route::patch('notifications/messages/{message}', [Admin\NotificationController::class, 'readMessage'])->name('notifications.messages.read');
     });
     Route::middleware('admin.permission:shipping')->group(function () {
         Route::get('shipping', [Admin\ShippingController::class, 'edit'])->name('shipping.edit');

@@ -26,13 +26,20 @@ class Order extends Model
     ];
 
     protected $fillable = [
-        'code', 'customer_name', 'customer_phone', 'note', 'status', 'subtotal', 'shipping_cost', 'total',
+        'code', 'customer_name', 'customer_phone', 'note', 'status', 'read_at', 'subtotal', 'shipping_cost', 'total',
         'delivery', 'region_id', 'address', 'postal', 'courier', 'courier_code', 'weight_gram', 'eta', 'resi',
     ];
 
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'read_at' => 'datetime',
+        ];
     }
 
     public function region(): BelongsTo

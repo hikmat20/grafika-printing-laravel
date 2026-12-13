@@ -50,6 +50,10 @@ class OrderController extends Controller
 
     public function show(Order $order): View
     {
+        if (! $order->read_at) {
+            $order->forceFill(['read_at' => now()])->save();
+        }
+
         return view('admin.orders.show', ['order' => $order->load(['items', 'region'])]);
     }
 

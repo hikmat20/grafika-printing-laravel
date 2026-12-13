@@ -22,6 +22,38 @@
     $newOrderCount = $canAccessAdminModule('orders')
         ? \App\Models\Order::where('status', 'diterima')->count()
         : 0;
+    $notifLimit = 6;
+    $notifTabs = [];
+    if ($canAccessAdminModule('orders')) {
+        $orderBase = \App\Models\Order::whereNull('read_at');
+        $notifTabs['orders'] = [
+            'label' => 'Pesanan',
+            'count' => (clone $orderBase)->count(),
+            'items' => (clone $orderBase)->latest()->limit($notifLimit)->get()->map(fn ($o) => [
+                'icon' => 'receipt-text',
+                'title' => 'Pesanan baru '.$o->code,
+                'text' => $o->customer_name.' · '.rupiah((int) $o->total),
+                'time' => $o->created_at,
+                'readUrl' => route('admin.notifications.orders.read', $o),
+            ])->all(),
+            'moreUrl' => route('admin.orders.index'),
+        ];
+    }
+    if ($canAccessAdminModule('messages')) {
+        $messageBase = \App\Models\ContactMessage::where('is_read', false);
+        $notifTabs['messages'] = [
+            'label' => 'Pesan',
+            'count' => (clone $messageBase)->count(),
+            'items' => (clone $messageBase)->latest()->limit($notifLimit)->get()->map(fn ($m) => [
+                'icon' => 'mail',
+                'title' => $m->subject ?: 'Pesan kontak baru',
+                'text' => $m->name.' · '.\Illuminate\Support\Str::limit((string) $m->message, 60),
+                'time' => $m->created_at,
+                'readUrl' => route('admin.notifications.messages.read', $m),
+            ])->all(),
+            'moreUrl' => route('admin.messages.index'),
+        ];
+    }
     $moduleMap = defined(\App\Models\User::class.'::ADMIN_MODULES')
         ? \App\Models\User::ADMIN_MODULES
         : [
@@ -105,6 +137,7 @@
                 <span></span><span></span><span></span>
             </button>
             <strong>{{ setting('tenant.shortName', 'Admin') }} · Admin</strong>
+            @include('admin._notifications')
         </div>
         <button class="admin-side-backdrop" type="button" aria-label="Tutup menu" tabindex="-1"></button>
         @if(session('status'))
@@ -157,6 +190,42 @@
                     toggle.setAttribute('aria-label', 'Tampilkan menu');
                 }
             });
+        }
+        var notif = document.querySelector('[data-notif]');
+        if (notif) {
+            var notifToggle = notif.querySelector('[data-notif-toggle]');
+            var notifPanel = notif.querySelector('[data-notif-panel]');
+            var setNotif = function (open) {
+                if (!notifToggle || !notifPanel) return;
+                notifPanel.hidden = !open;
+                notifToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                notif.classList.toggle('is-open', open);
+            };
+            if (notifToggle && notifPanel) {
+                notifToggle.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                    setNotif(notifPanel.hidden);
+                });
+                document.addEventListener('click', function (event) {
+                    if (!notif.contains(event.target)) setNotif(false);
+                });
+                document.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape') setNotif(false);
+                });
+                notif.querySelectorAll('[data-notif-tab]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var key = btn.getAttribute('data-notif-tab');
+                        notif.querySelectorAll('[data-notif-tab]').forEach(function (other) {
+                            var on = other === btn;
+                            other.classList.toggle('is-active', on);
+                            other.setAttribute('aria-selected', on ? 'true' : 'false');
+                        });
+                        notif.querySelectorAll('[data-notif-content]').forEach(function (content) {
+                            content.hidden = content.getAttribute('data-notif-content') !== key;
+                        });
+                    });
+                });
+            }
         }
         var toast = document.querySelector('[data-save-toast]');
         if (!toast) return;

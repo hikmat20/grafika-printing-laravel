@@ -94,6 +94,82 @@ class AdminTest extends TestCase
             ->assertSee('1 pesanan baru', false);
     }
 
+    public function test_lonceng_notifikasi_menampilkan_pesanan_dan_pesan_belum_dibaca(): void
+    {
+        Order::create([
+            'code' => 'ORD-NOTIF-001',
+            'customer_name' => 'Pelanggan Notif',
+            'customer_phone' => '081234567890',
+            'status' => 'diterima',
+            'total' => 150000,
+        ]);
+        ContactMessage::create([
+            'name' => 'Pengirim Notif',
+            'phone' => '081200000000',
+            'subject' => 'Tanya notifikasi',
+            'message' => 'Apakah pesanan saya sudah diproses?',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($this->admin())->get('/admin')
+            ->assertOk()
+            ->assertSee('data-notif-toggle', false)
+            ->assertSee('Notifikasi (2 belum dibaca)', false)
+            ->assertSee('Pesanan <span>1</span>', false)
+            ->assertSee('Pesan <span>1</span>', false)
+            ->assertSee('ORD-NOTIF-001', false)
+            ->assertSee('Tanya notifikasi', false);
+    }
+
+    public function test_notifikasi_pesanan_dan_pesan_ditandai_dibaca_saat_dibuka(): void
+    {
+        $order = Order::create([
+            'code' => 'ORD-NOTIF-002',
+            'customer_name' => 'Pelanggan Notif 2',
+            'customer_phone' => '081234567890',
+            'status' => 'diterima',
+            'total' => 50000,
+        ]);
+        $message = ContactMessage::create([
+            'name' => 'Pengirim Notif 2',
+            'message' => 'Mohon dibalas.',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($this->admin());
+
+        $this->patch(route('admin.notifications.orders.read', $order))
+            ->assertRedirect(route('admin.orders.show', $order));
+        $this->assertNotNull($order->fresh()->read_at);
+
+        $this->patch(route('admin.notifications.messages.read', $message))
+            ->assertRedirect(route('admin.messages.index'));
+        $this->assertTrue($message->fresh()->is_read);
+    }
+
+    public function test_tandai_semua_notifikasi_dibaca(): void
+    {
+        $order = Order::create([
+            'code' => 'ORD-NOTIF-003',
+            'customer_name' => 'Pelanggan Notif 3',
+            'customer_phone' => '081234567890',
+            'status' => 'diterima',
+            'total' => 25000,
+        ]);
+        $message = ContactMessage::create([
+            'name' => 'Pengirim Notif 3',
+            'message' => 'Halo.',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($this->admin())
+            ->patch(route('admin.notifications.readAll'))
+            ->assertRedirect();
+
+        $this->assertNotNull($order->fresh()->read_at);
+        $this->assertTrue($message->fresh()->is_read);
+    }
+
     public function test_login_admin(): void
     {
         $this->post('/masuk', ['email' => config('grafika.admin.email'), 'password' => config('grafika.admin.password')])
