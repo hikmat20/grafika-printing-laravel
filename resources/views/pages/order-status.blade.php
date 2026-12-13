@@ -153,6 +153,17 @@
                             <button class="btn btn-brand" type="submit">Kirim bukti pembayaran</button>
                         </form>
                     @endif
+
+                    @if(\App\Support\DevDummy::payment())
+                        <div class="pay-upload" style="border-top-color:#F59E0B">
+                            <p class="form-note mb-0"><strong>Mode development:</strong> tombol ini mensimulasikan pembayaran berhasil tanpa gateway sungguhan.</p>
+                            <form method="post" action="{{ route('order.dummyPayment', $order) }}">
+                                @csrf
+                                @if($token)<input type="hidden" name="token" value="{{ $token }}">@else<input type="hidden" name="hp" value="{{ $phoneKey }}">@endif
+                                <button class="btn btn-outline-brand" type="submit"><i data-lucide="flask-conical" class="i"></i> Simulasikan pembayaran berhasil</button>
+                            </form>
+                        </div>
+                    @endif
                 @endif
 
                 @if(! $order->isCancelled())

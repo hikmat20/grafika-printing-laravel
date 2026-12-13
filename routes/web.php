@@ -36,6 +36,7 @@ Route::get('/status-pesanan/{order}/invoice', [OrderController::class, 'invoice'
 Route::get('/status-pesanan/{order}/bukti-bayar', [OrderController::class, 'paymentProofFile'])->middleware('throttle:20,1')->name('order.paymentProofFile');
 Route::get('/status-pesanan/{order}/berkas/{file}', [OrderController::class, 'file'])->middleware('throttle:30,1')->name('order.files.show');
 Route::post('/status-pesanan/{order}/proof', [OrderController::class, 'respondProof'])->middleware('throttle:10,1')->name('order.proof.respond');
+Route::post('/status-pesanan/{order}/dummy-payment', [OrderController::class, 'simulatePayment'])->middleware('throttle:10,1')->name('order.dummyPayment');
 Route::post('/status-pesanan/{order}/konfirmasi', [OrderController::class, 'confirmReceived'])->middleware('throttle:10,1')->name('order.confirmReceived');
 
 /* ------------------------------- Autentikasi ----------------------------- */

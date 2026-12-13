@@ -13,4 +13,11 @@ return [
         'token' => env('FONNTE_TOKEN'),
     ],
 
+    // API tiruan khusus development. Tidak pernah aktif di produksi.
+    'dev_dummy' => [
+        'enabled' => env('DEV_DUMMY_API', false),
+        'payment_driver' => env('PAYMENT_DRIVER', 'manual'),
+        'courier_driver' => env('COURIER_DRIVER', 'manual'),
+    ],
+
 ];

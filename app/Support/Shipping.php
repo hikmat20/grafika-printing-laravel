@@ -40,6 +40,10 @@ class Shipping
      */
     public function quotes(Region $region, int $billKg): array
     {
+        if (DevDummy::courier()) {
+            return $this->dummyQuotes($region, $billKg);
+        }
+
         $group = setting('shipping.groups.'.$region->group);
         if (! is_array($group) || ! is_numeric($group['factor'] ?? null)) {
             return [];
@@ -89,6 +93,13 @@ class Shipping
      */
     public function allCourierServices(): array
     {
+        if (DevDummy::courier()) {
+            return [
+                ['id' => 'dummy:reg', 'label' => 'Dummy REG (dev)', 'note' => 'Tarif simulasi', 'eta' => '2–3 hari'],
+                ['id' => 'dummy:instant', 'label' => 'Dummy Instant (dev)', 'note' => 'Tarif simulasi', 'eta' => 'Hari ini'],
+            ];
+        }
+
         $out = [];
         foreach ((array) setting('shipping.couriers', []) as $c) {
             foreach ((array) ($c['services'] ?? []) as $s) {
@@ -104,9 +115,28 @@ class Shipping
         return $out;
     }
 
-    protected function etaText(array $days, int $add): string
+    /** Tarif palsu khusus development; mengikuti faktor zona agar variasinya tetap teruji. */
+    protected function dummyQuotes(Region $region, int $billKg): array
     {
-        $a = (int) ($days[0] ?? 0) + $add;
+        $group = (array) setting('shipping.groups.'.$region->group, []);
+        $factor = is_numeric($group['factor'] ?? null) ? (float) $group['factor'] : 1.0;
+        $add = (int) ($group['etaAdd'] ?? 0);
+        $round = fn (float $value) => (int) (ceil($value / 500 - 1e-9) * 500);
+
+        return [
+            [
+                'id' => 'dummy:reg', 'label' => 'Dummy REG (dev)', 'note' => 'Tarif simulasi',
+                'eta' => $this->etaText([2, 3], $add), 'cost' => $round((9000 + 4000 * $billKg) * $factor),
+            ],
+            [
+                'id' => 'dummy:instant', 'label' => 'Dummy Instant (dev)', 'note' => 'Tarif simulasi',
+                'eta' => $this->etaText([0, 0], $add), 'cost' => $round((16000 + 6000 * $billKg) * $factor),
+            ],
+        ];
+    }
+
+    protected function etaText(array $days, int $add): string
+    {        $a = (int) ($days[0] ?? 0) + $add;
         $b = (int) ($days[1] ?? $days[0] ?? 0) + $add;
         if ($a === 0 && $b === 0) {
             return 'Hari ini';

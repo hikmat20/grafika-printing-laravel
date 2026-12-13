@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\OrderFile;
 use App\Models\Region;
 use App\Support\Cart;
+use App\Support\DevDummy;
 use App\Support\Notifier;
 use App\Support\Payment;
 use App\Support\Shipping;
@@ -304,6 +305,30 @@ class OrderController extends Controller
         }
 
         return back()->with('status', 'Terima kasih, tanggapan proof sudah dikirim.');
+    }
+
+    /** Simulasi pembayaran berhasil. Hanya tersedia di development. */
+    public function simulatePayment(Request $request, Order $order): RedirectResponse
+    {
+        abort_unless(DevDummy::payment(), 404);
+        $this->ensureOrderAccess($request, $order);
+
+        if ($order->isPaid()) {
+            return back()->with('status', 'Pesanan ini sudah lunas.');
+        }
+        if ($order->isCancelled()) {
+            return back()->withErrors(['proof' => 'Pesanan sudah dibatalkan.']);
+        }
+
+        $order->update([
+            'payment_status' => 'paid',
+            'paid_at' => now(),
+            'payment_reference' => 'DUMMY-'.Str::upper(Str::random(6)),
+        ]);
+        $order->addLog('Pembayaran dummy diterima', 'Simulasi API development.', 'system');
+        Notifier::paymentStatus($order, true);
+
+        return back()->with('status', 'Pembayaran dummy berhasil disimulasikan.');
     }
 
     /** Invoice/halaman cetak pesanan untuk pelanggan. */

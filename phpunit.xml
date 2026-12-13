@@ -28,5 +28,8 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="DEV_DUMMY_API" value="false"/>
+        <env name="PAYMENT_DRIVER" value="manual"/>
+        <env name="COURIER_DRIVER" value="manual"/>
     </php>
 </phpunit>
