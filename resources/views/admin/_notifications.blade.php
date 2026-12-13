@@ -28,7 +28,7 @@
                 <button type="button" role="tab" id="notif-tab-{{ $key }}" aria-controls="notif-panel-{{ $key }}"
                         aria-selected="{{ $key === $notifFirst ? 'true' : 'false' }}"
                         class="admin-notif-tab {{ $key === $notifFirst ? 'is-active' : '' }}" data-notif-tab="{{ $key }}">
-                    {{ $tab['label'] }} <span>{{ $tab['count'] }}</span>
+                    <i data-lucide="{{ $tab['icon'] }}" class="i"></i>{{ $tab['label'] }} <span>{{ $tab['count'] }}</span>
                 </button>
             @endforeach
         </div>

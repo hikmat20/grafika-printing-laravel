@@ -28,6 +28,7 @@
         $orderBase = \App\Models\Order::whereNull('read_at');
         $notifTabs['orders'] = [
             'label' => 'Pesanan',
+            'icon' => 'receipt-text',
             'count' => (clone $orderBase)->count(),
             'items' => (clone $orderBase)->latest()->limit($notifLimit)->get()->map(fn ($o) => [
                 'icon' => 'receipt-text',
@@ -43,6 +44,7 @@
         $messageBase = \App\Models\ContactMessage::where('is_read', false);
         $notifTabs['messages'] = [
             'label' => 'Pesan',
+            'icon' => 'mail',
             'count' => (clone $messageBase)->count(),
             'items' => (clone $messageBase)->latest()->limit($notifLimit)->get()->map(fn ($m) => [
                 'icon' => 'mail',

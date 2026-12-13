@@ -220,6 +220,7 @@ body.admin { background: #F4F6FA; font-family: var(--font); color: var(--c-text)
     border: 0; border-radius: 9px 9px 0 0; background: none; color: var(--c-muted);
     font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer;
 }
+.admin-notif-tab .i { width: 15px; height: 15px; }
 .admin-notif-tab span {
     display: inline-grid; place-items: center; min-width: 1.3rem; height: 1.3rem;
     padding: 0 .3rem; border-radius: 999px; background: #E9EEF6; color: var(--c-muted);
