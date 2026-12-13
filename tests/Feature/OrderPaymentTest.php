@@ -80,6 +80,7 @@ class OrderPaymentTest extends TestCase
     public function test_halaman_lacak_memerlukan_kode_dan_verifikasi(): void
     {
         $order = $this->order();
+        $other = $this->order();
 
         $this->get('/status-pesanan?kode='.$order->code)
             ->assertOk()
@@ -92,7 +93,8 @@ class OrderPaymentTest extends TestCase
 
         $this->get('/status-pesanan?kode='.$order->code.'&hp=7890')
             ->assertOk()
-            ->assertSee($order->customer_name);
+            ->assertSee($order->customer_name)
+            ->assertSee($other->code);
 
         $this->get('/status-pesanan?kode='.$order->code.'&token='.$order->tracking_token)
             ->assertOk()

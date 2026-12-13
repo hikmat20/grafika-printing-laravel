@@ -52,6 +52,7 @@
                         <h2 class="h5 mb-3">Data pemesan</h2>
                         <div class="mb-3"><label class="form-label" for="customer_name">Nama</label><input class="form-control" id="customer_name" name="customer_name" value="{{ old('customer_name') }}" required>@error('customer_name')<div class="field-error">{{ $message }}</div>@enderror</div>
                         <div class="mb-3"><label class="form-label" for="customer_phone">Nomor WhatsApp</label><input class="form-control" id="customer_phone" name="customer_phone" inputmode="tel" value="{{ old('customer_phone') }}" placeholder="0812xxxxxxx" required>@error('customer_phone')<div class="field-error">{{ $message }}</div>@enderror</div>
+                        <div class="mb-3"><label class="form-label" for="customer_email">Email (opsional)</label><input class="form-control" id="customer_email" name="customer_email" type="email" value="{{ old('customer_email') }}" placeholder="nama@email.com">@error('customer_email')<div class="field-error">{{ $message }}</div>@enderror</div>
 
                         @php $delivery = old('delivery', $pickup ? 'pickup' : 'ship'); @endphp
                         <fieldset class="mb-3">

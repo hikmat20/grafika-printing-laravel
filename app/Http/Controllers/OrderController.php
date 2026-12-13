@@ -25,6 +25,7 @@ class OrderController extends Controller
         $data = $request->validate([
             'customer_name' => ['required', 'string', 'max:100'],
             'customer_phone' => ['required', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{8,}$/'],
+            'customer_email' => ['nullable', 'email', 'max:150'],
             'note' => ['nullable', 'string', 'max:1000'],
             'delivery' => ['nullable', 'in:pickup,ship'],
             'region' => ['required_if:delivery,ship', 'nullable', 'string', 'exists:regions,slug'],
@@ -75,6 +76,7 @@ class OrderController extends Controller
                 'code' => Order::generateCode(),
                 'customer_name' => $data['customer_name'],
                 'customer_phone' => $data['customer_phone'],
+                'customer_email' => $data['customer_email'] ?? null,
                 'note' => $data['note'] ?? null,
                 'status' => 'diterima',
                 'payment_method' => $paymentMethod,
@@ -140,6 +142,7 @@ class OrderController extends Controller
 
         $order = null;
         $accessDenied = false;
+        $relatedOrders = collect();
         if ($code !== '') {
             $found = Order::with(['items', 'region', 'logs.user'])->where('code', $code)->first();
             if ($found) {
@@ -148,6 +151,11 @@ class OrderController extends Controller
                     && str_ends_with(preg_replace('/\D+/', '', $found->customer_phone), $phoneKey);
                 if ($byToken || $byPhone) {
                     $order = $found;
+                    $relatedOrders = Order::where('customer_phone', $found->customer_phone)
+                        ->whereKeyNot($found->id)
+                        ->latest()
+                        ->limit(5)
+                        ->get();
                 } else {
                     $accessDenied = true;
                 }
@@ -157,6 +165,7 @@ class OrderController extends Controller
         return view('pages.order-status', [
             'code' => $code,
             'order' => $order,
+            'relatedOrders' => $relatedOrders,
             'accessDenied' => $accessDenied,
             'token' => $token,
             'phoneKey' => $phoneKey,

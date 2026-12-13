@@ -103,9 +103,9 @@
         </div>
         <div class="ops-stat is-ok">
             <span class="ops-stat-ico"><i data-lucide="wallet" class="i"></i></span>
-            <span class="ops-stat-label">Omzet selesai</span>
+            <span class="ops-stat-label">Omzet lunas</span>
             <strong class="ops-stat-value">{{ rupiah($revenue) }}</strong>
-            <span class="ops-stat-meta">pesanan berstatus selesai</span>
+            <span class="ops-stat-meta">dari pesanan yang sudah dibayar</span>
         </div>
         <div class="ops-stat is-accent">
             <span class="ops-stat-ico"><i data-lucide="chart-column" class="i"></i></span>
@@ -234,7 +234,7 @@
                 <div>
                     <span class="ops-card-eyebrow"><i data-lucide="trending-up" class="i"></i> Pendapatan</span>
                     <h2>Transaksi {{ $chartDays }} hari terakhir</h2>
-                    <p>{{ rupiah($revenueInPeriod) }} dari seluruh pesanan pada periode ini.</p>
+                    <p>{{ rupiah($revenueInPeriod) }} dari pesanan yang sudah lunas pada periode ini.</p>
                 </div>
             </div>
             <div class="ops-card-body">

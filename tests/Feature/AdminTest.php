@@ -94,6 +94,31 @@ class AdminTest extends TestCase
             ->assertSee('1 pesanan baru', false);
     }
 
+    public function test_omzet_dasbor_hanya_menghitung_pesanan_lunas(): void
+    {
+        Order::create([
+            'code' => Order::generateCode(),
+            'customer_name' => 'Belum Bayar',
+            'customer_phone' => '081234567890',
+            'status' => 'diterima',
+            'payment_status' => 'unpaid',
+            'total' => 100000,
+        ]);
+        Order::create([
+            'code' => Order::generateCode(),
+            'customer_name' => 'Sudah Bayar',
+            'customer_phone' => '081234567891',
+            'status' => 'diproses',
+            'payment_status' => 'paid',
+            'paid_at' => now(),
+            'total' => 250000,
+        ]);
+
+        $response = $this->actingAs($this->admin())->get('/admin')->assertOk();
+
+        $this->assertSame(250000, (int) $response->viewData('revenue'));
+    }
+
     public function test_lonceng_notifikasi_menampilkan_pesanan_dan_pesan_belum_dibaca(): void
     {
         Order::create([

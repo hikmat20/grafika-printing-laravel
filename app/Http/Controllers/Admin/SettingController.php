@@ -173,6 +173,12 @@ class SettingController extends Controller
             'placeholder' => 'Contoh: Pesanan diproses setelah pembayaran terverifikasi.',
             'help' => 'Catatan umum di bagian pembayaran halaman pesanan.', 'rules' => ['nullable', 'string', 'max:300'],
         ],
+        'payment.refundPolicy' => [
+            'label' => 'Kebijakan pembatalan & refund', 'type' => 'textarea', 'rows' => 4,
+            'placeholder' => 'Contoh: Pembatalan sebelum produksi dikembalikan penuh. Setelah produksi berjalan, refund maksimal 50%. Kesalahan cetak dari pihak kami dicetak ulang gratis.',
+            'help' => 'Tampil di halaman lacak pesanan dan invoice agar pelanggan tahu haknya.',
+            'rules' => ['nullable', 'string', 'max:1000'],
+        ],
     ];
 
     /** Susunan kartu/bagian pada halaman pengaturan. */
@@ -210,7 +216,7 @@ class SettingController extends Controller
         [
             'id' => 'pembayaran', 'title' => 'Pembayaran', 'icon' => 'wallet',
             'desc' => 'Informasi rekening dan instruksi pembayaran manual untuk pelanggan.',
-            'fields' => ['payment.bankName', 'payment.bankAccount', 'payment.bankHolder', 'payment.transferNote', 'payment.qrisText', 'payment.note'],
+            'fields' => ['payment.bankName', 'payment.bankAccount', 'payment.bankHolder', 'payment.transferNote', 'payment.qrisText', 'payment.note', 'payment.refundPolicy'],
         ],
         [
             'id' => 'notifikasi', 'title' => 'Notifikasi', 'icon' => 'bell',

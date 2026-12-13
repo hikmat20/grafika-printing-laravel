@@ -283,6 +283,7 @@
                         <span class="ops-customer-body">
                             <strong>{{ $order->customer_name }}</strong>
                             <span>{{ $order->customer_phone }}</span>
+                            @if($order->customer_email)<span>{{ $order->customer_email }}</span>@endif
                         </span>
                     </div>
 

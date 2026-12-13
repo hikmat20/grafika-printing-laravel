@@ -154,6 +154,13 @@
                 @endif
             </div>
 
+            @if(setting('tenant.payment.refundPolicy'))
+                <div class="summary-card mt-3">
+                    <h3 class="h6">Pembatalan &amp; refund</h3>
+                    <p class="mb-0 text-muted-x">{!! nl2br(e(setting('tenant.payment.refundPolicy'))) !!}</p>
+                </div>
+            @endif
+
             <div class="summary-card mt-3">
                 <h3 class="h6">Riwayat pesanan</h3>
                 <ol class="order-log">
@@ -171,6 +178,20 @@
                     @endforelse
                 </ol>
             </div>
+
+            @if($relatedOrders->isNotEmpty())
+                <div class="summary-card mt-3">
+                    <h3 class="h6">Pesanan lain dengan nomor WhatsApp ini</h3>
+                    <ul class="list-unstyled mb-0">
+                        @foreach($relatedOrders as $related)
+                            <li class="summary-row">
+                                <a href="{{ route('order.status', array_filter(['kode' => $related->code, 'token' => $related->tracking_token])) }}">{{ $related->code }}</a>
+                                <span>{{ $related->statusLabel() }} · {{ rupiah($related->total) }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
         @endif
     </div>
 </section>

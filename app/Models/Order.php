@@ -43,7 +43,7 @@ class Order extends Model
     ];
 
     protected $fillable = [
-        'code', 'tracking_token', 'customer_name', 'customer_phone', 'note', 'status', 'read_at',
+        'code', 'tracking_token', 'customer_name', 'customer_phone', 'customer_email', 'note', 'status', 'read_at',
         'payment_method', 'payment_status', 'paid_at', 'payment_proof', 'payment_reference',
         'cancelled_at', 'cancel_reason', 'completed_at', 'customer_confirmed_at',
         'subtotal', 'shipping_cost', 'total', 'price_adjustment', 'price_adjustment_reason',

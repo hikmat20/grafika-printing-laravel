@@ -76,7 +76,7 @@ class DashboardController extends Controller
             'processingOrders' => (int) ($statusCounts['diproses'] ?? 0),
             'readyOrders' => (int) ($statusCounts['siap'] ?? 0),
             'doneOrders' => (int) ($statusCounts['selesai'] ?? 0),
-            'revenue' => (int) Order::where('status', 'selesai')->sum('total'),
+            'revenue' => (int) Order::where('payment_status', 'paid')->sum('total'),
             'serviceCount' => Service::count(),
             'unreadMessages' => ContactMessage::where('is_read', false)->count(),
             'messageCount' => ContactMessage::count(),

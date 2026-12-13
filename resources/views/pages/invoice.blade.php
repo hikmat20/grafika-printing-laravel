@@ -68,6 +68,7 @@
             <h2>Ditagihkan kepada</h2>
             <p><strong>{{ $order->customer_name }}</strong></p>
             <p>{{ $order->customer_phone }}</p>
+            @if($order->customer_email)<p>{{ $order->customer_email }}</p>@endif
             @if($order->isShipped())
                 <p>{{ $order->address }}, {{ $order->region?->label() }}{{ $order->postal ? ' '.$order->postal : '' }}</p>
             @endif

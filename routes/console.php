@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('orders:auto-complete')->daily();
 Schedule::command('orders:cancel-unpaid')->hourly();
+Schedule::command('notifications:retry')->everyFifteenMinutes();

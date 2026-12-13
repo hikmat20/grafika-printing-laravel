@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\AdminAlertMail;
+use App\Models\NotificationLog;
 use App\Models\Order;
 use App\Models\User;
 use App\Support\Notifier;
@@ -54,6 +55,55 @@ class NotificationTest extends TestCase
         Mail::assertSent(AdminAlertMail::class, fn ($m) => $m->hasTo('admin@toko.test') && str_contains($m->body, 'Siti'));
         Http::assertSent(fn ($r) => str_contains($r->url(), 'api.telegram.org/botTKN/sendMessage') && str_contains($r['text'], 'Siti'));
         Http::assertSent(fn ($r) => $r->url() === 'https://api.fonnte.com/send' && $r['target'] === '6281200001111' && $r->hasHeader('Authorization', 'FTOKEN'));
+    }
+
+    public function test_notifikasi_tercatat_dan_gagal_bisa_dikirim_ulang(): void
+    {
+        Mail::fake();
+        Http::fake(['api.fonnte.com/*' => Http::response(['status' => true])]);
+        $this->enableChannels();
+
+        Notifier::newOrder(Order::create([
+            'code' => 'SC-NOTIF-LOG',
+            'customer_name' => 'Siti',
+            'customer_phone' => '081234567890',
+            'status' => 'diterima',
+            'total' => 10000,
+        ]));
+
+        $this->assertDatabaseHas('notification_logs', ['channel' => 'whatsapp', 'status' => 'sent']);
+        $this->assertDatabaseHas('notification_logs', ['channel' => 'email', 'status' => 'sent']);
+
+        $failed = NotificationLog::create([
+            'channel' => 'whatsapp',
+            'target' => '6281234567890',
+            'body' => 'Pesan uji',
+            'status' => 'failed',
+            'error' => 'Gagal sementara',
+        ]);
+
+        $this->artisan('notifications:retry')->assertExitCode(0);
+
+        $failed->refresh();
+        $this->assertSame('sent', $failed->status);
+        $this->assertSame(1, $failed->attempts);
+        $this->assertNull($failed->error);
+    }
+
+    public function test_konfirmasi_pesanan_dikirim_ke_email_pelanggan(): void
+    {
+        Mail::fake();
+        Http::fake();
+        $this->enableChannels();
+
+        $this->post('/keranjang', ['slug' => 'fotocopy']);
+        $this->post('/checkout', [
+            'customer_name' => 'Siti',
+            'customer_phone' => '081234567890',
+            'customer_email' => 'pembeli@example.test',
+        ])->assertRedirectContains('wa.me');
+
+        Mail::assertSent(AdminAlertMail::class, fn ($m) => $m->hasTo('pembeli@example.test'));
     }
 
     public function test_tanpa_konfigurasi_tidak_ada_permintaan_keluar(): void
