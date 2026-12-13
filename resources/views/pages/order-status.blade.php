@@ -55,6 +55,9 @@
                 </ul>
                 <div class="summary-row"><span>Subtotal</span><span>{{ rupiah($order->subtotal) }}</span></div>
                 <div class="summary-row"><span>Ongkir{{ $order->courier ? ' ('.$order->courier.')' : '' }}</span><span>{{ $order->isShipped() ? rupiah($order->shipping_cost) : 'Gratis' }}</span></div>
+                @if($order->tax_amount)
+                    <div class="summary-row"><span>{{ $order->tax_label }} ({{ rtrim(rtrim(number_format((float) $order->tax_rate, 2, ',', '.'), '0'), ',') }}%)</span><span>{{ rupiah($order->tax_amount) }}</span></div>
+                @endif
                 @if($order->price_adjustment)
                     <div class="summary-row"><span>Penyesuaian harga</span><span>{{ $order->price_adjustment > 0 ? '+' : '-' }}{{ rupiah(abs($order->price_adjustment)) }}</span></div>
                 @endif
@@ -122,9 +125,14 @@
                     </ul>
 
                     @if($order->payment_proof)
+                        @php
+                            $proofUrl = str_starts_with($order->payment_proof, 'storage/')
+                                ? img($order->payment_proof)
+                                : route('order.paymentProofFile', array_filter(['order' => $order, 'token' => $token ?: null, 'hp' => $token ? null : $phoneKey]));
+                        @endphp
                         <p class="mb-1">Bukti pembayaran yang tersimpan:</p>
-                        <a href="{{ img($order->payment_proof) }}" target="_blank" rel="noopener">
-                            <img class="pay-proof" src="{{ img($order->payment_proof) }}" alt="Bukti pembayaran {{ $order->code }}">
+                        <a href="{{ $proofUrl }}" target="_blank" rel="noopener">
+                            <img class="pay-proof" src="{{ $proofUrl }}" alt="Bukti pembayaran {{ $order->code }}">
                         </a>
                     @endif
 

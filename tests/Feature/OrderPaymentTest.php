@@ -3,13 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Order;
+use App\Models\Setting;
 use App\Models\User;
 use App\Support\Courier;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class OrderPaymentTest extends TestCase
@@ -59,6 +59,33 @@ class OrderPaymentTest extends TestCase
         $this->assertNotNull($order->tracking_token);
     }
 
+    public function test_checkout_menghitung_pajak_bila_diaktifkan(): void
+    {
+        $tenant = setting('tenant');
+        $tenant['payment'] = array_merge((array) ($tenant['payment'] ?? []), [
+            'taxEnabled' => '1', 'taxRate' => '11', 'taxLabel' => 'PPN',
+        ]);
+        Setting::put('tenant', $tenant);
+
+        $this->post('/keranjang', ['slug' => 'fotocopy', 'qty' => 10]);
+        $this->post('/checkout', [
+            'customer_name' => 'Siti',
+            'customer_phone' => '081234567890',
+        ])->assertRedirectContains('https://wa.me/');
+
+        $order = Order::firstOrFail();
+        $this->assertSame(2500, (int) $order->subtotal);
+        $this->assertSame(11.0, (float) $order->tax_rate);
+        $this->assertSame(275, (int) $order->tax_amount);
+        $this->assertSame('PPN', $order->tax_label);
+        $this->assertSame(2775, (int) $order->total);
+
+        $this->get('/status-pesanan?kode='.$order->code.'&hp=7890')
+            ->assertOk()
+            ->assertSee('PPN')
+            ->assertSee('Rp 275', false);
+    }
+
     public function test_bayar_di_toko_ditolak_untuk_pengiriman(): void
     {
         $this->post('/keranjang', ['slug' => 'fotocopy', 'qty' => 10]);
@@ -103,7 +130,7 @@ class OrderPaymentTest extends TestCase
 
     public function test_unggah_bukti_pembayaran_lalu_diverifikasi_admin(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $order = $this->order();
 
         $this->post(route('order.paymentProof', $order), [
@@ -116,7 +143,10 @@ class OrderPaymentTest extends TestCase
         $this->assertSame('pending', $order->payment_status);
         $this->assertSame('TRX-123', $order->payment_reference);
         $this->assertNotNull($order->payment_proof);
-        Storage::disk('public')->assertExists(Str::after($order->payment_proof, 'storage/'));
+        Storage::disk('local')->assertExists($order->payment_proof);
+
+        $this->get(route('order.paymentProofFile', ['order' => $order, 'token' => $order->tracking_token]))->assertOk();
+        $this->actingAs($this->admin())->get(route('admin.orders.paymentProof', $order))->assertOk();
 
         $this->actingAs($this->admin())
             ->patch(route('admin.orders.payment.update', $order), ['action' => 'verify'])
@@ -195,6 +225,11 @@ class OrderPaymentTest extends TestCase
             'order_id' => $order->id,
             'title' => 'Harga final disesuaikan',
         ]);
+
+        $this->actingAs($admin)->get(route('admin.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Jejak pesanan')
+            ->assertSee('Log pengiriman');
 
         $order->update(['payment_status' => 'paid', 'paid_at' => now()]);
         $this->actingAs($admin)

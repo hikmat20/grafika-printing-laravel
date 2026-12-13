@@ -82,9 +82,14 @@
                 <p class="mb-2 text-success">Dibayar {{ $order->paid_at->format('d M Y, H:i') }}</p>
             @endif
             @if($order->payment_proof)
+                @php
+                    $proofUrl = str_starts_with($order->payment_proof, 'storage/')
+                        ? img($order->payment_proof)
+                        : route('admin.orders.paymentProof', $order);
+                @endphp
                 <p class="mb-1">Bukti pembayaran:</p>
-                <a href="{{ img($order->payment_proof) }}" target="_blank" rel="noopener">
-                    <img src="{{ img($order->payment_proof) }}" alt="Bukti pembayaran {{ $order->code }}" style="max-width: 220px; width: 100%; border: 1px solid var(--cr-border); border-radius: 10px; margin-bottom: .9rem">
+                <a href="{{ $proofUrl }}" target="_blank" rel="noopener">
+                    <img src="{{ $proofUrl }}" alt="Bukti pembayaran {{ $order->code }}" style="max-width: 220px; width: 100%; border: 1px solid var(--cr-border); border-radius: 10px; margin-bottom: .9rem">
                 </a>
             @endif
 
@@ -175,6 +180,38 @@
         </div>
     </section>
 
+    {{-- Log notifikasi --}}
+    <section class="crud-card" aria-labelledby="notif-log-title">
+        <div class="ops-card-head">
+            <div>
+                <span class="ops-card-eyebrow"><i data-lucide="bell" class="i"></i> Notifikasi</span>
+                <h2 id="notif-log-title">Log pengiriman</h2>
+                <p>Status pengiriman WhatsApp, email, dan Telegram untuk pesanan ini.</p>
+            </div>
+        </div>
+        <div class="ops-card-body">
+            @forelse($order->notificationLogs as $log)
+                <div class="d-flex flex-wrap align-items-start gap-2 py-2" style="border-bottom: 1px solid #EEF1F6">
+                    <span class="ops-status is-{{ $log->status === 'sent' ? 'paid' : ($log->status === 'failed' ? 'refunded' : 'pending') }}">{{ ucfirst($log->status) }}</span>
+                    <div class="flex-grow-1" style="min-width: 200px">
+                        <strong>{{ ucfirst($log->channel) }}</strong>
+                        @if($log->target)<span class="text-muted-x">→ {{ $log->target }}</span>@endif
+                        <div class="text-muted-x" style="font-size: .75rem">{{ $log->created_at->format('d M Y, H:i') }} · {{ $log->attempts }}x percobaan</div>
+                        @if($log->error)<div class="text-danger" style="font-size: .75rem">{{ $log->error }}</div>@endif
+                    </div>
+                    @if($log->status === 'failed')
+                        <form method="post" action="{{ route('admin.notifications.retry', $log) }}">
+                            @csrf @method('PATCH')
+                            <button class="btn btn-outline-brand btn-sm" type="submit"><i data-lucide="refresh-cw" class="i"></i> Kirim ulang</button>
+                        </form>
+                    @endif
+                </div>
+            @empty
+                <p class="text-muted-x mb-0">Belum ada notifikasi untuk pesanan ini.</p>
+            @endforelse
+        </div>
+    </section>
+
     <div class="ops-detail">
         <div class="ops-detail-main">
             {{-- Item pesanan --}}
@@ -239,6 +276,9 @@
                     <div class="ops-summary">
                         <div class="ops-summary-row"><span>Subtotal</span><strong>{{ rupiah($order->subtotal) }}</strong></div>
                         <div class="ops-summary-row"><span>Ongkir{{ $order->courier ? ' · '.strtoupper($order->courier) : '' }}</span><strong>{{ rupiah($order->shipping_cost) }}</strong></div>
+                        @if($order->tax_amount)
+                            <div class="ops-summary-row"><span>{{ $order->tax_label }} ({{ rtrim(rtrim(number_format((float) $order->tax_rate, 2, ',', '.'), '0'), ',') }}%)</span><strong>{{ rupiah($order->tax_amount) }}</strong></div>
+                        @endif
                         @if($order->price_adjustment)
                             <div class="ops-summary-row"><span>Penyesuaian harga</span><strong>{{ $order->price_adjustment > 0 ? '+' : '-' }}{{ rupiah(abs($order->price_adjustment)) }}</strong></div>
                         @endif

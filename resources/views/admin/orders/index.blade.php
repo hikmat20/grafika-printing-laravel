@@ -72,6 +72,16 @@
                 </select>
             </label>
 
+            <label class="crud-select">
+                <span>Pembayaran</span>
+                <select name="payment" data-auto-submit>
+                    <option value="">Semua pembayaran</option>
+                    @foreach($paymentStatuses as $key => $label)
+                        <option value="{{ $key }}" @selected($payment === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </label>
+
             <label class="crud-select crud-select-sm">
                 <span>Baris</span>
                 <select name="per_page" data-auto-submit>
@@ -81,11 +91,15 @@
                 </select>
             </label>
 
-            @if($q !== '' || $status !== '')
+            @if($q !== '' || $status !== '' || $payment !== '')
                 <a class="btn btn-ghost" href="{{ route('admin.orders.index') }}">
                     <i data-lucide="rotate-ccw" class="i"></i><span>Reset</span>
                 </a>
             @endif
+
+            <a class="btn btn-outline-brand" href="{{ route('admin.orders.export', array_filter(['q' => $q, 'status' => $status, 'payment' => $payment])) }}">
+                <i data-lucide="download" class="i"></i><span>CSV</span>
+            </a>
 
             <span class="ops-kbd-hint" style="margin-left:auto">
                 <kbd>/</kbd> untuk mencari cepat

@@ -46,7 +46,7 @@ class Order extends Model
         'code', 'tracking_token', 'customer_name', 'customer_phone', 'customer_email', 'note', 'status', 'read_at',
         'payment_method', 'payment_status', 'paid_at', 'payment_proof', 'payment_reference',
         'cancelled_at', 'cancel_reason', 'completed_at', 'customer_confirmed_at',
-        'subtotal', 'shipping_cost', 'total', 'price_adjustment', 'price_adjustment_reason',
+        'subtotal', 'shipping_cost', 'tax_rate', 'tax_amount', 'tax_label', 'total', 'price_adjustment', 'price_adjustment_reason',
         'delivery', 'region_id', 'address', 'postal', 'courier', 'courier_code', 'weight_gram', 'eta', 'resi',
     ];
 
@@ -67,6 +67,11 @@ class Order extends Model
     public function logs(): HasMany
     {
         return $this->hasMany(OrderStatusLog::class)->latest();
+    }
+
+    public function notificationLogs(): HasMany
+    {
+        return $this->hasMany(NotificationLog::class)->latest();
     }
 
     /** Catat peristiwa penting pada pesanan untuk ditampilkan sebagai riwayat/timeline. */
@@ -90,6 +95,8 @@ class Order extends Model
             'completed_at' => 'datetime',
             'customer_confirmed_at' => 'datetime',
             'price_adjustment' => 'integer',
+            'tax_rate' => 'float',
+            'tax_amount' => 'integer',
         ];
     }
 

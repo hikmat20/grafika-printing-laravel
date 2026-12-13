@@ -179,6 +179,22 @@ class SettingController extends Controller
             'help' => 'Tampil di halaman lacak pesanan dan invoice agar pelanggan tahu haknya.',
             'rules' => ['nullable', 'string', 'max:1000'],
         ],
+        'payment.taxEnabled' => [
+            'label' => 'Aktifkan pajak', 'type' => 'select',
+            'options' => ['0' => 'Tidak aktif', '1' => 'Aktif'],
+            'help' => 'Bila aktif, pajak dihitung dari subtotal barang saat checkout.',
+            'rules' => ['nullable', 'in:0,1'], 'default' => '0',
+        ],
+        'payment.taxRate' => [
+            'label' => 'Tarif pajak (%)', 'type' => 'text', 'placeholder' => 'Contoh: 11',
+            'help' => 'Angka persen, misalnya 11 untuk PPN 11%.',
+            'rules' => ['nullable', 'numeric', 'min:0', 'max:100'], 'default' => '0',
+        ],
+        'payment.taxLabel' => [
+            'label' => 'Label pajak', 'type' => 'text', 'placeholder' => 'Contoh: PPN',
+            'help' => 'Nama pajak yang tampil di rincian dan invoice.',
+            'rules' => ['nullable', 'string', 'max:20'], 'default' => 'PPN',
+        ],
     ];
 
     /** Susunan kartu/bagian pada halaman pengaturan. */
@@ -216,7 +232,7 @@ class SettingController extends Controller
         [
             'id' => 'pembayaran', 'title' => 'Pembayaran', 'icon' => 'wallet',
             'desc' => 'Informasi rekening dan instruksi pembayaran manual untuk pelanggan.',
-            'fields' => ['payment.bankName', 'payment.bankAccount', 'payment.bankHolder', 'payment.transferNote', 'payment.qrisText', 'payment.note', 'payment.refundPolicy'],
+            'fields' => ['payment.bankName', 'payment.bankAccount', 'payment.bankHolder', 'payment.transferNote', 'payment.qrisText', 'payment.note', 'payment.refundPolicy', 'payment.taxEnabled', 'payment.taxRate', 'payment.taxLabel'],
         ],
         [
             'id' => 'notifikasi', 'title' => 'Notifikasi', 'icon' => 'bell',

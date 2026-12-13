@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ContactMessage;
+use App\Models\NotificationLog;
 use App\Models\Order;
+use App\Support\Notifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -40,5 +42,14 @@ class NotificationController extends Controller
         }
 
         return back()->with('status', 'Semua notifikasi ditandai sudah dibaca.');
+    }
+
+    public function retry(NotificationLog $notification): RedirectResponse
+    {
+        $error = Notifier::retry($notification);
+
+        return back()->with('status', $error
+            ? 'Notifikasi gagal dikirim ulang: '.$error
+            : 'Notifikasi berhasil dikirim ulang.');
     }
 }

@@ -106,6 +106,25 @@ class NotificationTest extends TestCase
         Mail::assertSent(AdminAlertMail::class, fn ($m) => $m->hasTo('pembeli@example.test'));
     }
 
+    public function test_admin_bisa_mengirim_ulang_notifikasi_gagal(): void
+    {
+        Http::fake(['api.fonnte.com/*' => Http::response(['status' => true])]);
+        config(['services.fonnte.token' => 'FTOKEN']);
+
+        $log = NotificationLog::create([
+            'channel' => 'whatsapp', 'target' => '6281234567890', 'body' => 'Pesan uji',
+            'status' => 'failed', 'error' => 'Gagal sementara',
+        ]);
+
+        $this->actingAs(User::where('is_admin', true)->firstOrFail())
+            ->patch(route('admin.notifications.retry', $log))
+            ->assertRedirect();
+
+        $log->refresh();
+        $this->assertSame('sent', $log->status);
+        $this->assertSame(1, $log->attempts);
+    }
+
     public function test_tanpa_konfigurasi_tidak_ada_permintaan_keluar(): void
     {
         Mail::fake();

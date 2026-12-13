@@ -33,6 +33,7 @@ Route::get('/ongkir', [OrderController::class, 'quotes'])->middleware('throttle:
 Route::get('/status-pesanan', [OrderController::class, 'status'])->middleware('throttle:20,1')->name('order.status');
 Route::post('/status-pesanan/{order}/bukti-bayar', [OrderController::class, 'paymentProof'])->middleware('throttle:10,1')->name('order.paymentProof');
 Route::get('/status-pesanan/{order}/invoice', [OrderController::class, 'invoice'])->middleware('throttle:20,1')->name('order.invoice');
+Route::get('/status-pesanan/{order}/bukti-bayar', [OrderController::class, 'paymentProofFile'])->middleware('throttle:20,1')->name('order.paymentProofFile');
 Route::post('/status-pesanan/{order}/konfirmasi', [OrderController::class, 'confirmReceived'])->middleware('throttle:10,1')->name('order.confirmReceived');
 
 /* ------------------------------- Autentikasi ----------------------------- */
@@ -46,6 +47,7 @@ Route::post('/keluar', [AuthController::class, 'logout'])->middleware('auth')->n
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::middleware('admin.permission:dashboard')->get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
     Route::patch('notifications/read-all', [Admin\NotificationController::class, 'readAll'])->name('notifications.readAll');
+    Route::patch('notifications/{notification}/retry', [Admin\NotificationController::class, 'retry'])->name('notifications.retry');
 
     Route::middleware('admin.permission:categories')->group(function () {
         Route::patch('categories/reorder', [Admin\CategoryController::class, 'reorder'])->name('categories.reorder');
@@ -83,7 +85,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     Route::middleware('admin.permission:orders')->group(function () {
         Route::get('orders', [Admin\OrderController::class, 'index'])->name('orders.index');
+        Route::get('orders/export', [Admin\OrderController::class, 'export'])->name('orders.export');
         Route::get('orders/{order}', [Admin\OrderController::class, 'show'])->name('orders.show');
+        Route::get('orders/{order}/payment-proof', [Admin\OrderController::class, 'paymentProof'])->name('orders.paymentProof');
         Route::patch('orders/{order}', [Admin\OrderController::class, 'update'])->name('orders.update');
         Route::patch('orders/{order}/payment', [Admin\OrderController::class, 'updatePayment'])->name('orders.payment.update');
         Route::patch('orders/{order}/adjustment', [Admin\OrderController::class, 'adjustTotal'])->name('orders.adjustment');

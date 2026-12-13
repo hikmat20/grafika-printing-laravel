@@ -70,8 +70,12 @@ class OrderController extends Controller
 
         $subtotal = (int) $lines->sum('subtotal');
         $cost = $quote['cost'] ?? 0;
+        $taxEnabled = (string) setting('tenant.payment.taxEnabled', '0') === '1';
+        $taxRate = $taxEnabled ? (float) setting('tenant.payment.taxRate', 0) : 0;
+        $taxAmount = $taxRate > 0 ? (int) round($subtotal * $taxRate / 100) : 0;
+        $taxLabel = $taxAmount > 0 ? (string) setting('tenant.payment.taxLabel', 'PPN') : null;
 
-        $order = DB::transaction(function () use ($data, $lines, $delivery, $region, $quote, $grams, $subtotal, $cost, $paymentMethod) {
+        $order = DB::transaction(function () use ($data, $lines, $delivery, $region, $quote, $grams, $subtotal, $cost, $paymentMethod, $taxRate, $taxAmount, $taxLabel) {
             $order = Order::create([
                 'code' => Order::generateCode(),
                 'customer_name' => $data['customer_name'],
@@ -83,7 +87,10 @@ class OrderController extends Controller
                 'payment_status' => 'unpaid',
                 'subtotal' => $subtotal,
                 'shipping_cost' => $cost,
-                'total' => $subtotal + $cost,
+                'tax_rate' => $taxRate,
+                'tax_amount' => $taxAmount,
+                'tax_label' => $taxLabel,
+                'total' => $subtotal + $cost + $taxAmount,
                 'delivery' => $delivery,
                 'region_id' => $region?->id,
                 'address' => $delivery === 'ship' ? $data['address'] : null,
@@ -194,13 +201,17 @@ class OrderController extends Controller
             'proof.max' => 'Ukuran bukti pembayaran maksimal 4 MB.',
         ]);
 
-        if ($order->payment_proof && str_starts_with($order->payment_proof, 'storage/')) {
-            Storage::disk('public')->delete(Str::after($order->payment_proof, 'storage/'));
+        if ($order->payment_proof) {
+            if (str_starts_with($order->payment_proof, 'storage/')) {
+                Storage::disk('public')->delete(Str::after($order->payment_proof, 'storage/'));
+            } else {
+                Storage::disk('local')->delete($order->payment_proof);
+            }
         }
 
-        $path = $request->file('proof')->store('payment-proofs', 'public');
+        $path = $request->file('proof')->store('payment-proofs', 'local');
         $order->update([
-            'payment_proof' => 'storage/'.$path,
+            'payment_proof' => $path,
             'payment_reference' => ($data['payment_reference'] ?? null) ?: $order->payment_reference,
             'payment_status' => 'pending',
         ]);
@@ -209,6 +220,19 @@ class OrderController extends Controller
         Notifier::paymentProof($order);
 
         return back()->with('status', 'Bukti pembayaran diterima. Admin akan memverifikasi pesanan Anda.');
+    }
+
+    /** Tampilkan bukti pembayaran privat untuk pelanggan yang sudah terverifikasi. */
+    public function paymentProofFile(Request $request, Order $order)
+    {
+        $this->ensureOrderAccess($request, $order);
+        abort_unless($order->payment_proof, 404);
+
+        if (str_starts_with($order->payment_proof, 'storage/')) {
+            return redirect(img($order->payment_proof));
+        }
+
+        return Storage::disk('local')->response($order->payment_proof);
     }
 
     /** Invoice/halaman cetak pesanan untuk pelanggan. */
@@ -269,6 +293,9 @@ class OrderController extends Controller
             $lines[] = 'Ongkir ('.$order->courier.', est. '.$order->eta.'): '.rupiah($order->shipping_cost);
         } else {
             $lines[] = 'Pengambilan: ambil di toko';
+        }
+        if ($order->tax_amount) {
+            $lines[] = $order->tax_label.' ('.rtrim(rtrim(number_format((float) $order->tax_rate, 2, ',', '.'), '0'), ',').'%): '.rupiah($order->tax_amount);
         }
         $lines[] = 'Estimasi total: '.rupiah($order->total).' (harga final dikonfirmasi admin)';
         $lines[] = 'Pembayaran: '.$order->paymentMethodLabel();

@@ -94,6 +94,25 @@ class AdminTest extends TestCase
             ->assertSee('1 pesanan baru', false);
     }
 
+    public function test_ekspor_csv_pesanan_mengikuti_filter_pembayaran(): void
+    {
+        $paid = Order::create([
+            'code' => Order::generateCode(), 'customer_name' => 'Sudah Bayar', 'customer_phone' => '081234567891',
+            'status' => 'diproses', 'payment_status' => 'paid', 'paid_at' => now(), 'total' => 250000,
+        ]);
+        $unpaid = Order::create([
+            'code' => Order::generateCode(), 'customer_name' => 'Belum Bayar', 'customer_phone' => '081234567892',
+            'status' => 'diterima', 'payment_status' => 'unpaid', 'total' => 100000,
+        ]);
+
+        $response = $this->actingAs($this->admin())->get('/admin/orders/export?payment=paid')->assertOk();
+        $csv = $response->streamedContent();
+
+        $this->assertStringContainsString('Kode,Tanggal,Nama', $csv);
+        $this->assertStringContainsString($paid->code, $csv);
+        $this->assertStringNotContainsString($unpaid->code, $csv);
+    }
+
     public function test_omzet_dasbor_hanya_menghitung_pesanan_lunas(): void
     {
         Order::create([

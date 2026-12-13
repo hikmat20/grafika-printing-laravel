@@ -107,6 +107,9 @@
     <div class="sum">
         <div><span>Subtotal</span><span>{{ rupiah($order->subtotal) }}</span></div>
         <div><span>Ongkir</span><span>{{ rupiah($order->shipping_cost) }}</span></div>
+        @if($order->tax_amount)
+            <div><span>{{ $order->tax_label }} ({{ rtrim(rtrim(number_format((float) $order->tax_rate, 2, ',', '.'), '0'), ',') }}%)</span><span>{{ rupiah($order->tax_amount) }}</span></div>
+        @endif
         @if($order->price_adjustment)
             <div><span>Penyesuaian</span><span>{{ $order->price_adjustment > 0 ? '+' : '-' }}{{ rupiah(abs($order->price_adjustment)) }}</span></div>
         @endif

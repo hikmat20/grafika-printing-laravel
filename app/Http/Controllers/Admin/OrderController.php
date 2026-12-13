@@ -9,18 +9,23 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
     public function index(Request $request): View
     {
         $status = (string) $request->query('status', '');
+        $payment = (string) $request->query('payment', '');
         $q = trim((string) $request->query('q', ''));
         $perPage = min(100, max(5, (int) $request->query('per_page', 20)));
 
         $orders = Order::query()
             ->when($status !== '', fn ($query) => $query->where('status', $status))
+            ->when($payment !== '', fn ($query) => $query->where('payment_status', $payment))
             ->when($q !== '', function ($query) use ($q) {
                 $like = '%'.$q.'%';
                 $query->where(function ($inner) use ($like) {
@@ -41,11 +46,65 @@ class OrderController extends Controller
         return view('admin.orders.index', [
             'orders' => $orders,
             'status' => $status,
+            'payment' => $payment,
+            'paymentStatuses' => Order::PAYMENT_STATUSES,
             'q' => $q,
             'perPage' => $perPage,
             'statusCounts' => $statusCounts,
             'totalOrders' => Order::count(),
         ]);
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $status = (string) $request->query('status', '');
+        $payment = (string) $request->query('payment', '');
+        $q = trim((string) $request->query('q', ''));
+
+        $orders = Order::query()
+            ->with('region')
+            ->when($status !== '', fn ($query) => $query->where('status', $status))
+            ->when($payment !== '', fn ($query) => $query->where('payment_status', $payment))
+            ->when($q !== '', function ($query) use ($q) {
+                $like = '%'.$q.'%';
+                $query->where(fn ($inner) => $inner->where('code', 'like', $like)
+                    ->orWhere('customer_name', 'like', $like)
+                    ->orWhere('customer_phone', 'like', $like));
+            })
+            ->latest()
+            ->cursor();
+
+        return response()->streamDownload(function () use ($orders) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, [
+                'Kode', 'Tanggal', 'Nama', 'WhatsApp', 'Email', 'Pengiriman', 'Wilayah', 'Kurir', 'Resi',
+                'Status pesanan', 'Status pembayaran', 'Metode bayar', 'Subtotal', 'Ongkir', 'Pajak',
+                'Penyesuaian', 'Total', 'Dibayar pada',
+            ]);
+            foreach ($orders as $o) {
+                fputcsv($out, [
+                    $o->code,
+                    $o->created_at?->format('Y-m-d H:i'),
+                    $o->customer_name,
+                    $o->customer_phone,
+                    $o->customer_email,
+                    $o->isShipped() ? 'Kirim' : 'Ambil di toko',
+                    $o->region?->label(),
+                    $o->courier,
+                    $o->resi,
+                    $o->statusLabel(),
+                    $o->paymentStatusLabel(),
+                    $o->paymentMethodLabel(),
+                    $o->subtotal,
+                    $o->shipping_cost,
+                    $o->tax_amount,
+                    $o->price_adjustment,
+                    $o->total,
+                    $o->paid_at?->format('Y-m-d H:i'),
+                ]);
+            }
+            fclose($out);
+        }, 'pesanan-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function show(Order $order): View
@@ -54,7 +113,7 @@ class OrderController extends Controller
             $order->forceFill(['read_at' => now()])->save();
         }
 
-        return view('admin.orders.show', ['order' => $order->load(['items', 'region'])]);
+        return view('admin.orders.show', ['order' => $order->load(['items', 'region', 'logs', 'notificationLogs'])]);
     }
 
     public function update(Request $request, Order $order): RedirectResponse
@@ -106,7 +165,7 @@ class OrderController extends Controller
         $order->update([
             'price_adjustment' => $adjustment,
             'price_adjustment_reason' => $data['price_adjustment_reason'],
-            'total' => $order->subtotal + $order->shipping_cost + $adjustment,
+            'total' => $order->subtotal + $order->shipping_cost + (int) $order->tax_amount + $adjustment,
         ]);
         $order->addLog(
             'Harga final disesuaikan',
@@ -167,8 +226,28 @@ class OrderController extends Controller
         return back()->with('status', 'Pesanan dibatalkan.');
     }
 
+    /** Tampilkan bukti pembayaran privat di panel admin. */
+    public function paymentProof(Order $order)
+    {
+        abort_unless($order->payment_proof, 404);
+
+        if (str_starts_with($order->payment_proof, 'storage/')) {
+            return redirect(img($order->payment_proof));
+        }
+
+        return Storage::disk('local')->response($order->payment_proof);
+    }
+
     public function destroy(Order $order): RedirectResponse
     {
+        if ($order->payment_proof) {
+            if (str_starts_with($order->payment_proof, 'storage/')) {
+                Storage::disk('public')->delete(Str::after($order->payment_proof, 'storage/'));
+            } else {
+                Storage::disk('local')->delete($order->payment_proof);
+            }
+        }
+
         $order->delete();
 
         return redirect()->route('admin.orders.index')->with('status', 'Pesanan dihapus.');
