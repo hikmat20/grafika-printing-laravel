@@ -229,14 +229,26 @@
                 });
             }
         }
-        // Desktop: lonceng dipindah ke baris yang sama dengan judul halaman.
+        // Desktop: lonceng ditaruh di pojok kanan atas header halaman (.crud-hero bila ada).
         var notifHome = document.querySelector('.admin-mobile-bar');
         var desktopHeader = window.matchMedia('(min-width: 901px)');
         var titleRow = null;
+        var restoreTitleRow = function () {
+            if (!titleRow) return;
+            var movedHeading = titleRow.querySelector('h1');
+            if (movedHeading && titleRow.parentNode) titleRow.parentNode.insertBefore(movedHeading, titleRow);
+            titleRow.remove();
+            titleRow = null;
+        };
         var placeNotif = function () {
             if (!notif || !notifHome) return;
+            var hero = document.querySelector('.admin-main .crud-hero');
             var heading = document.querySelector('.admin-main h1');
-            if (desktopHeader.matches && heading) {
+            if (desktopHeader.matches && hero) {
+                restoreTitleRow();
+                if (notif.parentNode !== hero) hero.appendChild(notif);
+                notifHome.classList.add('is-notif-moved');
+            } else if (desktopHeader.matches && heading) {
                 if (!titleRow) {
                     titleRow = document.createElement('div');
                     titleRow.className = 'admin-title-row';
@@ -246,12 +258,7 @@
                 if (notif.parentNode !== titleRow) titleRow.appendChild(notif);
                 notifHome.classList.add('is-notif-moved');
             } else {
-                if (titleRow) {
-                    var movedHeading = titleRow.querySelector('h1');
-                    if (movedHeading && titleRow.parentNode) titleRow.parentNode.insertBefore(movedHeading, titleRow);
-                    titleRow.remove();
-                    titleRow = null;
-                }
+                restoreTitleRow();
                 if (notif.parentNode !== notifHome) notifHome.appendChild(notif);
                 notifHome.classList.remove('is-notif-moved');
             }
