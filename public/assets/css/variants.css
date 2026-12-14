@@ -1368,6 +1368,26 @@ html[data-checkout="focus"] .page-head h1 { font-size: clamp(1.5rem, 1.2rem + 1v
     .promo-story-meta h2 { font-size: .95rem; }
     .promo-story-link { bottom: max(1rem, env(safe-area-inset-bottom)); }
 }
+
+/* Tablet: hampir penuh layar agar video landscape terlihat jelas. */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .promo-story-frame {
+        width: 94vw;
+        height: 94dvh;
+        max-width: none;
+        border-radius: 18px;
+    }
+}
+
+/* Desktop: 75% layar. */
+@media (min-width: 992px) {
+    .promo-story-frame {
+        width: 75vw;
+        height: 75dvh;
+        max-width: none;
+        border-radius: 24px;
+    }
+}
 @media (prefers-reduced-motion: reduce) {
     .promo-story-bar-fill { transition: none; }
 }
