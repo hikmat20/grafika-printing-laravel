@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Service extends Model
 {
     protected $fillable = [
-        'category_id', 'slug', 'link', 'name', 'featured', 'is_active', 'image', 'image_alt', 'short', 'description',
+        'category_id', 'slug', 'link', 'name', 'featured', 'is_active', 'image', 'image_alt', 'short', 'description', 'seo_title', 'seo_description',
         'price_from', 'unit', 'eta', 'weight_gram', 'specs', 'options', 'variants', 'pricing', 'faqs', 'related', 'sort',
     ];
 
@@ -152,6 +152,34 @@ class Service extends Model
                 'note' => $combination['note'] ?? '',
             ];
         }, $this->variants['combinations']);
+    }
+
+    /** Judul SEO: isian admin bila ada, selain itu pola otomatis dari nama, kota, dan harga mulai. */
+    public function seoTitle(string $city = '', string $site = ''): string
+    {
+        if (filled($this->seo_title)) {
+            return $this->seo_title;
+        }
+
+        $parts = [$this->name];
+        if (filled($city)) {
+            $parts[] = 'di '.$city;
+        }
+        $parts[] = 'Mulai '.rupiah($this->price_from).($this->unit ? '/'.$this->unit : '');
+
+        return implode(' - ', $parts).($site !== '' ? ' | '.$site : '');
+    }
+
+    /** Deskripsi SEO: isian admin bila ada, selain itu ringkasan singkat ditambah harga mulai. */
+    public function seoDescription(): string
+    {
+        if (filled($this->seo_description)) {
+            return $this->seo_description;
+        }
+
+        $text = trim((string) ($this->short ?? ''));
+
+        return trim($text.' Mulai '.rupiah($this->price_from).($this->unit ? ' per '.$this->unit : '').'.');
     }
 
     public function usesGeneratedVariants(): bool

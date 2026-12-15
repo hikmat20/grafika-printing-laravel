@@ -1027,6 +1027,26 @@ textarea.crud-input { min-height: 96px; resize: vertical; }
 }
 .crud-side-eyebrow .i { width: 13px; height: 13px; }
 
+.crud-seo-score { display: flex; align-items: center; gap: .85rem; margin: .85rem 0 .7rem; }
+.crud-seo-score strong { display: block; color: var(--cr-primary-dark); font-size: .92rem; }
+.crud-seo-score small { color: var(--cr-muted); font-size: .74rem; line-height: 1.45; }
+.crud-seo-list { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.crud-seo-list li { display: flex; align-items: flex-start; gap: .45rem; color: var(--cr-muted); font-size: .78rem; line-height: 1.45; }
+.crud-seo-list li.is-ok { color: #176B34; }
+.crud-seo-list li.is-warn { color: #8A5B13; }
+.crud-seo-list li.is-missing { color: var(--cr-subtle); }
+.crud-seo-ico { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: .05rem; border-radius: 50%; background: #EEF2F8; }
+.crud-seo-list li.is-ok .crud-seo-ico { background: #E3F4E9; }
+.crud-seo-list li.is-warn .crud-seo-ico { background: #FFF3D6; }
+.crud-seo-ico .i { width: 12px; height: 12px; }
+.crud-seo-snippet { margin-top: .9rem; padding: .75rem .85rem; border: 1px solid var(--cr-border); border-radius: 12px; background: #fff; }
+.crud-seo-snippet-eyebrow { display: block; color: var(--cr-subtle); font-size: .62rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+.crud-seo-snippet-url { margin: .45rem 0 0; color: #176B34; font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crud-seo-snippet h4 { margin: .15rem 0 0; color: #1A0DAB; font-size: .95rem; font-weight: 500; line-height: 1.35; }
+.crud-seo-snippet-desc { margin: .2rem 0 0; color: #4D5156; font-size: .76rem; line-height: 1.5; }
+.crud-seo-counts { display: flex; flex-wrap: wrap; gap: .3rem .8rem; margin: .55rem 0 0; color: var(--cr-subtle); font-size: .68rem; }
+.crud-seo-counts .is-warn { color: #B26A00; font-weight: 700; }
+
 .crud-side-meta dl { display: grid; gap: .45rem; margin: 0; }
 .crud-side-meta dl > div { display: flex; justify-content: space-between; gap: .5rem; font-size: .76rem; }
 .crud-side-meta dt { color: var(--cr-muted); font-weight: 500; }

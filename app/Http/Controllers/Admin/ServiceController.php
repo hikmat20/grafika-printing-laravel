@@ -54,6 +54,11 @@ class ServiceController extends CrudController
             'fields' => ['featured', 'is_active'],
         ],
         [
+            'id' => 'seo', 'title' => 'SEO (opsional)', 'icon' => 'search',
+            'desc' => 'Kosongkan untuk memakai judul dan deskripsi otomatis dari nama, ringkasan, dan harga layanan.',
+            'fields' => ['seo_title', 'seo_description'],
+        ],
+        [
             'id' => 'lanjutan', 'title' => 'Detail Tambahan', 'icon' => 'braces',
             'desc' => 'Spesifikasi, pilihan pesanan, tabel harga, FAQ, dan layanan terkait (format JSON).',
             'fields' => ['specs', 'options', 'pricing', 'faqs', 'related'],
@@ -84,9 +89,13 @@ class ServiceController extends CrudController
             'service' => $service,
             'related' => $related,
             'seo' => [
-                'title' => "{$service->name} di {$city} - Mulai ".rupiah($service->price_from)."/{$service->unit} | {$site}",
-                'description' => ($service->short ?? '')." Mulai ".rupiah($service->price_from)." per {$service->unit}.",
+                'title' => $service->seoTitle($city, $site),
+                'description' => $service->seoDescription(),
                 'image' => $service->image,
+                'image_alt' => $service->image_alt ?: $service->name,
+                'type' => 'product',
+                'card' => 'summary_large_image',
+                'price' => (int) $service->price_from,
             ],
         ]);
     }
@@ -156,6 +165,13 @@ class ServiceController extends CrudController
             ['name' => 'image_alt', 'label' => 'Teks alternatif gambar', 'type' => 'text', 'rules' => ['nullable', 'max:255'],
                 'placeholder' => 'Contoh: Hasil cetak fotocopy A4',
                 'help' => 'Deskripsi singkat gambar untuk pembaca layar dan mesin pencari.'],
+            ['name' => 'seo_title', 'label' => 'Judul SEO (title)', 'type' => 'text', 'rules' => ['nullable', 'max:120'],
+                'placeholder' => 'Kosongkan untuk otomatis: Nama layanan di Kota - Mulai Rp …',
+                'help' => 'Tampil di hasil pencarian Google. Idealnya 30–60 karakter. Kosongkan untuk memakai pola otomatis.'],
+            ['name' => 'seo_description', 'label' => 'Deskripsi SEO (meta description)', 'type' => 'textarea', 'rows' => 3,
+                'rules' => ['nullable', 'max:320'],
+                'placeholder' => 'Kosongkan untuk otomatis dari ringkasan singkat dan harga mulai.',
+                'help' => 'Muncul di bawah judul pada hasil pencarian. Idealnya 120–160 karakter. Kosongkan untuk memakai pola otomatis.'],
             ['name' => 'featured', 'label' => 'Tampilkan di bagian “Terlaris”', 'type' => 'checkbox',
                 'help' => 'Layanan unggulan akan disorot di beranda.'],
             ['name' => 'is_active', 'label' => 'Aktif dan tampil di situs', 'type' => 'checkbox',

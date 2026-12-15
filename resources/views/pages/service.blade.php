@@ -8,7 +8,53 @@
         foreach (($o['prices'] ?? []) as $choice => $delta) { $prices[($o['label'] ?? '').'||'.$choice] = $delta; }
     }
     $variantPrices = $service->variantPriceMap();
+
+    $serviceUrl = route('services.show', $service);
+    $cityName = setting('tenant.city', '');
+    $graph = [
+        [
+            '@type' => 'Service',
+            '@id' => $serviceUrl.'#service',
+            'name' => $service->name,
+            'description' => $service->seoDescription(),
+            'image' => $service->image ? img($service->image) : null,
+            'url' => $serviceUrl,
+            'serviceType' => $service->category?->name,
+            'provider' => ['@type' => 'Organization', 'name' => setting('tenant.name', config('app.name'))],
+            'areaServed' => $cityName ?: null,
+            'offers' => [
+                '@type' => 'Offer',
+                'url' => $serviceUrl,
+                'price' => (int) $service->price_from,
+                'priceCurrency' => 'IDR',
+                'availability' => 'https://schema.org/InStock',
+            ],
+        ],
+        [
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => route('home')],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => 'Layanan', 'item' => route('services.index')],
+                ['@type' => 'ListItem', 'position' => 3, 'name' => $service->name, 'item' => $serviceUrl],
+            ],
+        ],
+    ];
+    if (! empty($service->faqs)) {
+        $graph[] = [
+            '@type' => 'FAQPage',
+            'mainEntity' => collect($service->faqs)->map(fn ($faq) => [
+                '@type' => 'Question',
+                'name' => $faq['q'] ?? '',
+                'acceptedAnswer' => ['@type' => 'Answer', 'text' => $faq['a'] ?? ''],
+            ])->values()->all(),
+        ];
+    }
+    $structuredData = ['@context' => 'https://schema.org', '@graph' => $graph];
 @endphp
+
+@push('head')
+<script type="application/ld+json">@json($structuredData)</script>
+@endpush
 @include('partials.page-head', ['crumbs' => ['Layanan' => route('services.index')], 'current' => $service->name, 'heading' => $service->name, 'lead' => $service->short])
 <section class="section pt-4">
     <div class="container">

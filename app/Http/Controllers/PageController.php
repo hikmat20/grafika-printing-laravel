@@ -94,7 +94,10 @@ class PageController extends Controller
     public function sitemap(): Response
     {
         $urls = collect([route('home'), route('services.index'), route('pricing'), route('portfolio'), route('about'), route('contact'), route('faq'), route('blog.index')])
-            ->merge(Service::active()->pluck('slug')->map(fn ($s) => route('services.show', $s)))
+            ->merge(Service::active()->get(['slug', 'updated_at'])->map(fn (Service $s) => [
+                'loc' => route('services.show', $s),
+                'lastmod' => $s->updated_at?->toDateString(),
+            ]))
             ->merge(Article::published()->pluck('slug')->map(fn ($s) => route('blog.show', $s)));
 
         return response()->view('sitemap', ['urls' => $urls])->header('Content-Type', 'application/xml');

@@ -18,6 +18,7 @@
      data-preview-url="{{ $previewUrl }}"
      data-record-id="{{ $record->getKey() }}"
      data-brand="{{ setting('tenant.name', config('app.name')) }}"
+     data-seo-city="{{ setting('tenant.city', '') }}"
      data-image-base="{{ rtrim(asset('/'), '/').'/' }}"
      data-image-fallback="{{ asset('assets/images/general/hero.svg') }}">
 
@@ -91,6 +92,32 @@
                     <div class="crud-bar"><span data-form-bar style="width: {{ $requiredCount ? 0 : 100 }}%"></span></div>
                 </div>
             </div>
+
+            @if($rowDetailModal)
+                <div class="crud-side-card crud-seo-card" data-seo-card>
+                    <span class="crud-side-eyebrow"><i data-lucide="search-check" class="i"></i> SEO proforma</span>
+                    <h3>Indikator SEO</h3>
+                    <p>Perkiraan kesiapan halaman ini di hasil pencarian, dari isian form saat ini. Belum tersimpan tidak dihitung Google.</p>
+                    <div class="crud-seo-score">
+                        <div class="crud-ring" data-seo-ring style="--pct: 0"><span data-seo-percent>0%</span></div>
+                        <div>
+                            <strong data-seo-label>Belum dinilai</strong>
+                            <small data-seo-summary>—</small>
+                        </div>
+                    </div>
+                    <ul class="crud-seo-list" data-seo-list></ul>
+                    <div class="crud-seo-snippet">
+                        <span class="crud-seo-snippet-eyebrow">Pratinjau hasil Google</span>
+                        <p class="crud-seo-snippet-url" data-seo-snippet-url>—</p>
+                        <h4 data-seo-snippet-title>—</h4>
+                        <p class="crud-seo-snippet-desc" data-seo-snippet-desc>—</p>
+                        <p class="crud-seo-counts">
+                            <span data-seo-title-count>Judul: 0/60</span>
+                            <span data-seo-desc-count>Deskripsi: 0/160</span>
+                        </p>
+                    </div>
+                </div>
+            @endif
 
             <div class="crud-side-card">
                 <h3><i data-lucide="lightbulb" class="i"></i> Tips cepat</h3>

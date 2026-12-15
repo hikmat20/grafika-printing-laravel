@@ -1914,6 +1914,135 @@
         });
     }
 
+    /* ---------- Indikator SEO proforma (form layanan) ---------- */
+    var seoCard = $('[data-seo-card]');
+    if (seoCard) {
+        function seoGeneratedTitle(v) {
+            if (v.seoTitle) { return v.seoTitle; }
+            var parts = [];
+            if (v.name) { parts.push(v.name); }
+            if (v.city) { parts.push('di ' + v.city); }
+            parts.push('Mulai ' + rupiah(v.price) + (v.unit ? '/' + v.unit : ''));
+            return parts.join(' - ') + (v.brand ? ' | ' + v.brand : '');
+        }
+        function seoGeneratedDescription(v) {
+            if (v.seoDescription) { return v.seoDescription; }
+            return (v.short + ' Mulai ' + rupiah(v.price) + (v.unit ? ' per ' + v.unit : '') + '.').trim();
+        }
+
+        function updateSeoIndicator() {
+            var variants = parseJsonField('variants', []);
+            var pricingRows = parseJsonField('pricing', []);
+            var pricingCount = (Array.isArray(pricingRows) ? pricingRows.length : 0)
+                + (variants && Array.isArray(variants.combinations) ? variants.combinations.length : 0);
+            var specs = parseJsonField('specs', []);
+            var faqs = parseJsonField('faqs', []);
+
+            var v = {
+                name: (get('name') || '').trim(),
+                category: selectedText('category_id'),
+                short: (get('short') || '').trim(),
+                description: (get('description') || '').trim(),
+                slug: (get('slug') || '').trim() || slugify(get('name') || ''),
+                image: formDetailImage(),
+                imageAlt: (get('image_alt') || '').trim(),
+                price: parseInt(get('price_from') || '0', 10) || 0,
+                unit: (get('unit') || '').trim(),
+                eta: (get('eta') || '').trim(),
+                active: get('is_active') === true,
+                seoTitle: (get('seo_title') || '').trim(),
+                seoDescription: (get('seo_description') || '').trim(),
+                brand: page.getAttribute('data-brand') || '',
+                city: page.getAttribute('data-seo-city') || ''
+            };
+
+            var title = seoGeneratedTitle(v);
+            var description = seoGeneratedDescription(v);
+
+            var checks = [
+                { label: 'Nama layanan terisi', ok: !!v.name },
+                { label: 'Kategori dipilih', ok: !!v.category },
+                { label: 'Ringkasan singkat cukup jelas', ok: v.short.length >= 30, warn: v.short.length > 0 },
+                { label: 'Deskripsi lengkap terisi', ok: v.description.length >= 50, warn: v.description.length > 0 },
+                { label: 'Gambar dan teks alternatif terisi', ok: !!v.image && !!v.imageAlt, warn: !!v.image || !!v.imageAlt },
+                { label: 'Harga mulai dan satuan terisi', ok: v.price > 0 && !!v.unit, warn: v.price > 0 || !!v.unit },
+                { label: 'Estimasi selesai terisi', ok: !!v.eta },
+                { label: 'Spesifikasi terisi', ok: Array.isArray(specs) && specs.length > 0 },
+                { label: 'Daftar harga atau varian terisi', ok: pricingCount > 0 },
+                { label: 'FAQ terisi', ok: Array.isArray(faqs) && faqs.length > 0 },
+                {
+                    label: 'Judul SEO ideal (30–60 karakter)',
+                    ok: title.length >= 30 && title.length <= 60,
+                    warn: title.length > 0
+                },
+                {
+                    label: 'Deskripsi SEO ideal (120–160 karakter)',
+                    ok: description.length >= 120 && description.length <= 160,
+                    warn: description.length > 30
+                },
+                { label: 'Aktif agar bisa terindeks Google', ok: v.active }
+            ];
+
+            var passed = checks.filter(function (c) { return c.ok; }).length;
+            var score = checks.length ? Math.round((passed / checks.length) * 100) : 0;
+
+            var ring = $('[data-seo-ring]', seoCard);
+            if (ring) { ring.style.setProperty('--pct', score); }
+            var percent = $('[data-seo-percent]', seoCard);
+            if (percent) { percent.textContent = score + '%'; }
+            var label = $('[data-seo-label]', seoCard);
+            if (label) {
+                label.textContent = score >= 85 ? 'Sangat baik' : score >= 70 ? 'Baik' : score >= 50 ? 'Cukup' : 'Perlu dilengkapi';
+            }
+            var summary = $('[data-seo-summary]', seoCard);
+            if (summary) { summary.textContent = passed + ' dari ' + checks.length + ' indikator terpenuhi.'; }
+
+            var list = $('[data-seo-list]', seoCard);
+            list.innerHTML = '';
+            checks.forEach(function (check) {
+                var li = document.createElement('li');
+                li.className = check.ok ? 'is-ok' : check.warn ? 'is-warn' : 'is-missing';
+                var icon = document.createElement('span');
+                icon.className = 'crud-seo-ico';
+                var i = document.createElement('i');
+                i.setAttribute('data-lucide', check.ok ? 'check' : check.warn ? 'alert-triangle' : 'x');
+                i.className = 'i';
+                icon.appendChild(i);
+                var text = document.createElement('span');
+                text.textContent = check.label;
+                li.append(icon, text);
+                list.appendChild(li);
+            });
+
+            var snippetUrl = $('[data-seo-snippet-url]', seoCard);
+            if (snippetUrl) {
+                snippetUrl.textContent = window.location.hostname + ' › layanan › ' + (v.slug || '…');
+            }
+            var snippetTitle = $('[data-seo-snippet-title]', seoCard);
+            if (snippetTitle) { snippetTitle.textContent = title || 'Judul layanan…'; }
+            var snippetDesc = $('[data-seo-snippet-desc]', seoCard);
+            if (snippetDesc) { snippetDesc.textContent = description || 'Deskripsi layanan…'; }
+            var titleCount = $('[data-seo-title-count]', seoCard);
+            if (titleCount) {
+                titleCount.textContent = 'Judul: ' + title.length + '/60';
+                titleCount.classList.toggle('is-warn', title.length > 60);
+            }
+            var descCount = $('[data-seo-desc-count]', seoCard);
+            if (descCount) {
+                descCount.textContent = 'Deskripsi: ' + description.length + '/160';
+                descCount.classList.toggle('is-warn', description.length > 160);
+            }
+
+            if (window.lucide) { window.lucide.createIcons(); }
+        }
+
+        if (form) {
+            form.addEventListener('input', updateSeoIndicator);
+            form.addEventListener('change', updateSeoIndicator);
+        }
+        updateSeoIndicator();
+    }
+
     /* ---------- Status berubah ---------- */
     if (form) {
         form.addEventListener('input', function (event) {

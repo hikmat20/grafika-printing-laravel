@@ -32,15 +32,22 @@
     @if($desc)<meta name="description" content="{{ $desc }}">@endif
     <meta name="theme-color" content="{{ $theme['--c-primary'] ?? config('grafika.theme.--c-primary') }}">
     <link rel="canonical" href="{{ url()->current() }}">
-    <meta property="og:type" content="website">
+    <meta property="og:type" content="{{ $seo['type'] ?? 'website' }}">
     <meta property="og:site_name" content="{{ $siteName }}">
     <meta property="og:locale" content="id_ID">
     <meta property="og:title" content="{{ $title }}">
     @if($desc)<meta property="og:description" content="{{ $desc }}">@endif
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:image" content="{{ $ogImage }}">
-    <meta property="og:image:alt" content="{{ $siteName }}">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:image:alt" content="{{ $seo['image_alt'] ?? $siteName }}">
+    @if(($seo['type'] ?? '') === 'product' && isset($seo['price']))
+        <meta property="product:price:amount" content="{{ $seo['price'] }}">
+        <meta property="product:price:currency" content="IDR">
+    @endif
+    <meta name="twitter:card" content="{{ $seo['card'] ?? 'summary' }}">
+    <meta name="twitter:title" content="{{ $title }}">
+    @if($desc)<meta name="twitter:description" content="{{ $desc }}">@endif
+    <meta name="twitter:image" content="{{ $ogImage }}">
     <link rel="icon" type="image/png" href="{{ $iconUrl }}">
     <link rel="apple-touch-icon" href="{{ $iconUrl }}">
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap.min.css') }}">

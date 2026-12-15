@@ -73,9 +73,13 @@ class ServiceController extends Controller
             'service' => $service->load('category'),
             'related' => $related,
             'seo' => [
-                'title' => "{$service->name} di {$city} - Mulai ".rupiah($service->price_from)."/{$service->unit} | {$site}",
-                'description' => ($service->short ?? '')." Mulai ".rupiah($service->price_from)." per {$service->unit}.",
+                'title' => $service->seoTitle($city, $site),
+                'description' => $service->seoDescription(),
                 'image' => $service->image,
+                'image_alt' => $service->image_alt ?: $service->name,
+                'type' => 'product',
+                'card' => 'summary_large_image',
+                'price' => (int) $service->price_from,
             ],
         ]);
     }
