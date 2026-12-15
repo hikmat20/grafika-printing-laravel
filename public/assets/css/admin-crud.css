@@ -609,6 +609,12 @@
 .crud-field-image,
 .crud-field-checkbox { grid-column: 1 / -1; }
 .crud-field-full { grid-column: 1 / -1; }
+.crud-field-half { min-width: 0; }
+/* Baris berisi field half (mis. slug + kategori) dibagi rata dua kolom sampai tepi card */
+.crud-fields:has(> .crud-field-half) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 560px) {
+    .crud-fields:has(> .crud-field-half) { grid-template-columns: 1fr; }
+}
 
 /* Nama layanan lebih dominan */
 .crud-field-prominent .crud-label { font-size: 1rem; }

@@ -343,6 +343,7 @@ class AdminTest extends TestCase
             ->assertOk()
             ->assertSee('crud-field-prominent', false)
             ->assertSee('crud-field-full', false)
+            ->assertSee('crud-field-half', false)
             ->assertSee('data-slug-mode', false)
             ->assertSee('data-slug-pencil', false)
             ->assertSee('Otomatis')

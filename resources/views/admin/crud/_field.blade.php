@@ -38,7 +38,7 @@
         && empty($f['link_mode']) && empty($f['slug_mode']);
 @endphp
 
-<div class="crud-field crud-field-{{ $type }} {{ $hasError ? 'has-error' : '' }} {{ !empty($f['full']) ? 'crud-field-full' : '' }} {{ !empty($f['prominent']) ? 'crud-field-prominent' : '' }}"
+<div class="crud-field crud-field-{{ $type }} {{ $hasError ? 'has-error' : '' }} {{ !empty($f['full']) ? 'crud-field-full' : '' }} {{ !empty($f['prominent']) ? 'crud-field-prominent' : '' }} {{ !empty($f['half']) ? 'crud-field-half' : '' }}"
      data-field-name="{{ $name }}" @if($required) data-required-field @endif>
 
     @if($type === 'checkbox')
