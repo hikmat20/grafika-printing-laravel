@@ -46,6 +46,9 @@ abstract class CrudController extends Controller
     /** Jenis pratinjau formulir: service | banner | generic. */
     protected string $previewKind = 'generic';
 
+    /** Tampilkan modal detail saat nama pada daftar diklik. */
+    protected bool $rowDetailModal = false;
+
     /** URL halaman publik yang dipakai sebagai pratinjau iframe. */
     protected function previewUrl(Model $record): ?string
     {
@@ -123,6 +126,7 @@ abstract class CrudController extends Controller
             'hasStatus' => $hasStatus, 'perPage' => $perPage, 'imageFields' => $imageFields,
             'description' => $this->indexDescription,
             'canReorder' => $canReorder,
+            'rowDetailModal' => $this->rowDetailModal,
         ]);
     }
 

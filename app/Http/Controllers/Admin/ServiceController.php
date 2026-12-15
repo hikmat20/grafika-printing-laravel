@@ -15,6 +15,7 @@ class ServiceController extends CrudController
     protected string $singular = 'Layanan';
     protected string $orderBy = 'sort';
     protected string $previewKind = 'service';
+    protected bool $rowDetailModal = true;
     protected ?string $slugFrom = 'name';
 
     protected string $indexDescription = 'Kelola katalog layanan cetak: unggah gambar, atur harga, dan pastikan layanan tampil di situs.';
@@ -22,6 +23,7 @@ class ServiceController extends CrudController
     protected array $columns = [
         'image' => 'Gambar',
         'name' => 'Layanan',
+        'category.name' => 'Kategori',
         'price_from' => 'Harga',
         'is_active' => 'Status',
         'created_at' => 'Dibuat',

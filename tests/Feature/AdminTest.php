@@ -268,6 +268,21 @@ class AdminTest extends TestCase
         $this->assertSame($nextSort, (int) Category::where('slug', 'kategori-baru')->value('sort'));
     }
 
+    public function test_daftar_layanan_mempunyai_kolom_kategori_dan_modal_detail(): void
+    {
+        $this->actingAs($this->admin());
+        $service = Service::firstOrFail();
+
+        $this->get('/admin/services')
+            ->assertOk()
+            ->assertSee('Kategori')
+            ->assertSee('js-row-detail', false)
+            ->assertSee('id="crud-detail-modal"', false)
+            ->assertSee('id="crud-detail-data"', false)
+            ->assertSee($service->category->name)
+            ->assertSee($service->name);
+    }
+
     public function test_tambah_layanan_dengan_json(): void
     {
         $this->actingAs($this->admin());

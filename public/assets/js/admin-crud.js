@@ -105,6 +105,182 @@
     }
 
     /* ======================================================================
+       2b. Halaman daftar: modal detail dari nama baris
+       ====================================================================== */
+    var detailModal = document.getElementById('crud-detail-modal');
+    if (detailModal) {
+        var detailData = {};
+        var detailScript = document.getElementById('crud-detail-data');
+        try { detailData = detailScript ? JSON.parse(detailScript.textContent || '{}') : {}; } catch (e) { detailData = {}; }
+        var detailTrigger = null;
+
+        function detailEl(tag, className, text) {
+            var node = document.createElement(tag);
+            if (className) { node.className = className; }
+            if (text != null) { node.textContent = text; }
+            return node;
+        }
+        function detailField(name, value) {
+            var node = $('[data-detail-field="' + name + '"]', detailModal);
+            if (node) { node.textContent = value === '' || value == null ? '—' : String(value); }
+        }
+        function detailSection(name, show) {
+            var node = $('[data-detail-section="' + name + '"]', detailModal);
+            if (node) { node.hidden = !show; }
+        }
+        function fillRows(tbody, rows) {
+            tbody.innerHTML = '';
+            rows.forEach(function (row) {
+                var tr = detailEl('tr');
+                row.forEach(function (cell) { tr.appendChild(detailEl('td', null, cell == null || cell === '' ? '—' : cell)); });
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openDetail(button) {
+            var data = detailData[button.getAttribute('data-detail-id')];
+            if (!data) { return; }
+            detailTrigger = button;
+
+            $('[data-detail-title]', detailModal).textContent = data.name || 'Detail';
+            $('[data-detail-slug]', detailModal).textContent = data.slug ? '/' + data.slug : '';
+
+            var status = $('[data-detail-status]', detailModal);
+            status.textContent = data.is_active ? 'Aktif' : 'Nonaktif';
+            status.className = 'badge-s ' + (data.is_active ? 'ok' : 'no');
+
+            var categoryBadge = $('[data-detail-category]', detailModal);
+            categoryBadge.hidden = !data.category;
+            $('[data-detail-category-text]', detailModal).textContent = data.category || '';
+            $('[data-detail-featured]', detailModal).hidden = !data.featured;
+
+            var img = $('[data-detail-img]', detailModal);
+            var imgEmpty = $('[data-detail-img-empty]', detailModal);
+            if (data.image) {
+                img.src = data.image;
+                img.alt = data.image_alt || data.name || '';
+                img.hidden = false;
+                imgEmpty.hidden = true;
+            } else {
+                img.removeAttribute('src');
+                img.hidden = true;
+                imgEmpty.hidden = false;
+            }
+
+            var short = $('[data-detail-short]', detailModal);
+            short.textContent = data.short || '';
+            short.hidden = !data.short;
+            var description = $('[data-detail-description]', detailModal);
+            description.textContent = data.description || '';
+            description.hidden = !data.description;
+            detailSection('ringkasan', !!(data.short || data.description));
+
+            detailField('category', data.category);
+            detailField('slug', data.slug ? '/' + data.slug : '');
+            detailField('price', rupiah(data.price_from) + (data.unit ? ' / ' + data.unit : ''));
+            detailField('eta', data.eta);
+            detailField('weight', data.weight_gram ? Number(data.weight_gram).toLocaleString('id-ID') + ' gram' : '');
+            detailField('sort', data.sort);
+            detailField('link', data.link);
+            detailField('created_at', data.created_at);
+            detailField('updated_at', data.updated_at);
+
+            var specRows = [];
+            if (Array.isArray(data.specs)) {
+                data.specs.forEach(function (item) {
+                    if (item && typeof item === 'object' && !Array.isArray(item)) {
+                        specRows.push([item.label || item.key || item.name || '—', item.value != null ? item.value : item.text || '—']);
+                    } else if (Array.isArray(item)) {
+                        specRows.push([item[0], item[1]]);
+                    }
+                });
+            } else if (data.specs && typeof data.specs === 'object') {
+                Object.keys(data.specs).forEach(function (key) { specRows.push([key, data.specs[key]]); });
+            }
+            detailSection('specs', specRows.length > 0);
+            if (specRows.length) { fillRows($('[data-detail-specs]', detailModal), specRows); }
+
+            var groups = $('[data-detail-options]', detailModal);
+            groups.innerHTML = '';
+            var optionGroups = Array.isArray(data.option_groups) ? data.option_groups : [];
+            optionGroups.forEach(function (group) {
+                var wrap = detailEl('div', 'crud-detail-group');
+                wrap.appendChild(detailEl('strong', null, group.label || 'Pilihan'));
+                wrap.appendChild(detailEl('span', null, (group.choices || []).join(', ')));
+                groups.appendChild(wrap);
+            });
+            detailSection('options', optionGroups.length > 0);
+
+            var pricing = Array.isArray(data.pricing) ? data.pricing : [];
+            detailSection('pricing', pricing.length > 0);
+            if (pricing.length) {
+                fillRows($('[data-detail-pricing]', detailModal), pricing.map(function (row) {
+                    return [row.spec || '', row.unit || data.unit || '', rupiah(row.price), row.note || ''];
+                }));
+            }
+
+            var faqs = $('[data-detail-faqs]', detailModal);
+            faqs.innerHTML = '';
+            var faqRows = Array.isArray(data.faqs) ? data.faqs : [];
+            faqRows.forEach(function (faq) {
+                var item = detailEl('div', 'crud-detail-faq');
+                item.appendChild(detailEl('strong', null, faq.q || ''));
+                item.appendChild(detailEl('p', null, faq.a || ''));
+                faqs.appendChild(item);
+            });
+            detailSection('faqs', faqRows.length > 0);
+
+            var related = $('[data-detail-related]', detailModal);
+            related.innerHTML = '';
+            var relatedRows = Array.isArray(data.related) ? data.related : [];
+            relatedRows.forEach(function (item) {
+                related.appendChild(detailEl('span', 'crud-inline', item.name || item.slug || item));
+            });
+            detailSection('related', relatedRows.length > 0);
+
+            var edit = $('[data-detail-edit]', detailModal);
+            if (edit && data.edit_url) { edit.href = data.edit_url; }
+            var pub = $('[data-detail-public]', detailModal);
+            var pubNote = $('[data-detail-public-note]', detailModal);
+            if (pub) {
+                if (data.is_active && data.public_url) {
+                    pub.href = data.public_url;
+                    pub.hidden = false;
+                    pubNote.hidden = true;
+                } else {
+                    pub.removeAttribute('href');
+                    pub.hidden = true;
+                    pubNote.hidden = false;
+                }
+            }
+
+            detailModal.hidden = false;
+            document.body.style.overflow = 'hidden';
+            var close = $('.crud-modal-close', detailModal);
+            if (close) { close.focus(); }
+            if (window.lucide) { window.lucide.createIcons(); }
+        }
+
+        function closeDetail() {
+            detailModal.hidden = true;
+            document.body.style.overflow = '';
+            var img = $('[data-detail-img]', detailModal);
+            if (img) { img.removeAttribute('src'); }
+            if (detailTrigger && detailTrigger.focus) { detailTrigger.focus(); }
+        }
+
+        $$('.js-row-detail').forEach(function (button) {
+            button.addEventListener('click', function () { openDetail(button); });
+        });
+        $$('[data-close-detail]', detailModal).forEach(function (el) {
+            el.addEventListener('click', closeDetail);
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !detailModal.hidden) { closeDetail(); }
+        });
+    }
+
+    /* ======================================================================
        2. Halaman daftar: drag-and-drop untuk mengatur urutan tampil
        ====================================================================== */
     $$('[data-crud-reorder]').forEach(function (body) {
