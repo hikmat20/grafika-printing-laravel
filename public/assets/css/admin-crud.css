@@ -608,6 +608,136 @@
 .crud-field-json,
 .crud-field-image,
 .crud-field-checkbox { grid-column: 1 / -1; }
+.crud-field-full { grid-column: 1 / -1; }
+
+/* Nama layanan lebih dominan */
+.crud-field-prominent .crud-label { font-size: 1rem; }
+.crud-field-prominent .crud-input {
+    min-height: 58px;
+    padding: .8rem 1rem;
+    border-width: 2px;
+    font-size: 1.18rem;
+    font-weight: 650;
+    color: var(--cr-primary-dark);
+}
+.crud-field-prominent .crud-help { font-size: .8rem; }
+
+/* Pills pilihan mode (slug & tautan) */
+.crud-mode-toggle {
+    display: inline-flex;
+    gap: .2rem;
+    padding: .22rem;
+    margin-bottom: .55rem;
+    border: 1px solid var(--cr-border);
+    border-radius: 999px;
+    background: #EDF2F8;
+}
+.crud-mode-toggle button {
+    padding: .38rem .8rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--cr-muted);
+    font: inherit;
+    font-size: .74rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.crud-mode-toggle button.is-active { background: #fff; color: var(--cr-primary-dark); box-shadow: 0 1px 4px rgba(10, 45, 98, .16); }
+.crud-mode-toggle button:focus-visible { outline: 2px solid var(--cr-primary); outline-offset: 2px; }
+
+/* Slug mode */
+.crud-slug-auto { display: flex; align-items: center; gap: .5rem; }
+.crud-slug-auto[hidden],
+.crud-slug-inputwrap[hidden] { display: none !important; }
+.crud-slug-text {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .9rem;
+    color: var(--cr-primary-dark);
+    word-break: break-all;
+}
+.crud-slug-pencil {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--cr-border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--cr-primary);
+    cursor: pointer;
+}
+.crud-slug-pencil:hover { background: var(--cr-primary-light); border-color: var(--cr-primary); }
+.crud-slug-pencil .i { width: 15px; height: 15px; }
+
+/* Kategori searchable (combobox) */
+.crud-combobox { position: relative; }
+.crud-combo-control { position: relative; display: flex; align-items: center; }
+.crud-combo-control .crud-input { padding-right: 2.6rem; }
+.crud-combo-toggle {
+    position: absolute;
+    right: .35rem;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--cr-muted);
+    cursor: pointer;
+}
+.crud-combo-toggle:hover { background: #EEF2F8; color: var(--cr-primary-dark); }
+.crud-combo-toggle .i { width: 16px; height: 16px; }
+.crud-combo-select { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+.crud-combo-list {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 240px;
+    margin: 0;
+    padding: .3rem;
+    overflow-y: auto;
+    border: 1px solid var(--cr-border);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 14px 36px rgba(10, 45, 98, .18);
+    list-style: none;
+}
+.crud-combo-list[hidden] { display: none !important; }
+.crud-combo-item {
+    display: block;
+    width: 100%;
+    padding: .5rem .6rem;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--c-text, #252B35);
+    font: inherit;
+    font-size: .84rem;
+    text-align: left;
+    cursor: pointer;
+}
+.crud-combo-item:hover { background: var(--cr-primary-light); }
+.crud-combo-item.is-active { background: var(--cr-primary-light); color: var(--cr-primary-dark); font-weight: 700; }
+.crud-combo-empty { padding: .5rem .6rem; color: var(--cr-muted); font-size: .8rem; }
+
+/* Tautan pemesanan mode */
+.crud-link-field [data-link-panel][hidden] { display: none !important; }
+.crud-link-note {
+    margin: 0;
+    padding: .6rem .75rem;
+    border: 1px dashed #C7D3E3;
+    border-radius: 10px;
+    background: #FBFDFF;
+    color: var(--cr-muted);
+    font-size: .8rem;
+    line-height: 1.5;
+}
+.crud-link-field .crud-input.is-invalid { border-color: var(--cr-danger); }
 
 .crud-label-row { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .crud-label {

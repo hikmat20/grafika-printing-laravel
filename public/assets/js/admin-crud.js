@@ -1828,6 +1828,211 @@
         });
     }
 
+    /* ---------- Slug: mode Otomatis (teks saja) / Manual (ikon pensil) ---------- */
+    $$('[data-slug-mode]').forEach(function (wrapper) {
+        var input = $('[data-slug-input]', wrapper);
+        var text = $('[data-slug-text]', wrapper);
+        var autoBox = $('[data-slug-auto]', wrapper);
+        var inputWrap = $('[data-slug-inputwrap]', wrapper);
+        var buttons = $$('[data-slug-set]', wrapper);
+        var pencil = $('[data-slug-pencil]', wrapper);
+        var nameInput = document.querySelector('[data-field-name="name"] input, [data-field-name="title"] input');
+        var initialName = nameInput ? nameInput.value.trim() : '';
+        var currentSlug = wrapper.getAttribute('data-current-slug') || '';
+        var mode = 'auto';
+
+        function displaySlug() {
+            var name = nameInput ? nameInput.value.trim() : '';
+            if (currentSlug && name === initialName) { return currentSlug; }
+            return slugify(name);
+        }
+        function syncAuto() {
+            var slug = displaySlug();
+            if (text) { text.textContent = slug ? '/' + slug : '—'; }
+            if (input) {
+                input.value = (currentSlug && nameInput && nameInput.value.trim() === initialName) ? currentSlug : '';
+            }
+        }
+        function setMode(next) {
+            mode = next;
+            buttons.forEach(function (button) {
+                var active = button.getAttribute('data-slug-set') === mode;
+                button.classList.toggle('is-active', active);
+                button.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+            if (mode === 'auto') {
+                if (inputWrap) { inputWrap.hidden = true; }
+                if (autoBox) { autoBox.hidden = false; }
+                syncAuto();
+            } else {
+                if (autoBox) { autoBox.hidden = true; }
+                if (inputWrap) { inputWrap.hidden = false; }
+                if (input) {
+                    if (!input.value || input.value === '—') {
+                        input.value = text ? text.textContent.replace(/^\//, '').replace(/^—$/, '') : '';
+                    }
+                    input.focus();
+                    if (input.select) { input.select(); }
+                }
+            }
+        }
+
+        buttons.forEach(function (button) {
+            button.addEventListener('click', function () { setMode(button.getAttribute('data-slug-set')); });
+        });
+        if (pencil) { pencil.addEventListener('click', function () { setMode('manual'); }); }
+        if (nameInput) {
+            nameInput.addEventListener('input', function () { if (mode === 'auto') { syncAuto(); } });
+        }
+        syncAuto();
+    });
+
+    /* ---------- Kategori searchable (combobox) ---------- */
+    $$('[data-combobox]').forEach(function (root) {
+        var input = $('[data-combo-input]', root);
+        var select = $('[data-combo-select]', root);
+        var list = $('[data-combo-list]', root);
+        var toggle = $('[data-combo-toggle]', root);
+        if (!input || !select || !list) { return; }
+
+        var options = Array.prototype.filter.call(select.options, function (o) { return o.value !== ''; });
+        if (!select.value && options.length) { select.value = options[0].value; }
+
+        function labelFor(value) {
+            for (var i = 0; i < select.options.length; i++) {
+                if (select.options[i].value === value) { return select.options[i].textContent.trim(); }
+            }
+            return '';
+        }
+        function syncInput() { input.value = labelFor(select.value); }
+
+        function close() {
+            list.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+        }
+        function render(filter) {
+            var query = (filter || '').toLowerCase();
+            list.innerHTML = '';
+            var shown = options.filter(function (o) { return o.textContent.toLowerCase().indexOf(query) > -1; });
+            if (!shown.length) {
+                var empty = document.createElement('li');
+                empty.className = 'crud-combo-empty';
+                empty.textContent = 'Tidak ada pilihan yang cocok.';
+                list.appendChild(empty);
+            }
+            shown.forEach(function (option) {
+                var li = document.createElement('li');
+                var item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'crud-combo-item' + (option.value === select.value ? ' is-active' : '');
+                item.textContent = option.textContent.trim();
+                item.addEventListener('click', function () { pick(option.value); });
+                li.appendChild(item);
+                list.appendChild(li);
+            });
+            list.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+        }
+        function pick(value) {
+            select.value = value;
+            syncInput();
+            close();
+            select.dispatchEvent(new Event('input', { bubbles: true }));
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        input.addEventListener('focus', function () { render(''); });
+        input.addEventListener('input', function () { render(input.value); });
+        input.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') { close(); }
+            if (event.key === 'Enter' && !list.hidden) {
+                var first = $('.crud-combo-item', list);
+                if (first) { event.preventDefault(); first.click(); }
+            }
+        });
+        if (toggle) {
+            toggle.addEventListener('click', function () {
+                if (list.hidden) { render(''); input.focus(); } else { close(); }
+            });
+        }
+        document.addEventListener('click', function (event) {
+            if (!root.contains(event.target)) { close(); }
+        });
+
+        syncInput();
+    });
+
+    /* ---------- Tautan pemesanan: Default / Link internal / Tautan lain ---------- */
+    $$('[data-link-mode]').forEach(function (wrapper) {
+        var hidden = $('[data-link-value]', wrapper);
+        var internal = $('[data-link-internal]', wrapper);
+        var external = $('[data-link-external]', wrapper);
+        var externalError = $('[data-link-error]', wrapper);
+        var buttons = $$('[data-link-set]', wrapper);
+        var panels = $$('[data-link-panel]', wrapper);
+        var current = wrapper.getAttribute('data-current-link') || '';
+        var mode = 'default';
+
+        function checkExternal() {
+            var value = external ? external.value.trim() : '';
+            var valid = value === '' || /^https:\/\//i.test(value);
+            if (external) { external.classList.toggle('is-invalid', !valid); }
+            if (externalError) { externalError.hidden = valid; }
+            return valid;
+        }
+        function setMode(next) {
+            mode = next;
+            buttons.forEach(function (button) {
+                var active = button.getAttribute('data-link-set') === mode;
+                button.classList.toggle('is-active', active);
+                button.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+            panels.forEach(function (panel) {
+                panel.hidden = panel.getAttribute('data-link-panel') !== mode;
+            });
+            if (hidden) {
+                if (mode === 'default') { hidden.value = ''; }
+                if (mode === 'internal') { hidden.value = internal ? internal.value : ''; }
+                if (mode === 'external') { hidden.value = external ? external.value.trim() : ''; }
+            }
+            if (mode === 'external') { checkExternal(); }
+        }
+
+        buttons.forEach(function (button) {
+            button.addEventListener('click', function () { setMode(button.getAttribute('data-link-set')); });
+        });
+        if (internal) {
+            internal.addEventListener('change', function () {
+                if (mode === 'internal' && hidden) { hidden.value = internal.value; }
+            });
+        }
+        if (external) {
+            external.addEventListener('input', function () {
+                if (mode === 'external' && hidden) { hidden.value = external.value.trim(); }
+                checkExternal();
+            });
+        }
+
+        if (current.charAt(0) === '/') {
+            if (internal) {
+                var exists = Array.prototype.some.call(internal.options, function (o) { return o.value === current; });
+                if (!exists) {
+                    var option = document.createElement('option');
+                    option.value = current;
+                    option.textContent = current + ' (tersimpan saat ini)';
+                    internal.appendChild(option);
+                }
+                internal.value = current;
+            }
+            setMode('internal');
+        } else if (/^https?:\/\//i.test(current)) {
+            if (external) { external.value = current; }
+            setMode('external');
+        } else {
+            setMode('default');
+        }
+    });
+
     /* ---------- Tombol view detail: isi modal dari isian formulir saat ini ---------- */
     function parseJsonField(name, fallback) {
         var value = get(name);

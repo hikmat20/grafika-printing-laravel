@@ -334,6 +334,50 @@ class AdminTest extends TestCase
             ->assertDontSee('data-open-detail', false);
     }
 
+    public function test_form_layanan_mempunyai_nama_dominan_slug_mode_kategori_search_dan_link_mode(): void
+    {
+        $this->actingAs($this->admin());
+        $service = Service::firstOrFail();
+
+        $this->get('/admin/services/'.$service->id.'/edit')
+            ->assertOk()
+            ->assertSee('crud-field-prominent', false)
+            ->assertSee('crud-field-full', false)
+            ->assertSee('data-slug-mode', false)
+            ->assertSee('data-slug-pencil', false)
+            ->assertSee('Otomatis')
+            ->assertSee('data-combobox', false)
+            ->assertSee('data-combo-input', false)
+            ->assertSee('data-link-mode', false)
+            ->assertSee('Link internal')
+            ->assertSee('Tautan lain')
+            ->assertSee('Halaman Harga')
+            ->assertSee('https://wa.me/6281234567890', false);
+    }
+
+    public function test_tautan_lain_hanya_menerima_https(): void
+    {
+        $this->actingAs($this->admin());
+        $payload = [
+            'name' => 'Layanan Tautan Uji', 'category_id' => Category::first()->id,
+            'price_from' => 1000, 'unit' => 'pcs',
+        ];
+
+        $this->post('/admin/services', array_merge($payload, ['link' => 'http://contoh.com/banner']))
+            ->assertSessionHasErrors('link');
+        $this->post('/admin/services', array_merge($payload, ['link' => 'javascript:alert(1)']))
+            ->assertSessionHasErrors('link');
+
+        $this->post('/admin/services', array_merge($payload, ['link' => '/harga']))
+            ->assertRedirect('/admin/services');
+        $this->assertDatabaseHas('services', ['slug' => 'layanan-tautan-uji', 'link' => '/harga']);
+
+        $this->post('/admin/services', array_merge($payload, [
+            'name' => 'Layanan Tautan HTTPS', 'link' => 'https://wa.me/6281234567890',
+        ]))->assertRedirect('/admin/services');
+        $this->assertDatabaseHas('services', ['slug' => 'layanan-tautan-https', 'link' => 'https://wa.me/6281234567890']);
+    }
+
     public function test_tambah_layanan_dengan_json(): void
     {
         $this->actingAs($this->admin());

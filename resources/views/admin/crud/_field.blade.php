@@ -34,10 +34,11 @@
 
     $hasError = $errors->has($name) || (in_array($type, ['image', 'video'], true) && $errors->has($name.'_file'));
     $inputType = $type === 'color' ? 'color' : ($type === 'number' ? 'number' : ($type === 'date' ? 'date' : (str_contains($name, 'email') ? 'email' : 'text')));
-    $showCounter = in_array($type, ['text', 'textarea'], true) && $max !== null;
+    $showCounter = in_array($type, ['text', 'textarea'], true) && $max !== null
+        && empty($f['link_mode']) && empty($f['slug_mode']);
 @endphp
 
-<div class="crud-field crud-field-{{ $type }} {{ $hasError ? 'has-error' : '' }}"
+<div class="crud-field crud-field-{{ $type }} {{ $hasError ? 'has-error' : '' }} {{ !empty($f['full']) ? 'crud-field-full' : '' }} {{ !empty($f['prominent']) ? 'crud-field-prominent' : '' }}"
      data-field-name="{{ $name }}" @if($required) data-required-field @endif>
 
     @if($type === 'checkbox')
@@ -72,6 +73,56 @@
                           aria-label="{{ $f['label'] }}">{{ $value }}</textarea>
                 <div data-json-editor-ui></div>
             </div>
+        @elseif(!empty($f['link_mode']))
+            @php $internalOptions = $f['internal_options'] ?? []; $flatInternal = collect($internalOptions)->flatten()->all(); @endphp
+            <div class="crud-link-field" data-link-mode data-current-link="{{ $value }}">
+                <div class="crud-mode-toggle" role="group" aria-label="Pilihan tautan pemesanan">
+                    <button type="button" class="is-active" data-link-set="default" aria-pressed="true">Default</button>
+                    <button type="button" data-link-set="internal" aria-pressed="false">Link internal</button>
+                    <button type="button" data-link-set="external" aria-pressed="false">Tautan lain</button>
+                </div>
+                <input type="hidden" id="{{ $id }}" name="{{ $name }}" value="{{ $value }}" data-link-value>
+                <p class="crud-link-note" data-link-panel="default">Tanpa tautan khusus: tombol pada kartu layanan membuka halaman detail layanan ini.</p>
+                <div data-link-panel="internal" hidden>
+                    <select class="form-select crud-input" data-link-internal aria-label="Pilih halaman internal">
+                        <option value="">— Pilih halaman internal —</option>
+                        @if($value && str_starts_with((string) $value, '/') && !in_array((string) $value, array_keys(collect($internalOptions)->collapse()->all()), true))
+                            <option value="{{ $value }}" selected>{{ $value }} (tersimpan saat ini)</option>
+                        @endif
+                        @foreach($internalOptions as $groupLabel => $groupOptions)
+                            <optgroup label="{{ $groupLabel }}">
+                                @foreach($groupOptions as $optionValue => $optionLabel)
+                                    <option value="{{ $optionValue }}" @selected((string) $value === (string) $optionValue)>{{ $optionLabel }} ({{ $optionValue }})</option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
+                    </select>
+                </div>
+                <div data-link-panel="external" hidden>
+                    <input type="url" class="form-control crud-input" data-link-external
+                           placeholder="{{ $placeholder }}" inputmode="url" autocomplete="off" spellcheck="false">
+                    <p class="crud-help">Hanya tautan aman yang diawali <strong>https://</strong> (misalnya WhatsApp atau Google Maps). Tautan http://, javascript:, dan sejenisnya ditolak.</p>
+                    <p class="crud-error" data-link-error hidden>Tautan harus diawali https://</p>
+                </div>
+            </div>
+        @elseif(!empty($f['slug_mode']))
+            <div class="crud-slug-field" data-slug-mode data-current-slug="{{ $value }}">
+                <div class="crud-mode-toggle" role="group" aria-label="Pilihan slug">
+                    <button type="button" class="is-active" data-slug-set="auto" aria-pressed="true">Otomatis</button>
+                    <button type="button" data-slug-set="manual" aria-pressed="false">Manual</button>
+                </div>
+                <div class="crud-slug-auto" data-slug-auto>
+                    <span class="crud-slug-text" data-slug-text>{{ $value ? '/'.$value : '—' }}</span>
+                    <button type="button" class="crud-slug-pencil" data-slug-pencil title="Edit slug manual" aria-label="Edit slug manual">
+                        <i data-lucide="pencil" class="i"></i>
+                    </button>
+                </div>
+                <div class="crud-slug-inputwrap" data-slug-inputwrap hidden>
+                    <input class="form-control crud-input" id="{{ $id }}" name="{{ $name }}" type="text"
+                           value="{{ $value }}" placeholder="{{ $placeholder }}" maxlength="{{ $max }}"
+                           autocomplete="off" spellcheck="false" data-slug-input>
+                </div>
+            </div>
         @elseif($type === 'textarea' || $type === 'json')
             <textarea class="form-control crud-input {{ $type === 'json' ? 'crud-json' : '' }}"
                       id="{{ $id }}" name="{{ $name }}" rows="{{ $f['rows'] ?? 4 }}"
@@ -79,6 +130,30 @@
                       @if($showCounter) maxlength="{{ $max }}" @endif
                       @if($type === 'json') spellcheck="false" @endif
                       @if($required) required @endif>{{ $value }}</textarea>
+        @elseif($type === 'select' && !empty($f['searchable']))
+            @php
+                $selectedComboLabel = '';
+                foreach (($f['options'] ?? []) as $optionValue => $optionLabel) {
+                    if ((string) $value === (string) $optionValue) { $selectedComboLabel = $optionLabel; }
+                }
+            @endphp
+            <div class="crud-combobox" data-combobox>
+                <div class="crud-combo-control">
+                    <input type="text" class="form-control crud-input" data-combo-input
+                           placeholder="Cari {{ mb_strtolower($f['label']) }}…" role="combobox"
+                           aria-expanded="false" aria-autocomplete="list" autocomplete="off"
+                           value="{{ $selectedComboLabel }}">
+                    <button type="button" class="crud-combo-toggle" data-combo-toggle aria-label="Tampilkan semua pilihan">
+                        <i data-lucide="chevron-down" class="i"></i>
+                    </button>
+                </div>
+                <select class="crud-combo-select" id="{{ $id }}" name="{{ $name }}" data-combo-select @if($required) required @endif>
+                    @foreach(($f['options'] ?? []) as $optionValue => $optionLabel)
+                        <option value="{{ $optionValue }}" @selected((string) $value === (string) $optionValue)>{{ $optionLabel }}</option>
+                    @endforeach
+                </select>
+                <ul class="crud-combo-list" data-combo-list hidden></ul>
+            </div>
         @elseif($type === 'select')
             <select class="form-select crud-input" id="{{ $id }}" name="{{ $name }}" @if($required) required @endif>
                 @foreach(($f['options'] ?? []) as $optionValue => $optionLabel)
