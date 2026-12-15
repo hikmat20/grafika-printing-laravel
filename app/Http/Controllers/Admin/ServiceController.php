@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\Category;
 use App\Models\Service;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
@@ -65,10 +66,37 @@ class ServiceController extends CrudController
         return ['category'];
     }
 
+    /** Halaman detail khusus admin agar layanan nonaktif tetap bisa dipratinjau (halaman publiknya 404). */
+    public function preview(string $id): View
+    {
+        $service = Service::with('category')->findOrFail($id);
+
+        $related = Service::active()->with('category')->whereIn('slug', $service->related ?? [])->get();
+        if ($related->isEmpty()) {
+            $related = Service::active()->with('category')->where('category_id', $service->category_id)
+                ->where('id', '!=', $service->id)->limit(3)->get();
+        }
+
+        $city = setting('tenant.city', '');
+        $site = setting('tenant.name', config('app.name'));
+
+        return view('pages.service', [
+            'service' => $service,
+            'related' => $related,
+            'seo' => [
+                'title' => "{$service->name} di {$city} - Mulai ".rupiah($service->price_from)."/{$service->unit} | {$site}",
+                'description' => ($service->short ?? '')." Mulai ".rupiah($service->price_from)." per {$service->unit}.",
+                'image' => $service->image,
+            ],
+        ]);
+    }
+
     protected function previewUrl(Model $record): ?string
     {
         if ($record->exists) {
-            return route('services.show', $record);
+            return $record->is_active
+                ? route('services.show', $record)
+                : route('admin.services.preview', $record->getKey());
         }
 
         $first = Service::query()->active()->orderBy('sort')->first();

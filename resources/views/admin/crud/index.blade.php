@@ -268,6 +268,7 @@
                 'updated_at' => data_get($detailRow, 'updated_at') instanceof \DateTimeInterface ? data_get($detailRow, 'updated_at')->format('d/m/Y H:i') : null,
                 'edit_url' => route("admin.$route.edit", $detailRow->getKey()),
                 'public_url' => data_get($detailRow, 'slug') ? route('services.show', data_get($detailRow, 'slug')) : null,
+                'preview_url' => route('admin.services.preview', $detailRow->getKey()),
             ];
         }
     @endphp
@@ -349,12 +350,12 @@
                         <div class="crud-detail-chips" data-detail-related></div>
                     </section>
 
-                    <p class="crud-detail-note" data-detail-public-note hidden>Layanan ini nonaktif, jadi halaman publiknya tidak tersedia. Aktifkan dulu dari form “Ubah” untuk melihatnya di situs.</p>
+                    <p class="crud-detail-note" data-detail-public-note hidden>Layanan ini nonaktif, jadi halaman publiknya tidak tersedia untuk pengunjung. Tautan di bawah membuka pratinjau khusus admin.</p>
                 </div>
             </div>
 
             <footer class="crud-detail-foot">
-                <a class="btn btn-outline-brand" data-detail-public href="#" target="_blank" rel="noopener"><i data-lucide="external-link" class="i"></i><span>Lihat halaman publik</span></a>
+                <a class="btn btn-outline-brand" data-detail-public href="#" target="_blank" rel="noopener"><i data-lucide="external-link" class="i"></i><span data-detail-public-label>Lihat halaman publik</span></a>
                 <span class="crud-detail-foot-spacer"></span>
                 <button type="button" class="btn btn-ghost" data-close-detail>Tutup</button>
                 <a class="btn btn-brand" data-detail-edit href="#"><i data-lucide="pencil" class="i"></i><span>Ubah {{ $singular }}</span></a>

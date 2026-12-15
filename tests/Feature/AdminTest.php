@@ -283,6 +283,35 @@ class AdminTest extends TestCase
             ->assertSee($service->name);
     }
 
+    public function test_pratinjau_layanan_nonaktif_tetap_terbuka_untuk_admin(): void
+    {
+        $service = Service::create([
+            'name' => 'Layanan Nonaktif Uji',
+            'slug' => 'layanan-nonaktif-uji',
+            'category_id' => Category::first()->id,
+            'price_from' => 1000,
+            'unit' => 'pcs',
+            'is_active' => false,
+        ]);
+
+        // Halaman publik tetap menolak layanan nonaktif.
+        $this->get('/layanan/layanan-nonaktif-uji')->assertNotFound();
+        // Tamu tidak bisa membuka pratinjau admin.
+        $this->get('/admin/services/'.$service->id.'/preview')->assertRedirect('/masuk');
+
+        $this->actingAs($this->admin());
+
+        // Form ubah mengarahkan pratinjau ke rute admin, bukan halaman publik.
+        $this->get('/admin/services/'.$service->id.'/edit')
+            ->assertOk()
+            ->assertSee('/admin/services/'.$service->id.'/preview', false)
+            ->assertDontSee('data-preview-url="'.route('services.show', $service).'"', false);
+
+        $this->get('/admin/services/'.$service->id.'/preview')
+            ->assertOk()
+            ->assertSee('Layanan Nonaktif Uji');
+    }
+
     public function test_tambah_layanan_dengan_json(): void
     {
         $this->actingAs($this->admin());

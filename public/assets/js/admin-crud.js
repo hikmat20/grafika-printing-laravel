@@ -242,11 +242,18 @@
             if (edit && data.edit_url) { edit.href = data.edit_url; }
             var pub = $('[data-detail-public]', detailModal);
             var pubNote = $('[data-detail-public-note]', detailModal);
+            var pubLabel = $('[data-detail-public-label]', detailModal);
             if (pub) {
                 if (data.is_active && data.public_url) {
                     pub.href = data.public_url;
                     pub.hidden = false;
                     pubNote.hidden = true;
+                    if (pubLabel) { pubLabel.textContent = 'Lihat halaman publik'; }
+                } else if (data.preview_url) {
+                    pub.href = data.preview_url;
+                    pub.hidden = false;
+                    pubNote.hidden = false;
+                    if (pubLabel) { pubLabel.textContent = 'Lihat pratinjau admin'; }
                 } else {
                     pub.removeAttribute('href');
                     pub.hidden = true;

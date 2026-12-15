@@ -58,6 +58,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     });
     Route::middleware('admin.permission:services')->group(function () {
         Route::patch('services/reorder', [Admin\ServiceController::class, 'reorder'])->name('services.reorder');
+        Route::get('services/{id}/preview', [Admin\ServiceController::class, 'preview'])->name('services.preview');
         Route::resource('services', Admin\ServiceController::class)->except('show');
     });
     Route::middleware('admin.permission:articles')->resource('articles', Admin\ArticleController::class)->except('show');
