@@ -1009,11 +1009,6 @@ textarea.crud-input { min-height: 96px; resize: vertical; }
     transition: width .3s;
 }
 
-.crud-side-preview {
-    background: linear-gradient(160deg, var(--cr-primary-light), #fff);
-    border-color: var(--cr-primary-light);
-}
-.crud-side-preview .btn { margin-top: .75rem; }
 .crud-side-eyebrow {
     display: inline-flex;
     align-items: center;

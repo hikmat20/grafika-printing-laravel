@@ -129,15 +129,6 @@
                 </ul>
             </div>
 
-            <div class="crud-side-card crud-side-preview">
-                <span class="crud-side-eyebrow"><i data-lucide="monitor-smartphone" class="i"></i> Pratinjau</span>
-                <h3>Lihat hasil sebelum simpan</h3>
-                <p>Cek tampilan {{ mb_strtolower($singular) }} di tiga ukuran layar, tanpa meninggalkan halaman ini.</p>
-                <button type="button" class="btn btn-outline-brand w-100" data-open-preview>
-                    <i data-lucide="eye" class="i"></i> Buka pratinjau
-                </button>
-            </div>
-
             @if($record->exists)
                 <div class="crud-side-card crud-side-meta">
                     <h3><i data-lucide="history" class="i"></i> Riwayat data</h3>

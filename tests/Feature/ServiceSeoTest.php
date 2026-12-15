@@ -87,6 +87,8 @@ class ServiceSeoTest extends TestCase
             ->assertSee('name="seo_description"', false)
             ->assertSee('data-seo-card', false)
             ->assertSee('Indikator SEO')
-            ->assertSee('data-seo-snippet-title', false);
+            ->assertSee('data-seo-snippet-title', false)
+            ->assertDontSee('crud-side-preview', false)
+            ->assertDontSee('Lihat hasil sebelum simpan');
     }
 }
