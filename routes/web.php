@@ -97,6 +97,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::patch('orders/{order}', [Admin\OrderController::class, 'update'])->name('orders.update');
         Route::patch('orders/{order}/payment', [Admin\OrderController::class, 'updatePayment'])->name('orders.payment.update');
         Route::patch('orders/{order}/adjustment', [Admin\OrderController::class, 'adjustTotal'])->name('orders.adjustment');
+        Route::post('orders/{order}/price-confirm', [Admin\OrderController::class, 'confirmPrice'])->name('orders.priceConfirm');
         Route::patch('orders/{order}/cancel', [Admin\OrderController::class, 'cancel'])->name('orders.cancel');
         Route::delete('orders/{order}', [Admin\OrderController::class, 'destroy'])->name('orders.destroy');
         Route::patch('notifications/orders/{order}', [Admin\NotificationController::class, 'readOrder'])->name('notifications.orders.read');

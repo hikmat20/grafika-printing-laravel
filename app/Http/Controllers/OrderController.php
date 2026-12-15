@@ -8,7 +8,6 @@ use App\Models\Region;
 use App\Support\Cart;
 use App\Support\DevDummy;
 use App\Support\Notifier;
-use App\Support\Payment;
 use App\Support\Shipping;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -226,6 +225,10 @@ class OrderController extends Controller
             return back()->withErrors(['proof' => 'Pesanan ini tidak menerima bukti pembayaran baru.']);
         }
 
+        if (! $order->isPriceConfirmed()) {
+            return back()->withErrors(['proof' => 'Harga final belum dikonfirmasi admin. Pembayaran dibuka setelah harga dikonfirmasi.']);
+        }
+
         $data = $request->validate([
             'proof' => ['required', 'image', 'max:4096'],
             'payment_reference' => ['nullable', 'string', 'max:100'],
@@ -319,6 +322,9 @@ class OrderController extends Controller
         if ($order->isCancelled()) {
             return back()->withErrors(['proof' => 'Pesanan sudah dibatalkan.']);
         }
+        if (! $order->isPriceConfirmed()) {
+            return back()->withErrors(['proof' => 'Harga final belum dikonfirmasi admin. Pembayaran dibuka setelah harga dikonfirmasi.']);
+        }
 
         $order->update([
             'payment_status' => 'paid',
@@ -392,11 +398,8 @@ class OrderController extends Controller
         if ($order->tax_amount) {
             $lines[] = $order->tax_label.' ('.rtrim(rtrim(number_format((float) $order->tax_rate, 2, ',', '.'), '0'), ',').'%): '.rupiah($order->tax_amount);
         }
-        $lines[] = 'Estimasi total: '.rupiah($order->total).' (harga final dikonfirmasi admin)';
+        $lines[] = 'Estimasi total: '.rupiah($order->total).' (harga final dikonfirmasi admin, pembayaran menyusul)';
         $lines[] = 'Pembayaran: '.$order->paymentMethodLabel();
-        foreach (Payment::instructions($order->payment_method) as $instruction) {
-            $lines[] = '- '.$instruction;
-        }
         $lines[] = 'Nama: '.$order->customer_name;
         $lines[] = 'WhatsApp: '.$order->customer_phone;
         if ($order->isShipped()) {

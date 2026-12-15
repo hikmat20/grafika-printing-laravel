@@ -38,6 +38,7 @@ class DevDummyTest extends TestCase
             'payment_status' => 'unpaid',
             'subtotal' => 2500,
             'total' => 2500,
+            'price_confirmed_at' => now(),
             'delivery' => 'pickup',
         ]);
     }

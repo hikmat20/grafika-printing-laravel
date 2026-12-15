@@ -122,7 +122,7 @@
                         <div class="summary-row"><span>Subtotal</span><span>{{ rupiah($total) }}</span></div>
                         <div class="summary-row"><span>Ongkir</span><span id="sum-ship">Gratis</span></div>
                         <div class="summary-row total"><span>Estimasi total</span><span id="sum-total">{{ rupiah($total) }}</span></div>
-                        <p class="form-note">Harga final dikonfirmasi admin lewat WhatsApp.</p>
+                        <p class="form-note">Harga masih estimasi. Admin mengonfirmasi harga final setelah memeriksa pesanan Anda; pembayaran dibuka setelahnya.</p>
                         <button class="btn btn-wa btn-lg w-100" type="submit"><i data-lucide="message-circle" class="i"></i> Checkout via WhatsApp</button>
                         <p class="form-note mt-2 mb-0">{{ data_get($pt, 'successText') }}</p>
                     </form>

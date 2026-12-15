@@ -34,6 +34,7 @@ class OrderPaymentTest extends TestCase
             'subtotal' => 2500,
             'shipping_cost' => 0,
             'total' => 2500,
+            'price_confirmed_at' => now(),
             'delivery' => 'pickup',
         ], $over));
     }
@@ -252,6 +253,55 @@ class OrderPaymentTest extends TestCase
         $order->refresh();
         $this->assertSame('paid', $order->payment_status);
         $this->assertNotNull($order->paid_at);
+    }
+
+    public function test_pembayaran_terkunci_sampai_admin_mengonfirmasi_harga_final(): void
+    {
+        Storage::fake('local');
+        $order = $this->order(['price_confirmed_at' => null]);
+
+        // Halaman lacak belum menampilkan instruksi bayar sebelum harga dikonfirmasi.
+        $this->get('/status-pesanan?kode='.$order->code.'&token='.$order->tracking_token)
+            ->assertOk()
+            ->assertSee('Harga masih estimasi')
+            ->assertSee('Estimasi total')
+            ->assertDontSee('Unggah bukti pembayaran');
+
+        // Upload bukti ditolak server.
+        $this->post(route('order.paymentProof', $order), [
+            'token' => $order->tracking_token,
+            'proof' => UploadedFile::fake()->image('bukti.png'),
+        ])->assertSessionHasErrors('proof');
+        $this->assertSame('unpaid', $order->fresh()->payment_status);
+
+        // Admin mengonfirmasi harga final apa adanya.
+        $this->actingAs($this->admin())
+            ->post(route('admin.orders.priceConfirm', $order))
+            ->assertRedirect();
+        $order->refresh();
+        $this->assertNotNull($order->price_confirmed_at);
+
+        // Setelah itu bukti pembayaran diterima.
+        $this->post(route('order.paymentProof', $order), [
+            'token' => $order->tracking_token,
+            'proof' => UploadedFile::fake()->image('bukti.png'),
+        ])->assertRedirect();
+        $this->assertSame('pending', $order->fresh()->payment_status);
+    }
+
+    public function test_menyesuaikan_harga_sekaligus_mengonfirmasi_harga_final(): void
+    {
+        $order = $this->order(['price_confirmed_at' => null]);
+
+        $this->actingAs($this->admin())
+            ->patch(route('admin.orders.adjustment', $order), [
+                'price_adjustment' => 5000,
+                'price_adjustment_reason' => 'Tambahan laminasi',
+            ])->assertRedirect();
+
+        $order->refresh();
+        $this->assertNotNull($order->price_confirmed_at);
+        $this->assertSame(7500, $order->total);
     }
 
     public function test_bukti_pembayaran_tanpa_akses_ditolak(): void

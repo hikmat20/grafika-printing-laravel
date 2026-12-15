@@ -53,11 +53,9 @@ class Notifier
         $order->loadMissing('items');
         $text = 'Halo '.$order->customer_name.', pesanan '.$order->code.' di '.setting('tenant.name', config('app.name'))." sudah kami terima.\n"
             .'Total estimasi: '.rupiah($order->total)."\n"
-            .'Pembayaran: '.$order->paymentMethodLabel()."\n";
-        foreach (Payment::instructions($order->payment_method) as $line) {
-            $text .= '- '.$line."\n";
-        }
-        $text .= 'Lacak: '.route('order.status', array_filter(['kode' => $order->code, 'token' => $order->tracking_token]));
+            .'Pembayaran: '.$order->paymentMethodLabel()."\n"
+            ."Harga masih estimasi dan akan kami konfirmasi setelah file desain diperiksa. Instruksi pembayaran menyusul setelah harga final dikonfirmasi.\n"
+            .'Lacak: '.route('order.status', array_filter(['kode' => $order->code, 'token' => $order->tracking_token]));
 
         static::whatsapp($order->customer_phone, $text, $order);
         static::customerEmail($order, 'Pesanan '.$order->code.' diterima', $text);
@@ -71,10 +69,32 @@ class Notifier
         }
         $text = 'Halo '.$order->customer_name.', total pesanan '.$order->code.' diperbarui menjadi '.rupiah($order->total).'.'
             .($order->price_adjustment_reason ? "\nCatatan: {$order->price_adjustment_reason}" : '')
-            ."\n".'Lacak: '.route('order.status', array_filter(['kode' => $order->code, 'token' => $order->tracking_token]));
+            ."\nPembayaran: ".$order->paymentMethodLabel()."\n";
+        foreach (Payment::instructions($order->payment_method) as $line) {
+            $text .= '- '.$line."\n";
+        }
+        $text .= 'Lacak: '.route('order.status', array_filter(['kode' => $order->code, 'token' => $order->tracking_token]));
 
         static::whatsapp($order->customer_phone, $text, $order);
         static::customerEmail($order, 'Total pesanan '.$order->code.' diperbarui', $text);
+    }
+
+    /** Kabari pelanggan bahwa harga final sudah dikonfirmasi dan pembayaran dibuka. */
+    public static function priceConfirmed(Order $order): void
+    {
+        if (! static::customerEnabled()) {
+            return;
+        }
+        $text = 'Halo '.$order->customer_name.', harga final pesanan '.$order->code.' sudah dikonfirmasi sebesar '.rupiah($order->total).".\n"
+            .'Pembayaran: '.$order->paymentMethodLabel()."\n";
+        foreach (Payment::instructions($order->payment_method) as $line) {
+            $text .= '- '.$line."\n";
+        }
+        $text .= 'Silakan lakukan pembayaran lalu unggah bukti di halaman lacak berikut:'."\n"
+            .'Lacak: '.route('order.status', array_filter(['kode' => $order->code, 'token' => $order->tracking_token]));
+
+        static::whatsapp($order->customer_phone, $text, $order);
+        static::customerEmail($order, 'Harga final pesanan '.$order->code.' dikonfirmasi', $text);
     }
 
     public static function newMessage(ContactMessage $m): void

@@ -61,7 +61,7 @@
                 @if($order->price_adjustment)
                     <div class="summary-row"><span>Penyesuaian harga</span><span>{{ $order->price_adjustment > 0 ? '+' : '-' }}{{ rupiah(abs($order->price_adjustment)) }}</span></div>
                 @endif
-                <div class="summary-row total"><span>Total</span><span>{{ rupiah($order->total) }}</span></div>
+                <div class="summary-row total"><span>{{ $order->isPriceConfirmed() ? 'Total' : 'Estimasi total' }}</span><span>{{ rupiah($order->total) }}</span></div>
                 @if($order->price_adjustment_reason)
                     <p class="form-note mb-0">{{ $order->price_adjustment_reason }}</p>
                 @endif
@@ -117,6 +117,8 @@
                     <p class="mb-0 text-success">
                         Pembayaran terverifikasi{{ $order->paid_at ? ' pada '.$order->paid_at->format('d M Y, H:i') : '' }}.
                     </p>
+                @elseif(! $order->isCancelled() && ! $order->isPriceConfirmed())
+                    <p class="form-note mb-0">Harga masih estimasi. Admin akan mengonfirmasi harga final setelah memeriksa pesanan dan file Anda. Instruksi pembayaran dan kolom unggah bukti akan muncul di sini setelah harga final dikonfirmasi.</p>
                 @elseif(! $order->isCancelled())
                     <ul class="pay-instructions">
                         @foreach(\App\Support\Payment::instructions($order->payment_method) as $instruction)

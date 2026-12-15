@@ -166,6 +166,7 @@ class OrderController extends Controller
         $order->update([
             'price_adjustment' => $adjustment,
             'price_adjustment_reason' => $data['price_adjustment_reason'],
+            'price_confirmed_at' => now(),
             'total' => $order->subtotal + $order->shipping_cost + (int) $order->tax_amount + $adjustment,
         ]);
         $order->addLog(
@@ -177,6 +178,23 @@ class OrderController extends Controller
         Notifier::priceAdjusted($order);
 
         return back()->with('status', 'Total pesanan diperbarui.');
+    }
+
+    /** Admin mengonfirmasi harga final apa adanya; pembayaran pelanggan baru dibuka setelah ini. */
+    public function confirmPrice(Order $order): RedirectResponse
+    {
+        if ($order->isPaid() || $order->isCancelled()) {
+            return back()->withErrors(['price_adjustment' => 'Pesanan ini tidak dapat dikonfirmasi harganya.']);
+        }
+        if ($order->isPriceConfirmed()) {
+            return back()->with('status', 'Harga final sudah dikonfirmasi.');
+        }
+
+        $order->update(['price_confirmed_at' => now()]);
+        $order->addLog('Harga final dikonfirmasi', 'Total final '.$order->total.' dikonfirmasi admin tanpa perubahan.', 'admin', auth()->id());
+        Notifier::priceConfirmed($order);
+
+        return back()->with('status', 'Harga final dikonfirmasi. Pelanggan sudah dapat membayar.');
     }
 
     /** Admin memverifikasi atau menolak bukti pembayaran. */

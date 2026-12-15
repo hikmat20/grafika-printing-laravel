@@ -54,7 +54,7 @@ class Order extends Model
         'payment_method', 'payment_status', 'paid_at', 'payment_proof', 'payment_reference',
         'cancelled_at', 'cancel_reason', 'completed_at', 'customer_confirmed_at',
         'proof_status', 'proof_note', 'proof_requested_at', 'proof_approved_at',
-        'subtotal', 'shipping_cost', 'tax_rate', 'tax_amount', 'tax_label', 'total', 'price_adjustment', 'price_adjustment_reason',
+        'subtotal', 'shipping_cost', 'tax_rate', 'tax_amount', 'tax_label', 'total', 'price_adjustment', 'price_adjustment_reason', 'price_confirmed_at',
         'delivery', 'region_id', 'address', 'postal', 'courier', 'courier_code', 'weight_gram', 'eta', 'resi',
     ];
 
@@ -107,6 +107,7 @@ class Order extends Model
             'cancelled_at' => 'datetime',
             'completed_at' => 'datetime',
             'customer_confirmed_at' => 'datetime',
+            'price_confirmed_at' => 'datetime',
             'proof_requested_at' => 'datetime',
             'proof_approved_at' => 'datetime',
             'price_adjustment' => 'integer',
@@ -164,6 +165,12 @@ class Order extends Model
     public function proofStatusLabel(): string
     {
         return $this->proof_status ? (self::PROOF_STATUSES[$this->proof_status] ?? $this->proof_status) : 'Belum ada proof';
+    }
+
+    /** Harga final sudah dikonfirmasi admin; pembayaran pelanggan baru dibuka setelah ini terisi. */
+    public function isPriceConfirmed(): bool
+    {
+        return $this->price_confirmed_at !== null;
     }
 
     public function isPaid(): bool

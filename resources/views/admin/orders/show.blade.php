@@ -115,6 +115,20 @@
             @endif
 
             @if(! $order->isPaid() && ! $order->isCancelled())
+                @if($order->isPriceConfirmed())
+                    <p class="mt-4 pt-3 mb-0 text-success" style="border-top: 1px dashed var(--cr-border)">
+                        <i data-lucide="badge-check" class="i"></i> Harga final dikonfirmasi {{ $order->price_confirmed_at?->format('d M Y, H:i') }}. Pembayaran pelanggan sudah dibuka.
+                    </p>
+                @else
+                    <form class="mt-4 pt-3" style="border-top: 1px dashed var(--cr-border)" method="post" action="{{ route('admin.orders.priceConfirm', $order) }}" onsubmit="return confirm('Konfirmasi harga final sebesar {{ rupiah($order->total) }} apa adanya? Instruksi pembayaran akan dibuka untuk pelanggan.')">
+                        @csrf
+                        <label class="crud-label">Harga final</label>
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <button class="btn btn-brand" type="submit"><i data-lucide="badge-check" class="i"></i> Konfirmasi harga final ({{ rupiah($order->total) }})</button>
+                            <span class="crud-help mb-0">Atau sesuaikan dulu lewat form di bawah; menyimpan penyesuaian juga mengonfirmasi harga.</span>
+                        </div>
+                    </form>
+                @endif
                 <form class="mt-4 pt-3" style="border-top: 1px dashed var(--cr-border)" method="post" action="{{ route('admin.orders.adjustment', $order) }}">
                     @csrf @method('PATCH')
                     <label class="crud-label" for="price_adjustment">Sesuaikan harga final</label>
