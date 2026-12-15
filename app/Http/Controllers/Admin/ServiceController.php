@@ -36,7 +36,7 @@ class ServiceController extends CrudController
         [
             'id' => 'utama', 'title' => 'Informasi Layanan', 'icon' => 'printer',
             'desc' => 'Nama, kategori, dan penjelasan yang dilihat pembeli di halaman layanan.',
-            'fields' => ['name', 'slug', 'category_id', 'link', 'short', 'description'],
+            'fields' => ['name', 'slug', 'category_id', 'short', 'description', 'link'],
         ],
         [
             'id' => 'harga', 'title' => 'Harga & Estimasi', 'icon' => 'badge-dollar-sign',
@@ -140,7 +140,7 @@ class ServiceController extends CrudController
                 'options' => Category::orderBy('sort')->pluck('name', 'id')->all(),
                 'help' => 'Kategori membantu pembeli menemukan layanan sejenis. Ketik untuk mencari bila kategori sudah banyak.'],
             ['name' => 'link', 'label' => 'Tautan pemesanan', 'type' => 'text',
-                'link_mode' => true,
+                'link_mode' => true, 'full' => true,
                 'rules' => ['nullable', 'max:255', 'regex:/^(\/(?!\/)|https:\/\/)/i'],
                 'placeholder' => 'https://wa.me/6281234567890',
                 'internal_options' => [

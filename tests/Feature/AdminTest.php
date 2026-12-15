@@ -353,6 +353,13 @@ class AdminTest extends TestCase
             ->assertSee('Tautan lain')
             ->assertSee('Halaman Harga')
             ->assertSee('https://wa.me/6281234567890', false);
+
+        $content = $this->get('/admin/services/create')->assertOk()->getContent();
+        $this->assertLessThan(
+            strpos($content, 'Tautan pemesanan'),
+            strpos($content, 'Deskripsi lengkap'),
+            'Tautan pemesanan harus berada di bawah Deskripsi lengkap.'
+        );
     }
 
     public function test_tautan_lain_hanya_menerima_https(): void
