@@ -65,7 +65,16 @@
                 </div>
                 <figure class="detail-media"><img src="{{ img($service->image) }}" alt="{{ $service->image_alt ?: $service->name }}" width="800" height="600"></figure>
                 <h2 class="h4">Tentang layanan ini</h2>
-                <p class="text-muted-x">{{ $service->description }}</p>
+                @php
+                    $descriptionParagraphs = collect(preg_split('/\R\s*\R/', trim((string) ($service->description ?? ''))))
+                        ->filter(fn ($paragraph) => trim($paragraph) !== '')
+                        ->values();
+                @endphp
+                <div class="service-description">
+                    @foreach($descriptionParagraphs as $descriptionParagraph)
+                        <p class="text-muted-x">{!! nl2br(e($descriptionParagraph)) !!}</p>
+                    @endforeach
+                </div>
 
                 @if(!empty($service->specs))
                     <h2 class="h4 mt-4">Spesifikasi</h2>

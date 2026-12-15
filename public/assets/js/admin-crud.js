@@ -1530,7 +1530,21 @@
         setText(doc, '#page-title', name);
         setText(doc, '.breadcrumb-item.active', name);
         setText(doc, '.page-lead', get('short'));
-        setText(doc, '.text-muted-x', get('description'));
+
+        var descriptionBox = doc.querySelector('.service-description');
+        if (descriptionBox) {
+            var paragraphs = String(get('description') || '').split(/\r?\n\s*\r?\n/).filter(function (p) { return p.trim() !== ''; });
+            descriptionBox.innerHTML = '';
+            paragraphs.forEach(function (paragraph) {
+                var p = doc.createElement('p');
+                p.className = 'text-muted-x';
+                paragraph.split(/\r?\n/).forEach(function (line, index, lines) {
+                    p.appendChild(doc.createTextNode(line));
+                    if (index < lines.length - 1) { p.appendChild(doc.createElement('br')); }
+                });
+                descriptionBox.appendChild(p);
+            });
+        }
 
         var tag = doc.querySelector('.tag-pill');
         if (tag && category) { tag.textContent = category; }

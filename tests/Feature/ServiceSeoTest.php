@@ -76,6 +76,22 @@ class ServiceSeoTest extends TestCase
         $this->assertStringNotContainsString('nonaktif-uji', $xml);
     }
 
+    public function test_deskripsi_layanan_dirender_per_paragraf_dengan_aman(): void
+    {
+        $this->service([
+            'description' => "Paragraf pertama baris satu.\nBaris kedua paragraf pertama.\n\nParagraf kedua setelah baris kosong.\n\n<script>alert(1)</script>",
+        ]);
+
+        $response = $this->get('/layanan/cetak-stiker-uji')->assertOk();
+        $html = $response->getContent();
+
+        $this->assertSame(3, substr_count($html, '<p class="text-muted-x">'));
+        $response->assertSee('Paragraf pertama baris satu.<br />', false);
+        $response->assertSee('Paragraf kedua setelah baris kosong.', false);
+        $response->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);
+        $response->assertDontSee('<script>alert(1)</script>', false);
+    }
+
     public function test_form_layanan_mempunyai_field_seo_dan_card_indikator(): void
     {
         $this->actingAs(User::where('is_admin', true)->firstOrFail());

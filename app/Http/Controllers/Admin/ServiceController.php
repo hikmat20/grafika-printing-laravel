@@ -164,7 +164,7 @@ class ServiceController extends CrudController
             ['name' => 'description', 'label' => 'Deskripsi lengkap', 'type' => 'textarea', 'rows' => 6,
                 'rules' => ['nullable', 'max:5000'],
                 'placeholder' => 'Jelaskan keunggulan, jenis kertas, ukuran, dan hal lain yang perlu diketahui pembeli.',
-                'help' => 'Tampil di bagian “Tentang layanan ini” pada halaman detail.'],
+                'help' => 'Tampil di bagian “Tentang layanan ini” pada halaman detail. Baris kosong memisahkan paragraf baru.'],
             ['name' => 'price_from', 'label' => 'Harga mulai dari (Rp)', 'type' => 'number', 'rules' => ['required', 'integer', 'min:0'],
                 'placeholder' => '500',
                 'help' => 'Harga terendah per satuan. Bisa diperbarui kapan saja.'],
