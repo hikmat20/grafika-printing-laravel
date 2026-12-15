@@ -312,6 +312,28 @@ class AdminTest extends TestCase
             ->assertSee('Layanan Nonaktif Uji');
     }
 
+    public function test_form_layanan_mempunyai_tombol_view_detail(): void
+    {
+        $this->actingAs($this->admin());
+        $service = Service::firstOrFail();
+
+        $this->get('/admin/services/create')
+            ->assertOk()
+            ->assertSee('data-open-detail', false)
+            ->assertSee('Lihat detail')
+            ->assertSee('id="crud-detail-modal"', false);
+
+        $this->get('/admin/services/'.$service->id.'/edit')
+            ->assertOk()
+            ->assertSee('data-open-detail', false)
+            ->assertSee('id="crud-detail-modal"', false);
+
+        // Modal detail hanya untuk layanan, bukan CRUD lain.
+        $this->get('/admin/categories/create')
+            ->assertOk()
+            ->assertDontSee('data-open-detail', false);
+    }
+
     public function test_tambah_layanan_dengan_json(): void
     {
         $this->actingAs($this->admin());

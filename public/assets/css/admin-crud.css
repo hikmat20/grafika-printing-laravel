@@ -1255,6 +1255,7 @@ textarea.crud-input { min-height: 96px; resize: vertical; }
     background: #F8FAFD;
 }
 .crud-detail-foot-spacer { flex: 1; }
+.crud-detail-foot a[hidden] { display: none !important; }
 @media (max-width: 680px) {
     .crud-detail-body { grid-template-columns: 1fr; }
     .crud-detail-media { position: static; }

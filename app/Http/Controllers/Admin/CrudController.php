@@ -228,6 +228,7 @@ abstract class CrudController extends Controller
             'route' => $this->route, 'title' => $this->title, 'singular' => $this->singular,
             'description' => $this->indexDescription, 'previewKind' => $this->previewKind,
             'previewUrl' => $this->previewUrl($record),
+            'rowDetailModal' => $this->rowDetailModal,
         ]);
     }
 

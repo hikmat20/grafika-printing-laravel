@@ -137,10 +137,9 @@
             });
         }
 
-        function openDetail(button) {
-            var data = detailData[button.getAttribute('data-detail-id')];
+        function openDetailData(data, trigger) {
             if (!data) { return; }
-            detailTrigger = button;
+            detailTrigger = trigger || null;
 
             $('[data-detail-title]', detailModal).textContent = data.name || 'Detail';
             $('[data-detail-slug]', detailModal).textContent = data.slug ? '/' + data.slug : '';
@@ -239,7 +238,10 @@
             detailSection('related', relatedRows.length > 0);
 
             var edit = $('[data-detail-edit]', detailModal);
-            if (edit && data.edit_url) { edit.href = data.edit_url; }
+            if (edit) {
+                edit.hidden = !data.edit_url;
+                if (data.edit_url) { edit.href = data.edit_url; }
+            }
             var pub = $('[data-detail-public]', detailModal);
             var pubNote = $('[data-detail-public-note]', detailModal);
             var pubLabel = $('[data-detail-public-label]', detailModal);
@@ -276,8 +278,12 @@
             if (detailTrigger && detailTrigger.focus) { detailTrigger.focus(); }
         }
 
+        window.__crudOpenDetailData = openDetailData;
+
         $$('.js-row-detail').forEach(function (button) {
-            button.addEventListener('click', function () { openDetail(button); });
+            button.addEventListener('click', function () {
+                openDetailData(detailData[button.getAttribute('data-detail-id')], button);
+            });
         });
         $$('[data-close-detail]', detailModal).forEach(function (el) {
             el.addEventListener('click', closeDetail);
@@ -1819,6 +1825,92 @@
 
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape' && !previewModal.hidden) { closePreview(); }
+        });
+    }
+
+    /* ---------- Tombol view detail: isi modal dari isian formulir saat ini ---------- */
+    function parseJsonField(name, fallback) {
+        var value = get(name);
+        if (!value) { return fallback; }
+        try { var parsed = JSON.parse(value); return parsed == null ? fallback : parsed; } catch (e) { return fallback; }
+    }
+
+    function formDetailImage() {
+        var field = document.querySelector('[data-field-name="image"]');
+        var wrapper = field ? $('[data-image-field]', field) : null;
+        var objectUrl = wrapper ? wrapper.getAttribute('data-object-url') : '';
+        if (objectUrl) { return objectUrl; }
+        var path = get('image');
+        if (!path) { return null; }
+        if (/^(https?:)?\/\//i.test(path) || path.charAt(0) === '/') { return path; }
+        return (page.getAttribute('data-image-base') || '') + path.replace(/^\/+/, '');
+    }
+
+    function buildFormDetail() {
+        var name = get('name') || '';
+        var variants = parseJsonField('variants', []);
+        var optionGroups = [];
+        var pricing = parseJsonField('pricing', []);
+        if (variants && Array.isArray(variants.dimensions) && Array.isArray(variants.combinations)) {
+            optionGroups = variants.dimensions;
+            pricing = variants.combinations.map(function (combination) {
+                var parts = [];
+                variants.dimensions.forEach(function (dimension) {
+                    var value = combination.values ? combination.values[dimension.label] : '';
+                    if (value) { parts.push(dimension.label + ': ' + value); }
+                });
+                return { spec: parts.join(' · '), unit: get('unit') || '', price: combination.price, note: combination.note || '' };
+            });
+        } else {
+            var legacyOptions = parseJsonField('options', []);
+            if (Array.isArray(legacyOptions)) { optionGroups = legacyOptions; }
+        }
+
+        var relatedSlugs = parseJsonField('related', []);
+        var related = (Array.isArray(relatedSlugs) ? relatedSlugs : []).map(function (slug) {
+            return { slug: slug, name: slug };
+        });
+
+        var metaValues = $$('.crud-side-meta dd');
+        var recordId = page.getAttribute('data-record-id') || '';
+        var previewUrl = page.getAttribute('data-preview-url') || '';
+        var savedActive = recordId && previewUrl.indexOf('/layanan/') > -1;
+
+        return {
+            name: name || 'Detail',
+            slug: get('slug') || slugify(name),
+            category: selectedText('category_id'),
+            image: formDetailImage(),
+            image_alt: get('image_alt'),
+            price_from: parseInt(get('price_from') || '0', 10) || 0,
+            unit: get('unit'),
+            eta: get('eta'),
+            weight_gram: parseInt(get('weight_gram') || '0', 10) || 0,
+            is_active: get('is_active') === true,
+            featured: get('featured') === true,
+            short: get('short'),
+            description: get('description'),
+            link: get('link'),
+            specs: parseJsonField('specs', []),
+            pricing: Array.isArray(pricing) ? pricing : [],
+            option_groups: optionGroups,
+            faqs: parseJsonField('faqs', []),
+            related: related,
+            sort: null,
+            created_at: metaValues[0] ? metaValues[0].textContent.trim() : null,
+            updated_at: metaValues[1] ? metaValues[1].textContent.trim() : null,
+            edit_url: null,
+            public_url: savedActive ? previewUrl : null,
+            preview_url: recordId && previewUrl.indexOf('/preview') > -1 ? previewUrl : null
+        };
+    }
+
+    var detailFormButton = $('[data-open-detail]');
+    if (detailFormButton) {
+        detailFormButton.addEventListener('click', function () {
+            if (window.__crudOpenDetailData) {
+                window.__crudOpenDetailData(buildFormDetail(), detailFormButton);
+            }
         });
     }
 

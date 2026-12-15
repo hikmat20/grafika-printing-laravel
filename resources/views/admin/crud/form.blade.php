@@ -33,6 +33,11 @@
             <button type="button" class="btn btn-outline-brand" data-open-preview>
                 <i data-lucide="eye" class="i"></i><span>Pratinjau hasil</span>
             </button>
+            @if($rowDetailModal)
+                <button type="button" class="btn btn-outline-brand" data-open-detail aria-haspopup="dialog">
+                    <i data-lucide="file-search" class="i"></i><span>Lihat detail</span>
+                </button>
+            @endif
             <button type="submit" form="crud-form" class="btn btn-brand">
                 <i data-lucide="save" class="i"></i><span>Simpan</span>
             </button>
@@ -133,6 +138,9 @@
 </div>
 
 @include('admin.crud._preview-modal')
+@if($rowDetailModal)
+    @include('admin.crud._detail-modal')
+@endif
 @endsection
 
 @push('scripts')
