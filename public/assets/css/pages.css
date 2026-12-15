@@ -75,7 +75,7 @@
 @media (min-width: 768px) {
   .svc-list--list .service-card { display: grid; grid-template-columns: 300px minmax(0, 1fr); }
   .svc-list--list .service-card .card-media { height: 100%; }
-  .svc-list--list .service-card .card-media img { height: 100%; aspect-ratio: auto; min-height: 200px; object-fit: cover; }
+  .svc-list--list .service-card .card-media img { height: 100%; aspect-ratio: auto; min-height: 200px; object-fit: contain; }
   .svc-list--list .service-card .card-body-x { justify-content: center; padding: 1.4rem 1.6rem; }
   .svc-list--list .service-card .price-from { margin-top: .5rem; }
   .svc-list--list .service-card .card-actions { max-width: 320px; }

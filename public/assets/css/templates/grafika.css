@@ -51,7 +51,7 @@
 
 /* Kartu produk */
 [data-template="grafika"] .service-card .card-media { aspect-ratio: 4 / 3; background: var(--c-surface); }
-[data-template="grafika"] .service-card .card-media img { object-fit: cover; padding: 0; }
+[data-template="grafika"] .service-card .card-media img { object-fit: contain; padding: 0; }
 [data-template="grafika"] .service-card .card-media .tag { display: none; }
 [data-template="grafika"] .service-card-category {
   display: block;
