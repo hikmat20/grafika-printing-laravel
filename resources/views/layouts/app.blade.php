@@ -241,6 +241,7 @@
 
 <script src="{{ asset('assets/vendor/lucide.min.js') }}"></script>
 <script src="{{ asset('assets/js/app.js') }}"></script>
+<script src="{{ asset('assets/js/password-toggle.js') }}"></script>
 @stack('scripts')
 </body>
 </html>

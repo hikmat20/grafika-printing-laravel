@@ -147,6 +147,17 @@ html { font-size: 90%; }
 }
 .login-wrap { max-width: 420px; margin: 3rem auto; }
 
+/* Ikon mata pada kolom kata sandi (password-toggle.js) */
+.password-field { position: relative; width: 100%; }
+.password-field > input { padding-right: 3rem; }
+.password-field > input::-ms-reveal, .password-field > input::-ms-clear { display: none; }
+.password-toggle { position: absolute; top: 0; right: 0; bottom: 0; display: grid; place-items: center; width: 3rem; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--c-muted); cursor: pointer; }
+.password-toggle:hover { color: var(--c-primary); }
+.password-toggle:focus-visible { outline: 2px solid var(--c-primary); outline-offset: -6px; }
+.password-toggle .i { width: 20px; height: 20px; }
+.password-toggle .lucide-eye-off, .password-toggle.is-visible .lucide-eye { display: none; }
+.password-toggle.is-visible .lucide-eye-off { display: block; }
+
 /* ---------- Panel admin ---------- */
 body.admin { background: #F4F6FA; font-family: var(--font); color: var(--c-text); }
 .admin-shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }

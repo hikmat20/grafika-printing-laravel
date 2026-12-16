@@ -154,6 +154,7 @@
 </div>
 <script src="{{ asset('assets/vendor/lucide.min.js') }}"></script>
 <script>window.lucide && window.lucide.createIcons();</script>
+<script src="{{ asset('assets/js/password-toggle.js') }}"></script>
 <script>
     (function () {
         var toggle = document.querySelector('.admin-menu-toggle');
