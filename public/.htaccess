@@ -5,6 +5,17 @@
 
     RewriteEngine On
 
+    # SECURITY FIX 2026-12-16: blokir VCS & file sensitif
+    RewriteRule ^\.git(/|$) - [F,L]
+    RewriteRule ^\.(?!well-known) - [F,L]
+    RewriteRule ^composer\.(json|lock)$ - [F,L]
+    RewriteRule ^[^/]+\.(sql|bak|log|sh)$ - [F,L]
+    RewriteRule ^(query|db)\.php$ - [F,L]
+
+    <FilesMatch "^(\.|composer\.(json|lock)$)">
+        Require all denied
+    </FilesMatch>
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
