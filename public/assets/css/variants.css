@@ -514,11 +514,17 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
 .banner-tone-0 { background: linear-gradient(120deg, var(--c-primary-dark), var(--c-primary)); }
 .banner-tone-1 { background: linear-gradient(120deg, color-mix(in srgb, var(--c-accent) 48%, #000), color-mix(in srgb, var(--c-accent) 70%, #000)); }
 .banner-tone-2 { background: linear-gradient(120deg, var(--c-primary), color-mix(in srgb, var(--c-primary) 60%, #000)); }
-.banner-layout-image.banner-has-background { background: var(--banner-background); }
+/* Warna latar pilihan admin berlaku di semua mode banner. */
+.banner .banner-slide.banner-has-background { background: var(--banner-background); }
 .banner-copy { position: relative; min-width: 0; }
 .banner-eyebrow { display: inline-block; padding: .2rem .7rem; border-radius: 999px; background: rgba(255, 255, 255, .95); color: var(--c-primary-dark); font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .banner-slide h2 { color: var(--c-on-dark); font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.5rem); margin: .6rem 0 .6rem; }
 .banner-slide p { color: var(--c-on-dark-soft); max-width: 520px; margin-bottom: 1.25rem; }
+/* Latar terang: teks dibuat gelap agar tetap terbaca. */
+.banner-slide.banner-bg-light { color: var(--c-text); }
+.banner-slide.banner-bg-light h2 { color: var(--c-primary-dark); }
+.banner-slide.banner-bg-light p { color: var(--c-text); }
+.banner-slide.banner-bg-light .banner-eyebrow { background: var(--c-primary); color: #fff; }
 .banner-copy .btn { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
 .banner-copy .btn:hover { background: color-mix(in srgb, var(--c-accent) 85%, #fff); border-color: transparent; color: var(--c-on-accent); }
 .banner-art { position: relative; min-width: 0; }
@@ -608,7 +614,7 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
   /* Mode teks + gambar: gambar tampil utuh (tidak dipotong) dan rata ke sisi kartu. */
   .banner-layout-split { display: block; }
   .banner-layout-split .banner-art {
-    position: absolute; top: 0; right: 0; bottom: 0; width: 46%;
+    position: absolute; top: 0; right: 0; bottom: 0; width: 60%;
   }
   .banner-layout-split .banner-art picture,
   .banner-layout-split .banner-art-link { display: block; width: 100%; height: 100%; }
@@ -616,10 +622,19 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
     width: 100%; height: 100%; max-height: none; aspect-ratio: auto;
     object-fit: contain; object-position: right center;
   }
-  .banner-layout-split .banner-copy { position: relative; z-index: 2; width: min(58%, 620px); }
+  /* 40% lebar kartu, dikurangi padding kartu (2.5rem) dan jarak ke gambar (1rem). */
+  .banner-layout-split .banner-copy { position: relative; z-index: 2; width: calc((100% + 5rem) * .4 - 3.5rem); }
   .banner-layout-split.banner-image-left .banner-art { left: 0; right: auto; }
   .banner-layout-split.banner-image-left .banner-art img { object-position: left center; }
   .banner-layout-split.banner-image-left .banner-copy { margin-left: auto; }
+}
+/* Desktop: tinggi kartu mengikuti lebar sehingga gambar 16:9 mengisi penuh area 60%
+   (atas-bawah) tanpa terpotong: 60% x 9/16 = 33,75% lebar slider. Memakai min-height
+   agar kartu tetap memanjang bila teksnya banyak. */
+@media (min-width: 992px) {
+  .banner { container-type: inline-size; }
+  .banner .banner-slide { min-height: 33.75cqw; }
+  .banner-layout-split h2 { font-size: clamp(1.5rem, 2.6vw, 2.5rem); }
 }
 
 /* Tablet & ponsel: gambar banner menempel penuh ke tepi kiri/kanan/atas kartu,
@@ -635,8 +650,11 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
     min-height: 0;
     padding: 0;
   }
+  /* Teks gelap tidak terbaca di atas ornamen latar yang hanya terlihat di belakang teks. */
+  .banner-slide.banner-bg-light.has-banner-background::before { display: none; }
   .banner-slide .banner-art {
     position: relative;
+    z-index: 1; /* di atas ornamen latar; order: -1 membuatnya tergambar lebih dulu */
     inset: auto;
     order: -1;
     width: 100%;

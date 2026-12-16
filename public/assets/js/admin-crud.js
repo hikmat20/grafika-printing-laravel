@@ -1649,7 +1649,14 @@
         slide.classList.add('banner-layout-' + layout, 'banner-image-' + (get('image_position') || 'right'),
             'banner-mobile-layout-' + mobileLayout, 'banner-mobile-image-' + (get('mobile_image_position') || get('image_position') || 'right'));
         var backgroundColor = get('background_color');
-        slide.classList.toggle('banner-has-background', /^#[0-9a-f]{6}$/i.test(backgroundColor));
+        var validBackground = /^#[0-9a-f]{6}$/i.test(backgroundColor);
+        slide.classList.toggle('banner-has-background', validBackground);
+        /* Rumus kecerahan sama dengan Banner::hasLightBackground(). */
+        var channels = validBackground ? [1, 3, 5].map(function (start) {
+            var value = parseInt(backgroundColor.substr(start, 2), 16) / 255;
+            return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+        }) : [0, 0, 0];
+        slide.classList.toggle('banner-bg-light', 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2] > 0.3);
         if (backgroundColor) { slide.style.setProperty('--banner-background', backgroundColor); }
         else { slide.style.removeProperty('--banner-background'); }
 

@@ -67,6 +67,24 @@ class PublicPagesTest extends TestCase
             ->assertSee('/layanan', false);
     }
 
+    public function test_banner_teks_gambar_memakai_warna_latar_dan_teks_menyesuaikan(): void
+    {
+        Banner::query()->delete();
+        $banner = Banner::create([
+            'title' => 'Tema Natal', 'layout' => 'split', 'background_color' => '#ffffff',
+            'image' => 'storage/uploads/natal.webp', 'is_active' => true, 'sort' => 1,
+        ]);
+
+        $this->get('/')->assertOk()
+            ->assertSee('--banner-background: #ffffff', false)
+            ->assertSee('banner-has-background banner-bg-light', false);
+
+        $banner->update(['background_color' => '#253b82']);
+        $this->get('/')->assertOk()
+            ->assertSee('--banner-background: #253b82', false)
+            ->assertDontSee('banner-bg-light', false);
+    }
+
     public function test_beranda_menampilkan_story_video_promosi_dengan_beberapa_segmen(): void
     {
         $video = PromoVideo::create([

@@ -33,7 +33,7 @@
                             $b->background_image ? "--banner-background-image: url('".img($b->background_image)."')" : null,
                         ])->filter()->implode('; ');
                     @endphp
-                    <div class="slide banner-slide banner-tone-{{ $i % 3 }} banner-layout-{{ $bannerLayout }} {{ $bannerBackground ? 'banner-has-background' : '' }} {{ $b->background_image ? 'has-banner-background' : '' }} {{ $b->image_mobile ? 'banner-has-mobile-image' : '' }} banner-image-{{ $bannerImagePosition }} banner-mobile-layout-{{ $bannerMobileLayout }} banner-mobile-image-{{ $bannerMobileImagePosition }}" @if($bannerStyle) style="{{ $bannerStyle }}" @endif data-banner-id="{{ $b->id }}" role="group" aria-roledescription="slide" aria-label="Banner {{ $i + 1 }} dari {{ $banners->count() }}">
+                    <div class="slide banner-slide banner-tone-{{ $i % 3 }} banner-layout-{{ $bannerLayout }} {{ $bannerBackground ? 'banner-has-background' : '' }} {{ $b->hasLightBackground() ? 'banner-bg-light' : '' }} {{ $b->background_image ? 'has-banner-background' : '' }} {{ $b->image_mobile ? 'banner-has-mobile-image' : '' }} banner-image-{{ $bannerImagePosition }} banner-mobile-layout-{{ $bannerMobileLayout }} banner-mobile-image-{{ $bannerMobileImagePosition }}" @if($bannerStyle) style="{{ $bannerStyle }}" @endif data-banner-id="{{ $b->id }}" role="group" aria-roledescription="slide" aria-label="Banner {{ $i + 1 }} dari {{ $banners->count() }}">
                         <div class="banner-copy">
                             @if($b->eyebrow)<span class="banner-eyebrow">{{ $b->eyebrow }}</span>@endif
                             <h2>{{ $b->title }}</h2>
