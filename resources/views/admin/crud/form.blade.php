@@ -19,6 +19,7 @@
      data-record-id="{{ $record->getKey() }}"
      data-brand="{{ setting('tenant.name', config('app.name')) }}"
      data-seo-city="{{ setting('tenant.city', '') }}"
+     data-record-pricing="{{ json_encode($rowDetailModal ? ($record->pricing ?? []) : []) }}"
      data-image-base="{{ rtrim(asset('/'), '/').'/' }}"
      data-image-fallback="{{ asset('assets/images/general/hero.svg') }}">
 
@@ -44,6 +45,16 @@
             </button>
         </div>
     </header>
+
+    @if($rowDetailModal)
+        <div class="crud-price-alert" data-price-alert role="alert" hidden>
+            <i data-lucide="alert-triangle" class="i"></i>
+            <div>
+                <strong>Harga tampilan dan hitungan keranjang belum konsisten</strong>
+                <ul data-price-alert-list></ul>
+            </div>
+        </div>
+    @endif
 
     <form id="crud-form" class="crud-form-layout" method="post" enctype="multipart/form-data"
           action="{{ $action }}" data-crud-form>

@@ -1158,6 +1158,24 @@ textarea.crud-input { min-height: 96px; resize: vertical; }
 }
 .crud-side-eyebrow .i { width: 13px; height: 13px; }
 
+.crud-price-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    margin-bottom: 1rem;
+    padding: .8rem 1rem;
+    border: 1px solid #F2D6A1;
+    border-radius: 12px;
+    background: #FFFAEB;
+    color: #8A5B13;
+    font-size: .82rem;
+    line-height: 1.5;
+}
+.crud-price-alert[hidden] { display: none !important; }
+.crud-price-alert .i { width: 18px; height: 18px; flex: none; margin-top: .1rem; }
+.crud-price-alert strong { color: #7A4E00; }
+.crud-price-alert ul { margin: .25rem 0 0; padding-left: 1.1rem; }
+
 .crud-seo-score { display: flex; align-items: center; gap: .85rem; margin: .85rem 0 .7rem; }
 .crud-seo-score strong { display: block; color: var(--cr-primary-dark); font-size: .92rem; }
 .crud-seo-score small { color: var(--cr-muted); font-size: .74rem; line-height: 1.45; }

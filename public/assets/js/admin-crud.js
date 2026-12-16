@@ -2070,6 +2070,7 @@
         var variants = parseJsonField('variants', []);
         var optionGroups = [];
         var pricing = parseJsonField('pricing', []);
+        if (!pricing.length) { pricing = recordPricingRows(); }
         if (variants && Array.isArray(variants.dimensions) && Array.isArray(variants.combinations)) {
             optionGroups = variants.dimensions;
             pricing = variants.combinations.map(function (combination) {
@@ -2133,6 +2134,105 @@
         });
     }
 
+    function recordPricingRows() {
+        var holder = document.querySelector('[data-record-pricing]');
+        if (!holder) { return []; }
+        try {
+            var parsed = JSON.parse(holder.getAttribute('data-record-pricing') || '[]');
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) { return []; }
+    }
+
+    /* ---------- Peringatan konsistensi harga: tabel tampilan vs hitungan keranjang ---------- */
+    var priceAlert = $('[data-price-alert]');
+    if (priceAlert) {
+        function uniqueSorted(values) {
+            return Array.from(new Set(values)).sort(function (a, b) { return a - b; });
+        }
+        function legacyComputedPrices(base) {
+            var wrapper = document.querySelector('[data-json-editor="variants"]');
+            var legacy = [];
+            try { legacy = JSON.parse(wrapper ? wrapper.getAttribute('data-json-legacy-options') || '[]' : '[]'); } catch (e) { legacy = []; }
+            if (!Array.isArray(legacy) || !legacy.length) { return null; }
+
+            var combos = [base];
+            for (var g = 0; g < legacy.length; g++) {
+                var group = legacy[g];
+                var choices = Array.isArray(group.choices) ? group.choices : [];
+                if (!choices.length) { return null; }
+                var next = [];
+                combos.forEach(function (subtotal) {
+                    choices.forEach(function (choice) {
+                        var delta = group.prices && group.prices[choice] != null ? parseInt(group.prices[choice], 10) || 0 : 0;
+                        next.push(subtotal + delta);
+                    });
+                });
+                combos = next;
+                if (combos.length > 500) { break; }
+            }
+            return uniqueSorted(combos);
+        }
+
+        function updatePriceAlert() {
+            var base = parseInt(get('price_from') || '0', 10) || 0;
+            var variants = parseJsonField('variants', []);
+            var pricing = parseJsonField('pricing', []);
+            if (!pricing.length) { pricing = recordPricingRows(); }
+            var manualRows = Array.isArray(pricing) ? pricing.filter(function (r) { return r && parseInt(r.price, 10) > 0; }) : [];
+            var variantPrices = variants && Array.isArray(variants.combinations)
+                ? variants.combinations.map(function (c) { return parseInt(c.price, 10) || 0; }).filter(function (p) { return p > 0; })
+                : [];
+            var messages = [];
+
+            if (variantPrices.length) {
+                if (manualRows.length) {
+                    messages.push('Layanan ini memakai varian. Tabel harga manual lama tidak dipakai di halaman maupun keranjang — hapus/abaikan data tabel manual tersebut agar tidak membingungkan.');
+                }
+                var cheapest = Math.min.apply(null, variantPrices);
+                if (base && base !== cheapest) {
+                    messages.push('Harga mulai ' + rupiah(base) + ' berbeda dari varian termurah ' + rupiah(cheapest) + '. Saat disimpan, harga mulai mengikuti varian termurah.');
+                }
+            } else if (manualRows.length) {
+                var rowPrices = uniqueSorted(manualRows.map(function (r) { return parseInt(r.price, 10) || 0; }));
+                var computed = legacyComputedPrices(base);
+                if (computed) {
+                    var mismatch = rowPrices.filter(function (p) { return computed.indexOf(p) === -1; });
+                    if (mismatch.length) {
+                        messages.push(
+                            'Harga di tabel harga manual (' + mismatch.map(rupiah).join(', ') + ') tidak ada dalam hitungan keranjang dari pilihan pelanggan (' +
+                            rupiah(computed[0]) + '–' + rupiah(computed[computed.length - 1]) +
+                            '). Pelanggan akan ditagih menurut hitungan pilihan, bukan tabel. Samakan tabel dengan hitungan pilihan, atau buat varian khusus untuk tier jumlah tersebut.'
+                        );
+                    }
+                } else {
+                    var different = rowPrices.filter(function (p) { return p !== base; });
+                    if (different.length) {
+                        messages.push(
+                            'Tabel harga memuat harga selain harga mulai ' + rupiah(base) + ', tetapi keranjang menagih flat ' + rupiah(base) +
+                            ' untuk semua pilihan. Pelanggan akan ditagih ' + rupiah(base) + ', bukan angka pada tabel.'
+                        );
+                    }
+                }
+            }
+
+            var list = $('[data-price-alert-list]', priceAlert);
+            list.innerHTML = '';
+            messages.forEach(function (message) {
+                var li = document.createElement('li');
+                li.textContent = message;
+                list.appendChild(li);
+            });
+            priceAlert.hidden = !messages.length;
+        }
+
+        if (form) {
+            form.addEventListener('input', updatePriceAlert);
+            form.addEventListener('change', updatePriceAlert);
+            form.addEventListener('click', function () { window.setTimeout(updatePriceAlert, 0); });
+        }
+        updatePriceAlert();
+    }
+
     /* ---------- Indikator SEO proforma (form layanan) ---------- */
     var seoCard = $('[data-seo-card]');
     if (seoCard) {
@@ -2152,6 +2252,7 @@
         function updateSeoIndicator() {
             var variants = parseJsonField('variants', []);
             var pricingRows = parseJsonField('pricing', []);
+            if (!pricingRows.length) { pricingRows = recordPricingRows(); }
             var pricingCount = (Array.isArray(pricingRows) ? pricingRows.length : 0)
                 + (variants && Array.isArray(variants.combinations) ? variants.combinations.length : 0);
             var specs = parseJsonField('specs', []);

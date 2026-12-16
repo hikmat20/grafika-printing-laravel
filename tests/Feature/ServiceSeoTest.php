@@ -105,6 +105,7 @@ class ServiceSeoTest extends TestCase
             ->assertSee('Indikator SEO')
             ->assertSee('data-seo-snippet-title', false)
             ->assertDontSee('crud-side-preview', false)
-            ->assertDontSee('Lihat hasil sebelum simpan');
+            ->assertDontSee('Lihat hasil sebelum simpan')
+            ->assertSee('data-price-alert', false);
     }
 }
