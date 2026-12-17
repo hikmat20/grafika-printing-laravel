@@ -634,6 +634,7 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
 @media (min-width: 992px) {
   .banner { container-type: inline-size; }
   .banner .banner-slide { min-height: 33.75cqw; }
+  .banner-layout-split { display: flex; align-items: center; } /* teks di tengah secara vertikal */
   .banner-layout-split h2 { font-size: clamp(1.5rem, 2.6vw, 2.5rem); }
 }
 
