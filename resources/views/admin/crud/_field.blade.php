@@ -307,17 +307,18 @@
                 @endforeach
             </div>
         @elseif($type === 'video')
-            <div class="crud-video-field">
-                @if($value)
-                    <video class="crud-video-preview" controls preload="metadata" @if($record->poster) poster="{{ img($record->poster) }}" @endif>
-                        <source src="{{ img($value) }}">
-                        Browser Anda tidak mendukung pemutaran video.
-                    </video>
-                @endif
-                <input class="form-control crud-input" type="file" id="{{ $id }}_file" name="{{ $name }}_file"
-                       accept="video/mp4,video/webm">
-                <input type="hidden" name="{{ $name }}" value="{{ $value }}">
-                <p class="crud-help">Unggah MP4 atau WebM, maksimal 50 MB. Kosongkan jika ingin mempertahankan video saat ini.</p>
+            @php $videoMaxKb = $f['max_kb'] ?? 51200; @endphp
+            <div class="crud-video-field" data-video-field data-max-kb="{{ $videoMaxKb }}">
+                <video class="crud-video-preview" controls muted playsinline preload="metadata" data-video-preview-el
+                       @if($value) src="{{ img($value) }}" @else hidden @endif></video>
+                <input class="form-control crud-input" type="file" id="{{ $id }}" name="{{ $name }}_file"
+                       accept="video/mp4,video/webm" data-video-input>
+                <input type="hidden" name="{{ $name }}" value="{{ $value }}" data-video-path>
+                <button type="button" class="crud-mini-btn is-danger crud-video-remove" data-video-remove @if(! $value) hidden @endif>
+                    <i data-lucide="trash-2" class="i"></i> Hapus video
+                </button>
+                <p class="crud-error" data-video-error hidden></p>
+                <p class="crud-help">MP4 atau WebM, maksimal {{ intdiv($videoMaxKb, 1024) }} MB.</p>
             </div>
         @else
             <input class="form-control crud-input" id="{{ $id }}" name="{{ $name }}" type="{{ $inputType }}"

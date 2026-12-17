@@ -297,7 +297,7 @@ abstract class CrudController extends Controller
                 $attributes[$name.'_file'] = 'file '.$attributes[$name];
             }
             if ($f['type'] === 'video') {
-                $rules[$name.'_file'] = ['nullable', 'mimes:mp4,webm', 'max:51200'];
+                $rules[$name.'_file'] = ['nullable', 'mimes:mp4,webm', 'max:'.($f['max_kb'] ?? 51200)];
                 $attributes[$name.'_file'] = 'file '.$attributes[$name];
             }
             if ($f['type'] === 'checkbox') {

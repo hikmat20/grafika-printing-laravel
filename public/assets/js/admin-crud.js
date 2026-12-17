@@ -1111,6 +1111,50 @@
 
     $$('[data-image-field]').forEach(initImageField);
 
+    /* ---------- Unggah video: pratinjau, batas ukuran, dan hapus ---------- */
+    $$('[data-video-field]').forEach(function (wrapper) {
+        var input = $('[data-video-input]', wrapper);
+        var path = $('[data-video-path]', wrapper);
+        var preview = $('[data-video-preview-el]', wrapper);
+        var remove = $('[data-video-remove]', wrapper);
+        var error = $('[data-video-error]', wrapper);
+        var savedSrc = preview.getAttribute('src') || '';
+        var objectUrl = '';
+
+        function show(src) {
+            if (objectUrl && objectUrl !== src) { URL.revokeObjectURL(objectUrl); objectUrl = ''; }
+            preview.hidden = !src;
+            remove.hidden = !src;
+            if (src) { preview.src = src; } else { preview.pause(); preview.removeAttribute('src'); preview.load(); }
+        }
+
+        input.addEventListener('change', function () {
+            var file = input.files && input.files[0];
+            var maxBytes = parseInt(wrapper.getAttribute('data-max-kb'), 10) * 1024;
+            var message = '';
+            if (file && ['video/mp4', 'video/webm'].indexOf(file.type) === -1) { message = 'Video harus berformat MP4 atau WebM.'; }
+            else if (file && file.size > maxBytes) { message = 'Video maksimal ' + formatSize(maxBytes) + '. File ini ' + formatSize(file.size) + '.'; }
+            error.textContent = message;
+            error.hidden = !message;
+            if (message) { input.value = ''; file = null; }
+            if (file) {
+                var url = URL.createObjectURL(file);
+                show(url);
+                objectUrl = url;
+            } else {
+                show(path.value ? savedSrc : '');
+            }
+        });
+
+        remove.addEventListener('click', function () {
+            input.value = '';
+            path.value = '';
+            error.hidden = true;
+            show('');
+            path.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+    });
+
     /* ---------- Story: kotak media + modal tambah/ubah ---------- */
     function initStoryField(wrapper) {
         var list = $('[data-story-list]', wrapper);
@@ -1634,6 +1678,32 @@
             img.alt = get('image_alt') || title || img.alt;
         }
 
+        /* Video: pakai file yang baru dipilih atau yang tersimpan; hapus bila dikosongkan. */
+        var art = slide.querySelector('.banner-art');
+        var videoField = document.querySelector('[data-field-name="video"] [data-video-preview-el]');
+        var videoSrc = videoField && !videoField.hidden ? videoField.src : '';
+        var bannerVideo = slide.querySelector('.banner-video');
+        if (art && !videoSrc) {
+            if (bannerVideo) { bannerVideo.remove(); }
+            art.classList.remove('is-video-playing');
+        } else if (art) {
+            if (!bannerVideo) {
+                bannerVideo = doc.createElement('video');
+                bannerVideo.className = 'banner-video';
+                bannerVideo.loop = true;
+                bannerVideo.playsInline = true;
+                art.appendChild(bannerVideo);
+            }
+            bannerVideo.muted = true;
+            bannerVideo.src = videoSrc;
+            var desktopOnly = get('image_mobile') && doc.defaultView.matchMedia('(max-width: 767px)').matches;
+            art.classList.toggle('is-video-playing', !desktopOnly);
+            if (!desktopOnly) {
+                var playing = bannerVideo.play();
+                if (playing && playing.catch) { playing.catch(function () { /* abaikan */ }); }
+            }
+        }
+
         var mobileImage = get('image_mobile') ? currentImage('image_mobile') : image;
         var mobileSource = slide.querySelector('.banner-art source');
         if (mobileSource) {
@@ -1660,7 +1730,6 @@
         if (backgroundColor) { slide.style.setProperty('--banner-background', backgroundColor); }
         else { slide.style.removeProperty('--banner-background'); }
 
-        var art = slide.querySelector('.banner-art');
         var picture = art ? art.querySelector('picture') : null;
         var link = art ? art.querySelector('.banner-art-link') : null;
         var imageLink = get('image_link');

@@ -35,7 +35,7 @@ class BannerController extends CrudController
         [
             'id' => 'desktop', 'title' => 'Tampilan Desktop', 'icon' => 'monitor',
             'desc' => 'Pilih banner gambar penuh yang bisa diklik, atau layout teks dan gambar.',
-            'fields' => ['layout', 'background_color', 'background_image', 'image_position', 'image', 'image_alt', 'image_link'],
+            'fields' => ['layout', 'background_color', 'background_image', 'image_position', 'image', 'video', 'image_alt', 'image_link'],
         ],
         [
             'id' => 'mobile', 'title' => 'Tampilan Mobile', 'icon' => 'smartphone',
@@ -85,6 +85,8 @@ class BannerController extends CrudController
                 'help' => 'Dipakai saat mode desktop adalah Teks + gambar.'],
             ['name' => 'image', 'label' => 'Gambar desktop', 'type' => 'image', 'rules' => ['nullable', 'max:255'],
                 'help' => 'Format JPG, PNG transparan, WEBP, atau GIF. Maksimal 4 MB. Untuk Teks + gambar, gunakan rasio 16:9 (mis. 1600 × 900) agar mengisi penuh area gambar. Untuk Gambar penuh, gunakan desain promosi utuh.'],
+            ['name' => 'video', 'label' => 'Video (opsional)', 'type' => 'video', 'rules' => ['nullable', 'max:255'], 'max_kb' => 15360, 'full' => true,
+                'help' => 'Menggantikan gambar dan diputar otomatis tanpa suara, berulang. Gunakan rasio 16:9. Gambar desktop tetap dipakai sebagai tampilan awal dan cadangan. Di HP, gambar khusus mobile tetap diutamakan bila diisi.'],
             ['name' => 'image_alt', 'label' => 'Teks alternatif gambar', 'type' => 'text', 'rules' => ['nullable', 'max:255'],
                 'placeholder' => 'Contoh: Banner promo cetak murah',
                 'help' => 'Deskripsi singkat gambar untuk pembaca layar dan mesin pencari.'],

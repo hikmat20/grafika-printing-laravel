@@ -530,6 +530,10 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
 .banner-art { position: relative; min-width: 0; }
 .banner-art picture, .banner-art-link { display: block; width: 100%; height: 100%; }
 .banner-art img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; object-position: center; border-radius: 0; background: transparent; box-shadow: none; }
+/* Video menumpuk di atas gambar dan baru terlihat saat benar-benar berputar. */
+.banner-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; visibility: hidden; pointer-events: none; }
+.banner-art.is-video-playing .banner-video { visibility: visible; }
+.banner-art.is-video-playing img { visibility: hidden; }
 .banner-layout-image { display: block; min-height: 340px; padding: 0; }
 .banner-layout-image .banner-copy { display: none; }
 .banner-layout-image::before { display: none; }
@@ -634,6 +638,9 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
   .banner { container-type: inline-size; }
   .banner .banner-slide { min-height: 27.75cqw; }
   .banner-layout-split { display: flex; align-items: center; } /* teks di tengah secara vertikal */
+  .banner-layout-split .banner-video { object-position: right center; }
+  .banner-layout-split.banner-image-left .banner-video { object-position: left center; }
+  .banner-layout-image .banner-video { object-fit: cover; }
   .banner-layout-split h2 { font-size: clamp(1.5rem, 2.6vw, 2.5rem); }
 }
 

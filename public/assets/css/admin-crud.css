@@ -931,6 +931,10 @@ textarea.crud-input { min-height: 96px; resize: vertical; }
     border: 1px solid var(--cr-border); border-radius: 12px; background: #0B1220;
 }
 
+.crud-video-preview[hidden], .crud-video-remove[hidden] { display: none !important; }
+.crud-video-field .crud-video-remove { justify-self: start; border-color: #F2D6D8; background: #FFF5F5; color: #A63741; }
+.crud-video-field .crud-video-remove:hover { background: #A63741; color: #fff; }
+
 /* ---------- Unggah gambar ---------- */
 .crud-image-field { display: grid; gap: .6rem; }
 

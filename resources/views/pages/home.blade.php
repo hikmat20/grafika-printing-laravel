@@ -47,6 +47,8 @@
                                     <img src="{{ img($b->image) }}" alt="{{ $b->image_alt ?: $b->title }}" width="800" height="600" @if($i === 0) fetchpriority="high" @else loading="lazy" @endif>
                                 </picture>
                             @if($b->image_link)</a>@endif
+                            {{-- Dimuat dan diputar oleh app.js saat slide terlihat; gambar di atas menjadi tampilan awal/cadangan. --}}
+                            @if($b->video)<video class="banner-video" data-banner-video="{{ img($b->video) }}" @if($b->image_mobile) data-desktop-only @endif muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video>@endif
                         </div>
                     </div>
                 @endforeach

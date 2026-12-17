@@ -504,6 +504,35 @@ class AdminTest extends TestCase
         $this->assertTrue(Storage::disk('public')->exists(Str::after($path, 'storage/')));
     }
 
+    public function test_banner_bisa_memakai_video_dan_dihapus(): void
+    {
+        Storage::fake('public');
+        $this->actingAs($this->admin());
+        $isian = ['title' => 'Banner Video', 'layout' => 'split', 'image_position' => 'right',
+            'mobile_layout' => 'inherit', 'mobile_image_position' => 'right', 'is_active' => 1];
+
+        $this->get('/admin/banners/create')->assertOk()->assertSee('name="video_file"', false);
+
+        $this->post('/admin/banners', $isian + ['video_file' => UploadedFile::fake()->create('promo.mp4', 4096, 'video/mp4')])
+            ->assertRedirect('/admin/banners');
+        $banner = \App\Models\Banner::where('title', 'Banner Video')->firstOrFail();
+        $this->assertStringStartsWith('storage/', $banner->video);
+        Storage::disk('public')->assertExists(substr($banner->video, strlen('storage/')));
+        $this->get('/')->assertOk()->assertSee('data-banner-video="'.asset($banner->video).'"', false);
+
+        // Terlalu besar atau bukan video ditolak; video lama tetap tersimpan.
+        $this->put('/admin/banners/'.$banner->id, $isian + ['video' => $banner->video, 'video_file' => UploadedFile::fake()->create('besar.mp4', 15361, 'video/mp4')])
+            ->assertSessionHasErrors('video_file');
+        $this->put('/admin/banners/'.$banner->id, $isian + ['video' => $banner->video, 'video_file' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')])
+            ->assertSessionHasErrors('video_file');
+        $this->put('/admin/banners/'.$banner->id, $isian + ['video' => $banner->video])->assertSessionHasNoErrors();
+        $this->assertSame($banner->video, $banner->fresh()->video);
+
+        $this->put('/admin/banners/'.$banner->id, $isian + ['video' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($banner->fresh()->video);
+        $this->get('/')->assertOk()->assertDontSee('data-banner-video', false);
+    }
+
     public function test_crud_video_promosi_story_dengan_beberapa_segmen(): void
     {
         Storage::fake('public');

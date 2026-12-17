@@ -91,13 +91,47 @@
     track.addEventListener('scroll', function () { window.requestAnimationFrame(sync); }, { passive: true });
     sync();
     if (root.hasAttribute('data-banner') && slides.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      var timer = setInterval(function () {
+      var timer;
+      var advance = function () {
         var atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
         track.scrollTo({ left: atEnd ? 0 : track.scrollLeft + step(), behavior: 'smooth' });
-      }, 6000);
-      ['pointerdown', 'focusin', 'mouseenter'].forEach(function (ev) { root.addEventListener(ev, function () { clearInterval(timer); }, { once: true }); });
+        timer = setTimeout(tick, 6000);
+      };
+      var tick = function () {
+        // Slide video menunggu sampai videonya selesai sekali putar (paling lama 30 detik).
+        var art = $('.slide.is-active .banner-art.is-video-playing', track);
+        var video = art && $('.banner-video', art);
+        var left = video && isFinite(video.duration) ? (video.duration - video.currentTime) * 1000 : 0;
+        if (left > 0 && video.duration > 6) timer = setTimeout(advance, Math.min(left, 24000));
+        else advance();
+      };
+      timer = setTimeout(tick, 6000);
+      ['pointerdown', 'focusin', 'mouseenter'].forEach(function (ev) { root.addEventListener(ev, function () { clearTimeout(timer); }, { once: true }); });
     }
   });
+
+  /* Video banner: dimuat dan diputar (tanpa suara, berulang) hanya saat slide terlihat */
+  var bannerVideos = $$('[data-banner-video]');
+  if (bannerVideos.length && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var bannerVideoObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        var video = entry.target;
+        if (!entry.isIntersecting) { video.pause(); return; }
+        if (video.hasAttribute('data-desktop-only') && window.matchMedia('(max-width: 767px)').matches) return;
+        if (!video.getAttribute('src')) video.src = video.getAttribute('data-banner-video');
+        else { try { video.currentTime = 0; } catch (e) {} }
+        video.muted = true;
+        var play = video.play();
+        if (play && play.catch) play.catch(function () { /* Autoplay ditolak: gambar tetap tampil. */ });
+      });
+    }, { threshold: 0.5 });
+    bannerVideos.forEach(function (video) {
+      var art = video.closest('.banner-art');
+      video.addEventListener('playing', function () { art.classList.add('is-video-playing'); });
+      video.addEventListener('error', function () { art.classList.remove('is-video-playing'); });
+      bannerVideoObserver.observe(video);
+    });
+  }
 
   /* Kategori bulat: geser satu item per tombol */
   $$('[data-round-slider]').forEach(function (root) {
