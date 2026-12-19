@@ -58,10 +58,24 @@ class CartController extends Controller
         return back()->with('cart_added', 'Layanan berhasil ditambahkan ke keranjang.');
     }
 
-    public function update(Request $request, string $key, Cart $cart): RedirectResponse
+    public function update(Request $request, string $key, Cart $cart): JsonResponse|RedirectResponse
     {
         $data = $request->validate(['qty' => ['required', 'integer', 'min:0', 'max:'.Cart::MAX_QTY]]);
         $cart->update($key, (int) $data['qty']);
+
+        // Tombol plus/minus di keranjang memperbarui jumlah tanpa memuat ulang halaman.
+        if ($request->expectsJson()) {
+            $line = $cart->lines([$key])->first();
+
+            return response()->json([
+                'removed' => ! $line,
+                'qty' => $line?->qty ?? 0,
+                'unit_price' => $line?->unit_price ?? 0,
+                'subtotal' => $line?->subtotal ?? 0,
+                'count' => $cart->count(),
+                'total' => $cart->total(),
+            ]);
+        }
 
         return redirect()->route('cart.index');
     }

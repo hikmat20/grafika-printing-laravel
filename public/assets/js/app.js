@@ -12,7 +12,7 @@
     var step = event.target.closest('[data-cart-qty-step]');
     if (!step) return;
     var form = step.closest('.qty-form'), input = form && form.querySelector('input[name="qty"]');
-    if (!form || !input) return;
+    if (!form || !input || form.hasAttribute('data-qty-ajax')) return; // keranjang menangani sendiri
     var min = parseInt(input.min, 10) || 0;
     var max = parseInt(input.max, 10) || 999;
     var current = parseInt(input.value, 10) || 0;
@@ -24,7 +24,7 @@
     var input = event.target.closest('.qty-form input[name="qty"]');
     if (!input) return;
     var form = input.closest('.qty-form');
-    if (form && form.requestSubmit) form.requestSubmit();
+    if (form && !form.hasAttribute('data-qty-ajax') && form.requestSubmit) form.requestSubmit();
   });
 
   /* Select filter/sortir: kirim formulir otomatis saat pilihan berubah */

@@ -55,6 +55,13 @@ class Cart
         session([self::KEY => $cart]);
     }
 
+    /** Hapus beberapa baris sekaligus (mis. barang yang sudah di-checkout). */
+    public function removeMany(array $keys): void
+    {
+        $cart = array_diff_key($this->raw(), array_flip($keys));
+        $cart ? session([self::KEY => $cart]) : $this->clear();
+    }
+
     public function clear(): void
     {
         session()->forget(self::KEY);
@@ -65,9 +72,12 @@ class Cart
      *
      * @return Collection<int, object{key:string, service:Service, options:array, qty:int, unit_price:int, subtotal:int}>
      */
-    public function lines(): Collection
+    public function lines(?array $keys = null): Collection
     {
         $cart = $this->raw();
+        if ($keys !== null) {
+            $cart = array_intersect_key($cart, array_flip($keys));
+        }
         if (! $cart) {
             return collect();
         }

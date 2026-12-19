@@ -1,7 +1,15 @@
 @extends('layouts.app')
 
 @section('content')
-@php $pt = setting('pageText.cart', []); @endphp
+@php
+    $pt = setting('pageText.cart', []);
+    // Barang terpilih: dari isian sebelumnya (validasi gagal) atau semua barang.
+    $selectedKeys = old('items', $lines->pluck('key')->all());
+    // Langkah 2 langsung terbuka bila checkout gagal divalidasi.
+    $startStep = $errors->any() && ! $errors->has('cart') ? 2 : 1;
+    $artworkLines = $lines->filter(fn ($l) => $l->service->artworkMode() !== 'none');
+    $artworkLabels = ['optional' => 'File desain opsional', 'required' => 'File desain wajib'];
+@endphp
 @include('partials.page-head', ['current' => 'Keranjang', 'heading' => data_get($pt, 'title', 'Keranjang'), 'lead' => data_get($pt, 'lead')])
 <section class="section pt-4">
     <div class="container">
@@ -13,120 +21,187 @@
                 <a class="btn btn-brand" href="{{ route('services.index') }}">{{ data_get($pt, 'emptyButton', 'Lihat Layanan') }}</a>
             </div>
         @else
-            <div class="row g-4 cart-checkout-grid">
-                <div class="col-lg-8">
-                    <table class="cart-table">
-                        <thead><tr><th>Layanan</th><th>Harga</th><th>Jumlah</th><th>Subtotal</th><th><span class="visually-hidden">Hapus</span></th></tr></thead>
-                        <tbody>
-                        @foreach($lines as $l)
-                            <tr>
-                                <td data-label="Layanan">
-                                    <div class="cart-item">
-                                        <img src="{{ img($l->service->image) }}" alt="{{ $l->service->name }}" width="72" height="54">
-                                        <div class="cart-item-info"><a href="{{ route('services.show', $l->service) }}"><strong>{{ $l->service->name }}</strong></a>
-                                            @if($l->options)<p class="cart-opts">{{ collect($l->options)->map(fn ($v, $k) => "$k: $v")->implode(' • ') }}</p>@endif</div>
+            <div class="cart-flow" data-cart-flow data-start-step="{{ $startStep }}">
+                <ol class="checkout-steps" aria-label="Langkah checkout">
+                    <li class="checkout-step" data-step-indicator="1"><span>1</span> Pilih barang</li>
+                    <li class="checkout-step" data-step-indicator="2"><span>2</span> Data pemesan</li>
+                </ol>
+
+                {{-- Langkah 1: pilih barang dan atur jumlah --}}
+                <div class="row g-4 cart-checkout-grid" data-step="1">
+                    <div class="col-lg-8">
+                        <div class="cart-select-all">
+                            <label class="cart-check"><input type="checkbox" data-cart-select-all checked> <span>Pilih semua (<span data-cart-line-count>{{ $lines->count() }}</span> barang)</span></label>
+                        </div>
+                        <table class="cart-table">
+                            <thead><tr><th class="cart-col-check"><span class="visually-hidden">Pilih</span></th><th>Layanan</th><th>Harga</th><th>Jumlah</th><th>Subtotal</th><th><span class="visually-hidden">Hapus</span></th></tr></thead>
+                            <tbody>
+                            @foreach($lines as $l)
+                                <tr data-cart-line="{{ $l->key }}" data-subtotal="{{ $l->subtotal }}" data-qty="{{ $l->qty }}" data-name="{{ $l->service->name }}">
+                                    <td class="cart-col-check" data-label="Pilih">
+                                        <label class="cart-check">
+                                            <input type="checkbox" name="items[]" value="{{ $l->key }}" form="checkout-form" data-cart-select
+                                                   @checked(in_array($l->key, $selectedKeys, true)) aria-label="Pilih {{ $l->service->name }}">
+                                        </label>
+                                    </td>
+                                    <td data-label="Layanan">
+                                        <div class="cart-item">
+                                            <img src="{{ img($l->service->image) }}" alt="{{ $l->service->name }}" width="72" height="54">
+                                            <div class="cart-item-info"><a href="{{ route('services.show', $l->service) }}"><strong>{{ $l->service->name }}</strong></a>
+                                                @if($l->options)<p class="cart-opts">{{ collect($l->options)->map(fn ($v, $k) => "$k: $v")->implode(' • ') }}</p>@endif
+                                                @isset($artworkLabels[$l->service->artworkMode()])
+                                                    <span class="cart-artwork-tag is-{{ $l->service->artworkMode() }}"><i data-lucide="paperclip" class="i"></i> {{ $artworkLabels[$l->service->artworkMode()] }}</span>
+                                                @endisset
+                                            </div>
                                             <span class="cart-item-price">{{ rupiah($l->unit_price) }} <small>/ {{ $l->service->unit }}</small></span>
-                                    </div>
-                                </td>
-                                <td data-label="Harga">{{ rupiah($l->unit_price) }}<br><small class="text-muted-x">/ {{ $l->service->unit }}</small></td>
-                                <td data-label="Jumlah">
-                                    <form class="qty-form" method="post" action="{{ route('cart.update', $l->key) }}">@csrf @method('PATCH')
-                                        <button class="cart-qty-step" type="button" data-cart-qty-step="-1" aria-label="Kurangi jumlah {{ $l->service->name }}">−</button>
-                                        <input class="form-control form-control-sm" type="number" name="qty" min="0" max="{{ \App\Support\Cart::MAX_QTY }}" value="{{ $l->qty }}" aria-label="Jumlah {{ $l->service->name }}">
-                                        <button class="cart-qty-step" type="button" data-cart-qty-step="1" aria-label="Tambah jumlah {{ $l->service->name }}">+</button>
-                                        <button class="btn btn-outline-brand btn-sm" type="submit">Ubah</button>
-                                    </form>
-                                </td>
-                                <td data-label="Subtotal"><strong>{{ rupiah($l->subtotal) }}</strong></td>
-                                <td data-label=" "><form method="post" action="{{ route('cart.remove', $l->key) }}">@csrf @method('DELETE')<button class="btn btn-sm" type="submit" aria-label="Hapus {{ $l->service->name }}"><i data-lucide="x" class="i"></i></button></form></td>
-                            </tr>
-                        @endforeach
-                        </tbody>
-                    </table>
-                </div>
-                <div class="col-lg-4">
-                    <form class="summary-card checkout-card" method="post" action="{{ route('checkout') }}" id="checkout-form" enctype="multipart/form-data"
-                          data-subtotal="{{ $total }}" data-quotes-url="{{ route('shipping.quotes') }}"
-                          data-old-courier="{{ old('courier') }}" data-old-region="{{ old('region') }}">
-                        @csrf
-                        <h2 class="h5 mb-3">Data pemesan</h2>
-                        <div class="mb-3"><label class="form-label" for="customer_name">Nama</label><input class="form-control" id="customer_name" name="customer_name" value="{{ old('customer_name') }}" required>@error('customer_name')<div class="field-error">{{ $message }}</div>@enderror</div>
-                        <div class="mb-3"><label class="form-label" for="customer_phone">Nomor WhatsApp</label><input class="form-control" id="customer_phone" name="customer_phone" inputmode="tel" value="{{ old('customer_phone') }}" placeholder="0812xxxxxxx" required>@error('customer_phone')<div class="field-error">{{ $message }}</div>@enderror</div>
-                        <div class="mb-3"><label class="form-label" for="customer_email">Email (opsional)</label><input class="form-control" id="customer_email" name="customer_email" type="email" value="{{ old('customer_email') }}" placeholder="nama@email.com">@error('customer_email')<div class="field-error">{{ $message }}</div>@enderror</div>
-
-                        @php $delivery = old('delivery', $pickup ? 'pickup' : 'ship'); @endphp
-                        <fieldset class="mb-3">
-                            <legend class="form-label">Pengambilan</legend>
-                            @if($pickup)
-                                <div class="form-check"><input class="form-check-input" type="radio" name="delivery" id="d-pickup" value="pickup" @checked($delivery === 'pickup')><label class="form-check-label" for="d-pickup">{{ setting('shipping.pickup.label', 'Ambil di toko') }} <small class="text-muted-x">— gratis</small></label></div>
-                            @endif
-                            <div class="form-check"><input class="form-check-input" type="radio" name="delivery" id="d-ship" value="ship" @checked($delivery === 'ship')><label class="form-check-label" for="d-ship">Kirim ke alamat</label></div>
-                            @if($pickup)<p class="form-note mt-1 mb-0" id="pickup-note">{{ setting('shipping.pickup.note') }}</p>@endif
-                            @error('delivery')<div class="field-error">{{ $message }}</div>@enderror
-                        </fieldset>
-
-                        <div id="ship-fields" @if($delivery !== 'ship') hidden @endif>
-                            <div class="mb-3"><label class="form-label" for="region">Kota tujuan</label>
-                                <select class="form-select" id="region" name="region">
-                                    <option value="">— Pilih kota —</option>
-                                    @foreach($regions as $province => $items)
-                                        <optgroup label="{{ $province }}">@foreach($items as $r)<option value="{{ $r->slug }}" @selected(old('region') === $r->slug)>{{ $r->city }}</option>@endforeach</optgroup>
-                                    @endforeach
-                                </select>@error('region')<div class="field-error">{{ $message }}</div>@enderror</div>
-                            <div class="mb-3"><label class="form-label" for="address">Alamat lengkap</label><textarea class="form-control" id="address" name="address" rows="3" placeholder="Jalan, nomor, RT/RW, kelurahan, kecamatan">{{ old('address') }}</textarea>@error('address')<div class="field-error">{{ $message }}</div>@enderror</div>
-                            <div class="mb-3"><label class="form-label" for="postal">Kode pos (opsional)</label><input class="form-control" id="postal" name="postal" inputmode="numeric" maxlength="5" value="{{ old('postal') }}">@error('postal')<div class="field-error">{{ $message }}</div>@enderror</div>
-                            <fieldset class="mb-3">
-                                <legend class="form-label">Layanan pengiriman</legend>
-                                <p class="form-note mt-0" id="weight-note">Berat total ±{{ rtrim(rtrim(number_format($grams / 1000, 2, ',', '.'), '0'), ',') }} kg. Pilih kota untuk melihat ongkir.</p>
-                                <div id="courier-list" aria-live="polite"></div>
-                                @error('courier')<div class="field-error">{{ $message }}</div>@enderror
-                                @if($allCouriers)
-                                    <noscript>
-                                        <style>#ship-fields { display: block !important; }</style>
-                                        <label class="form-label mt-2" for="courier-fallback">Layanan pengiriman</label>
-                                        <select class="form-select" id="courier-fallback" name="courier">
-                                            <option value="">— Pilih kurir —</option>
-                                            @foreach($allCouriers as $c)
-                                                <option value="{{ $c['id'] }}">{{ $c['label'] }}{{ $c['eta'] ? ' · '.$c['eta'] : '' }}</option>
-                                            @endforeach
-                                        </select>
-                                        <p class="form-note">JavaScript nonaktif: ongkir dihitung otomatis setelah pesanan dibuat.</p>
-                                    </noscript>
-                                @endif
-                            </fieldset>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label" for="artwork_files">File desain (opsional)</label>
-                            <input class="form-control" id="artwork_files" name="artwork_files[]" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.ai,.cdr,.psd,.zip">
-                            <small class="form-note">Maks. 5 file, 5 MB per file (total 20 MB): PDF, JPG, PNG, WEBP, AI, CDR, PSD, ZIP.</small>
-                            @error('artwork_files')<div class="field-error">{{ $message }}</div>@enderror
-                            @error('artwork_files.*')<div class="field-error">{{ $message }}</div>@enderror
-                        </div>
-                        <div class="mb-3"><label class="form-label" for="artwork_note">Catatan file desain (opsional)</label><input class="form-control" id="artwork_note" name="artwork_note" maxlength="500" value="{{ old('artwork_note') }}" placeholder="Contoh: warna biru pakai Pantone 286 C"></div>
-
-                        <fieldset class="mb-3">
-                            <legend class="form-label">Metode pembayaran</legend>
-                            @foreach(\App\Models\Order::PAYMENT_METHODS as $value => $label)
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="payment_method" id="pay-{{ $value }}" value="{{ $value }}" @checked(old('payment_method', 'transfer') === $value)>
-                                    <label class="form-check-label" for="pay-{{ $value }}">{{ $label }}
-                                        @if($value === 'cash')<small class="text-muted-x">— khusus ambil di toko</small>@endif
-                                    </label>
-                                </div>
+                                        </div>
+                                    </td>
+                                    <td data-label="Harga">{{ rupiah($l->unit_price) }}<br><small class="text-muted-x">/ {{ $l->service->unit }}</small></td>
+                                    <td data-label="Jumlah">
+                                        <form class="qty-form" method="post" action="{{ route('cart.update', $l->key) }}" data-qty-ajax>@csrf @method('PATCH')
+                                            <div class="qty-group">
+                                                <button class="qty-btn" type="button" data-cart-qty-step="-1" aria-label="Kurangi jumlah {{ $l->service->name }}"><i data-lucide="minus" class="i"></i></button>
+                                                <input class="qty-input" type="number" name="qty" min="1" max="{{ \App\Support\Cart::MAX_QTY }}" value="{{ $l->qty }}" inputmode="numeric" aria-label="Jumlah {{ $l->service->name }}">
+                                                <button class="qty-btn" type="button" data-cart-qty-step="1" aria-label="Tambah jumlah {{ $l->service->name }}"><i data-lucide="plus" class="i"></i></button>
+                                            </div>
+                                            <noscript><button class="btn btn-outline-brand btn-sm" type="submit">Ubah</button></noscript>
+                                        </form>
+                                    </td>
+                                    <td data-label="Subtotal"><strong data-line-subtotal>{{ rupiah($l->subtotal) }}</strong></td>
+                                    <td data-label=" "><form method="post" action="{{ route('cart.remove', $l->key) }}">@csrf @method('DELETE')<button class="btn btn-sm cart-remove" type="submit" aria-label="Hapus {{ $l->service->name }}"><i data-lucide="trash-2" class="i"></i></button></form></td>
+                                </tr>
                             @endforeach
-                            @error('payment_method')<div class="field-error">{{ $message }}</div>@enderror
-                        </fieldset>
-
-                        <div class="mb-3"><label class="form-label" for="note">Catatan (opsional)</label><textarea class="form-control" id="note" name="note" rows="2">{{ old('note') }}</textarea></div>
-                        <div class="summary-row"><span>Subtotal</span><span>{{ rupiah($total) }}</span></div>
-                        <div class="summary-row"><span>Ongkir</span><span id="sum-ship">Gratis</span></div>
-                        <div class="summary-row total"><span>Estimasi total</span><span id="sum-total">{{ rupiah($total) }}</span></div>
-                        <p class="form-note">Harga masih estimasi. Admin mengonfirmasi harga final setelah memeriksa pesanan Anda; pembayaran dibuka setelahnya.</p>
-                        <button class="btn btn-wa btn-lg w-100" type="submit"><i data-lucide="message-circle" class="i"></i> Checkout via WhatsApp</button>
-                        <p class="form-note mt-2 mb-0">{{ data_get($pt, 'successText') }}</p>
-                    </form>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="summary-card cart-summary">
+                            <h2 class="h5 mb-3">Ringkasan belanja</h2>
+                            <div class="summary-row"><span>Barang dipilih</span><span data-sum-count>{{ $lines->count() }} barang</span></div>
+                            <div class="summary-row total"><span>Subtotal</span><span data-sum-subtotal>{{ rupiah($total) }}</span></div>
+                            <p class="form-note">Harga masih estimasi. Ongkir dihitung di langkah berikutnya.</p>
+                            <button class="btn btn-brand btn-lg w-100" type="button" data-step-go="2">Lanjut isi data pemesan <i data-lucide="arrow-right" class="i"></i></button>
+                            <p class="field-error mb-0 mt-2" data-select-error hidden>Pilih minimal satu barang.</p>
+                        </div>
+                    </div>
                 </div>
+
+                {{-- Langkah 2: data pemesan, pengiriman, file desain, dan pembayaran --}}
+                <form class="row g-4 cart-checkout-grid" method="post" action="{{ route('checkout') }}" id="checkout-form" enctype="multipart/form-data"
+                      data-step="2" hidden data-quotes-url="{{ route('shipping.quotes') }}"
+                      data-old-courier="{{ old('courier') }}">
+                    @csrf
+                    <div class="col-lg-8">
+                        <div class="summary-card checkout-card">
+                            <h2 class="h5 mb-3">Data pemesan</h2>
+                            <div class="row g-3">
+                                <div class="col-md-6"><label class="form-label" for="customer_name">Nama</label><input class="form-control" id="customer_name" name="customer_name" value="{{ old('customer_name') }}" autocomplete="name" required>@error('customer_name')<div class="field-error">{{ $message }}</div>@enderror</div>
+                                <div class="col-md-6"><label class="form-label" for="customer_phone">Nomor WhatsApp</label><input class="form-control" id="customer_phone" name="customer_phone" inputmode="tel" autocomplete="tel" value="{{ old('customer_phone') }}" placeholder="0812xxxxxxx" required>@error('customer_phone')<div class="field-error">{{ $message }}</div>@enderror</div>
+                                <div class="col-12"><label class="form-label" for="customer_email">Email (opsional)</label><input class="form-control" id="customer_email" name="customer_email" type="email" autocomplete="email" value="{{ old('customer_email') }}" placeholder="nama@email.com">@error('customer_email')<div class="field-error">{{ $message }}</div>@enderror</div>
+                            </div>
+                        </div>
+
+                        <div class="summary-card checkout-card mt-3">
+                            @php $delivery = old('delivery', $pickup ? 'pickup' : 'ship'); @endphp
+                            <fieldset>
+                                <legend class="h5 mb-3">Pengambilan</legend>
+                                @if($pickup)
+                                    <div class="form-check"><input class="form-check-input" type="radio" name="delivery" id="d-pickup" value="pickup" @checked($delivery === 'pickup')><label class="form-check-label" for="d-pickup">{{ setting('shipping.pickup.label', 'Ambil di toko') }} <small class="text-muted-x">— gratis</small></label></div>
+                                @endif
+                                <div class="form-check"><input class="form-check-input" type="radio" name="delivery" id="d-ship" value="ship" @checked($delivery === 'ship')><label class="form-check-label" for="d-ship">Kirim ke alamat</label></div>
+                                @if($pickup)<p class="form-note mt-1 mb-0" id="pickup-note">{{ setting('shipping.pickup.note') }}</p>@endif
+                                @error('delivery')<div class="field-error">{{ $message }}</div>@enderror
+                            </fieldset>
+
+                            <div id="ship-fields" class="mt-3" @if($delivery !== 'ship') hidden @endif>
+                                <div class="mb-3"><label class="form-label" for="region">Kota tujuan</label>
+                                    <select class="form-select" id="region" name="region">
+                                        <option value="">— Pilih kota —</option>
+                                        @foreach($regions as $province => $items)
+                                            <optgroup label="{{ $province }}">@foreach($items as $r)<option value="{{ $r->slug }}" @selected(old('region') === $r->slug)>{{ $r->city }}</option>@endforeach</optgroup>
+                                        @endforeach
+                                    </select>@error('region')<div class="field-error">{{ $message }}</div>@enderror</div>
+                                <div class="mb-3"><label class="form-label" for="address">Alamat lengkap</label><textarea class="form-control" id="address" name="address" rows="3" placeholder="Jalan, nomor, RT/RW, kelurahan, kecamatan">{{ old('address') }}</textarea>@error('address')<div class="field-error">{{ $message }}</div>@enderror</div>
+                                <div class="mb-3"><label class="form-label" for="postal">Kode pos (opsional)</label><input class="form-control" id="postal" name="postal" inputmode="numeric" maxlength="5" value="{{ old('postal') }}">@error('postal')<div class="field-error">{{ $message }}</div>@enderror</div>
+                                <fieldset class="mb-0">
+                                    <legend class="form-label">Layanan pengiriman</legend>
+                                    <p class="form-note mt-0" id="weight-note">Pilih kota untuk melihat ongkir.</p>
+                                    <div id="courier-list" aria-live="polite"></div>
+                                    @error('courier')<div class="field-error">{{ $message }}</div>@enderror
+                                    @if($allCouriers)
+                                        <noscript>
+                                            <style>#ship-fields { display: block !important; }</style>
+                                            <label class="form-label mt-2" for="courier-fallback">Layanan pengiriman</label>
+                                            <select class="form-select" id="courier-fallback" name="courier">
+                                                <option value="">— Pilih kurir —</option>
+                                                @foreach($allCouriers as $c)
+                                                    <option value="{{ $c['id'] }}">{{ $c['label'] }}{{ $c['eta'] ? ' · '.$c['eta'] : '' }}</option>
+                                                @endforeach
+                                            </select>
+                                            <p class="form-note">JavaScript nonaktif: ongkir dihitung otomatis setelah pesanan dibuat.</p>
+                                        </noscript>
+                                    @endif
+                                </fieldset>
+                            </div>
+                        </div>
+
+                        @if($artworkLines->isNotEmpty())
+                            <div class="summary-card checkout-card mt-3" data-artwork-card>
+                                <h2 class="h5 mb-1">File desain</h2>
+                                <p class="form-note mt-0">PDF, JPG, PNG, WEBP, AI, CDR, PSD, atau ZIP. Maks. 5 file per layanan, 5 MB per file, total 20 MB.</p>
+                                @error('artwork')<div class="field-error mb-2">{{ $message }}</div>@enderror
+                                @foreach($artworkLines as $l)
+                                    @php $required = $l->service->artworkMode() === 'required'; @endphp
+                                    <div class="artwork-item" data-artwork-for="{{ $l->key }}" data-artwork-required="{{ $required ? '1' : '0' }}">
+                                        <div class="artwork-item-head">
+                                            <strong>{{ $l->service->name }}</strong>
+                                            @if($l->options)<small class="text-muted-x">{{ collect($l->options)->implode(' • ') }}</small>@endif
+                                            <span class="cart-artwork-tag is-{{ $required ? 'required' : 'optional' }}">{{ $required ? 'Wajib' : 'Opsional' }}</span>
+                                        </div>
+                                        <input class="form-control" type="file" multiple name="artwork[{{ $l->key }}][]" id="artwork-{{ $l->key }}"
+                                               accept=".pdf,.jpg,.jpeg,.png,.webp,.ai,.cdr,.psd,.zip" aria-label="File desain {{ $l->service->name }}"
+                                               @if($required) required @endif>
+                                        <input class="form-control mt-2" name="artwork_note[{{ $l->key }}]" maxlength="500" value="{{ old('artwork_note.'.$l->key) }}"
+                                               placeholder="Catatan file (opsional), mis. warna biru Pantone 286 C" aria-label="Catatan file desain {{ $l->service->name }}">
+                                        @error('artwork.'.$l->key)<div class="field-error">{{ $message }}</div>@enderror
+                                        @error('artwork.'.$l->key.'.*')<div class="field-error">{{ $message }}</div>@enderror
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        <div class="summary-card checkout-card mt-3">
+                            <fieldset class="mb-3">
+                                <legend class="h5 mb-3">Metode pembayaran</legend>
+                                @foreach(\App\Models\Order::PAYMENT_METHODS as $value => $label)
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="payment_method" id="pay-{{ $value }}" value="{{ $value }}" @checked(old('payment_method', 'transfer') === $value)>
+                                        <label class="form-check-label" for="pay-{{ $value }}">{{ $label }}
+                                            @if($value === 'cash')<small class="text-muted-x" data-cash-note>— hanya untuk ambil di toko</small>@endif
+                                        </label>
+                                    </div>
+                                @endforeach
+                                @error('payment_method')<div class="field-error">{{ $message }}</div>@enderror
+                            </fieldset>
+                            <label class="form-label" for="note">Catatan (opsional)</label><textarea class="form-control" id="note" name="note" rows="2">{{ old('note') }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <div class="summary-card checkout-card checkout-summary">
+                            <h2 class="h5 mb-3">Pesanan Anda</h2>
+                            <ul class="checkout-items" data-sum-items></ul>
+                            <div class="summary-row"><span>Subtotal</span><span data-sum-subtotal>{{ rupiah($total) }}</span></div>
+                            <div class="summary-row"><span>Ongkir</span><span id="sum-ship">Gratis</span></div>
+                            <div class="summary-row total"><span>Estimasi total</span><span id="sum-total">{{ rupiah($total) }}</span></div>
+                            <p class="form-note">Harga masih estimasi. Admin mengonfirmasi harga final setelah memeriksa pesanan Anda; pembayaran dibuka setelahnya.</p>
+                            <button class="btn btn-wa btn-lg w-100" type="submit"><i data-lucide="message-circle" class="i"></i> Checkout via WhatsApp</button>
+                            <button class="btn btn-outline-brand w-100 mt-2" type="button" data-step-go="1"><i data-lucide="arrow-left" class="i"></i> Kembali ke keranjang</button>
+                            <p class="form-note mt-2 mb-0">{{ data_get($pt, 'successText') }}</p>
+                        </div>
+                    </div>
+                </form>
+                <noscript><style>[data-step="2"] { display: flex !important; } .checkout-steps, [data-step-go] { display: none !important; }</style></noscript>
             </div>
         @endif
     </div>
@@ -134,26 +209,145 @@
 @push('scripts')
 <script>
 (function () {
-  var f = document.getElementById('checkout-form'); if (!f) return;
-  var $ = function (s) { return f.querySelector(s); };
-  var subtotal = +f.dataset.subtotal, shipBox = $('#ship-fields'), list = $('#courier-list');
+  var flow = document.querySelector('[data-cart-flow]'); if (!flow) return;
+  var form = document.getElementById('checkout-form');
+  var $ = function (s, r) { return (r || flow).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || flow).querySelectorAll(s)); };
   var rp = function (n) { return 'Rp ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
-  var cost = 0, wantCourier = f.dataset.oldCourier || '';
+  var STORE = 'cart-unselected';
+  var cost = 0, wantCourier = form.dataset.oldCourier || '', quoteTimer = null;
 
+  /* ---------- Pilihan barang ---------- */
+  function rows() { return $$('[data-cart-line]'); }
+  function boxOf(row) { return $('[data-cart-select]', row); }
+  function selectedRows() { return rows().filter(function (r) { return boxOf(r).checked; }); }
+  function subtotal() { return selectedRows().reduce(function (sum, r) { return sum + (+r.dataset.subtotal); }, 0); }
+
+  // Ingat barang yang tidak dicentang selama sesi browser (mis. setelah menghapus barang lain).
+  try {
+    if (!{{ old('items') ? 'true' : 'false' }}) {
+      var unselected = JSON.parse(sessionStorage.getItem(STORE) || '[]');
+      rows().forEach(function (r) { if (unselected.indexOf(r.dataset.cartLine) !== -1) boxOf(r).checked = false; });
+    }
+  } catch (e) { /* abaikan */ }
+
+  function syncSelection() {
+    var chosen = selectedRows(), all = rows();
+    $('[data-cart-select-all]').checked = chosen.length === all.length && all.length > 0;
+    $('[data-cart-select-all]').indeterminate = chosen.length > 0 && chosen.length < all.length;
+    $('[data-cart-line-count]').textContent = all.length;
+    $('[data-sum-count]').textContent = chosen.length + ' barang';
+    $$('[data-sum-subtotal]').forEach(function (el) { el.textContent = rp(subtotal()); });
+    all.forEach(function (r) { r.classList.toggle('is-unselected', !boxOf(r).checked); });
+    $('[data-select-error]').hidden = chosen.length > 0;
+    $('[data-step-go="2"]').disabled = chosen.length === 0;
+    try { sessionStorage.setItem(STORE, JSON.stringify(all.filter(function (r) { return !boxOf(r).checked; }).map(function (r) { return r.dataset.cartLine; }))); } catch (e) { /* abaikan */ }
+
+    // Ringkasan langkah 2 dan kolom file desain hanya untuk barang terpilih.
+    var list = $('[data-sum-items]'); list.innerHTML = '';
+    chosen.forEach(function (r) {
+      var li = document.createElement('li');
+      var name = document.createElement('span'); name.textContent = r.dataset.name + ' × ' + r.dataset.qty;
+      var price = document.createElement('span'); price.textContent = rp(+r.dataset.subtotal);
+      li.append(name, price); list.appendChild(li);
+    });
+    var keys = chosen.map(function (r) { return r.dataset.cartLine; });
+    var anyArtwork = false;
+    $$('[data-artwork-for]').forEach(function (block) {
+      var on = keys.indexOf(block.dataset.artworkFor) !== -1;
+      block.hidden = !on; anyArtwork = anyArtwork || on;
+      $$('input', block).forEach(function (input) {
+        input.disabled = !on; // tidak terkirim bila barangnya tidak dipilih
+        if (input.type === 'file') input.required = on && block.dataset.artworkRequired === '1';
+      });
+    });
+    var card = $('[data-artwork-card]'); if (card) card.hidden = !anyArtwork;
+    totals();
+    if ($('#region').value) { clearTimeout(quoteTimer); quoteTimer = setTimeout(loadQuotes, 250); }
+  }
+
+  flow.addEventListener('change', function (e) {
+    if (e.target.matches('[data-cart-select-all]')) {
+      rows().forEach(function (r) { boxOf(r).checked = e.target.checked; });
+      syncSelection();
+    } else if (e.target.matches('[data-cart-select]')) {
+      syncSelection();
+    }
+  });
+
+  /* ---------- Jumlah: tombol plus/minus tanpa memuat ulang ---------- */
+  function saveQty(qtyForm, value) {
+    var row = qtyForm.closest('[data-cart-line]'), input = $('input[name="qty"]', qtyForm);
+    row.classList.add('is-busy');
+    fetch(qtyForm.action, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      body: (function () { var d = new FormData(qtyForm); d.set('qty', value); return d; })()
+    }).then(function (res) { if (!res.ok) throw new Error(); return res.json(); }).then(function (data) {
+      if (data.removed) { row.remove(); if (!rows().length) { window.location.reload(); return; } }
+      else {
+        input.value = data.qty; row.dataset.qty = data.qty; row.dataset.subtotal = data.subtotal;
+        $('[data-line-subtotal]', row).textContent = rp(data.subtotal);
+      }
+      document.querySelectorAll('[data-cart-count]').forEach(function (el) { el.textContent = data.count; el.hidden = data.count < 1; });
+      document.querySelectorAll('[data-cart-total]').forEach(function (el) { el.textContent = rp(data.total); });
+      syncSelection();
+    }).catch(function () { qtyForm.submit(); }).finally(function () { row.classList.remove('is-busy'); });
+  }
+  flow.addEventListener('click', function (e) {
+    var step = e.target.closest('[data-cart-qty-step]'); if (!step) return;
+    var qtyForm = step.closest('[data-qty-ajax]'), input = $('input[name="qty"]', qtyForm);
+    var next = Math.min(+input.max || 100000, Math.max(1, (parseInt(input.value, 10) || 1) + (+step.dataset.cartQtyStep)));
+    if (String(next) === input.value) return;
+    input.value = next; saveQty(qtyForm, next);
+  });
+  flow.addEventListener('change', function (e) {
+    var input = e.target.closest('[data-qty-ajax] input[name="qty"]'); if (!input) return;
+    var value = Math.min(+input.max || 100000, Math.max(1, parseInt(input.value, 10) || 1));
+    input.value = value; saveQty(input.closest('[data-qty-ajax]'), value);
+  });
+  flow.addEventListener('submit', function (e) {
+    if (e.target.matches('[data-qty-ajax]')) { e.preventDefault(); var i = $('input[name="qty"]', e.target); saveQty(e.target, i.value); }
+  });
+
+  /* ---------- Dua langkah ---------- */
+  function goStep(n, scroll) {
+    if (n === 2 && !selectedRows().length) { $('[data-select-error]').hidden = false; n = 1; }
+    $$('[data-step]').forEach(function (el) { el.hidden = +el.dataset.step !== n; });
+    $$('[data-step-indicator]').forEach(function (el) {
+      var i = +el.dataset.stepIndicator;
+      el.classList.toggle('is-active', i === n); el.classList.toggle('is-done', i < n);
+      if (i === n) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
+    });
+    if (scroll) flow.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (n === 2) { var first = form.querySelector('.field-error') ? form.querySelector('.field-error').closest('.checkout-card') : null; if (first && !scroll) first.scrollIntoView({ block: 'center' }); }
+  }
+  flow.addEventListener('click', function (e) {
+    var go = e.target.closest('[data-step-go]'); if (!go) return;
+    goStep(+go.dataset.stepGo, true);
+  });
+
+  /* ---------- Pengiriman, ongkir, dan pembayaran ---------- */
+  function isShip() { var d = form.querySelector('input[name=delivery]:checked'); return d && d.value === 'ship'; }
   function totals() {
-    var ship = f.querySelector('input[name=delivery]:checked');
-    var isShip = ship && ship.value === 'ship';
-    $('#sum-ship').textContent = isShip ? (cost ? rp(cost) : 'Pilih layanan') : 'Gratis';
-    $('#sum-total').textContent = rp(subtotal + (isShip ? cost : 0));
+    $('#sum-ship').textContent = isShip() ? (cost ? rp(cost) : 'Pilih layanan') : 'Gratis';
+    $('#sum-total').textContent = rp(subtotal() + (isShip() ? cost : 0));
   }
   function mode() {
-    var isShip = f.querySelector('input[name=delivery]:checked').value === 'ship';
-    shipBox.hidden = !isShip; if (!isShip) cost = 0;
-    var pn = $('#pickup-note'); if (pn) pn.hidden = isShip;
+    var ship = isShip();
+    $('#ship-fields').hidden = !ship; if (!ship) cost = 0;
+    var note = $('#pickup-note'); if (note) note.hidden = ship;
+    // Bayar di toko hanya untuk ambil di toko.
+    var cash = $('#pay-cash');
+    if (cash) {
+      cash.disabled = ship;
+      cash.closest('.form-check').classList.toggle('is-disabled', ship);
+      if (ship && cash.checked) { var alt = form.querySelector('input[name=payment_method]:not(#pay-cash)'); if (alt) alt.checked = true; }
+    }
     totals();
   }
   function render(data) {
-    var note = $('#weight-note');
+    var list = $('#courier-list'), note = $('#weight-note');
     note.textContent = 'Berat total ±' + data.weight_kg.toString().replace('.', ',') + ' kg (ditagih ' + data.bill_kg + ' kg)' + (data.region ? ' ke ' + data.region + '.' : '.');
     list.innerHTML = '';
     if (!data.quotes.length) { cost = 0; list.innerHTML = '<p class="form-note">' + (data.region ? 'Belum ada layanan pengiriman ke kota ini. Pilih kota lain atau ambil di toko.' : '') + '</p>'; totals(); return; }
@@ -168,18 +362,27 @@
     });
     pick();
   }
-  function pick() { var c = list.querySelector('input:checked'); cost = c ? +c.dataset.cost : 0; wantCourier = c ? c.value : ''; totals(); }
-  function load() {
-    var r = $('#region').value; if (!r) { list.innerHTML = ''; cost = 0; totals(); return; }
-    fetch(f.dataset.quotesUrl + '?region=' + encodeURIComponent(r), { headers: { Accept: 'application/json' } })
-      .then(function (x) { return x.json(); }).then(render).catch(function () { list.innerHTML = '<p class="field-error">Gagal memuat ongkir. Coba lagi.</p>'; });
+  function pick() { var c = $('#courier-list input:checked'); cost = c ? +c.dataset.cost : 0; wantCourier = c ? c.value : ''; totals(); }
+  // Ongkir dihitung dari berat barang yang dipilih saja.
+  function loadQuotes() {
+    var region = $('#region').value; if (!region) { $('#courier-list').innerHTML = ''; cost = 0; totals(); return; }
+    var params = new URLSearchParams({ region: region });
+    selectedRows().forEach(function (r) { params.append('items[]', r.dataset.cartLine); });
+    fetch(form.dataset.quotesUrl + '?' + params.toString(), { headers: { Accept: 'application/json' } })
+      .then(function (x) { return x.json(); }).then(render)
+      .catch(function () { $('#courier-list').innerHTML = '<p class="field-error">Gagal memuat ongkir. Coba lagi.</p>'; });
   }
-  f.addEventListener('change', function (e) {
+  form.addEventListener('change', function (e) {
     if (e.target.name === 'delivery') mode();
-    else if (e.target.id === 'region') { wantCourier = ''; load(); }
+    else if (e.target.id === 'region') { wantCourier = ''; loadQuotes(); }
     else if (e.target.name === 'courier') pick();
   });
-  mode(); if ($('#region').value) load();
+  form.addEventListener('submit', function (e) {
+    if (!selectedRows().length) { e.preventDefault(); goStep(1, true); }
+  });
+
+  syncSelection(); mode();
+  goStep(+flow.dataset.startStep, false);
 })();
 </script>
 @endpush

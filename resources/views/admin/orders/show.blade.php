@@ -192,6 +192,7 @@
                         <i data-lucide="{{ $file->isImage() ? 'image' : 'file-text' }}" class="i mt-1"></i>
                         <div class="flex-grow-1" style="min-width: 0">
                             <strong style="overflow-wrap:anywhere">{{ $file->original_name }}</strong>
+                            @if($file->item)<div style="font-size: .78rem; font-weight: 600">Untuk: {{ $file->item->name }}@if($file->item->options) <span class="text-muted-x">({{ collect($file->item->options)->implode(' • ') }})</span>@endif</div>@endif
                             <div class="text-muted-x" style="font-size: .75rem">{{ ucfirst($file->uploaded_by) }} · {{ $file->humanSize() }} · {{ $file->created_at->format('d M Y, H:i') }}</div>
                             @if($file->note)<div class="text-muted-x" style="font-size: .78rem">{{ $file->note }}</div>@endif
                         </div>

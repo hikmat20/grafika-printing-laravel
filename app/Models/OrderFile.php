@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OrderFile extends Model
 {
-    protected $fillable = ['order_id', 'uploaded_by', 'type', 'path', 'original_name', 'mime', 'size', 'note'];
+    protected $fillable = ['order_id', 'order_item_id', 'uploaded_by', 'type', 'path', 'original_name', 'mime', 'size', 'note'];
 
     protected function casts(): array
     {
@@ -17,6 +17,12 @@ class OrderFile extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    /** Barang pesanan yang memakai file ini (file desain per layanan). */
+    public function item(): BelongsTo
+    {
+        return $this->belongsTo(OrderItem::class, 'order_item_id');
     }
 
     public function isImage(): bool

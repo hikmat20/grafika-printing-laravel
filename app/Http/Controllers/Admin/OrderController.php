@@ -114,7 +114,7 @@ class OrderController extends Controller
             $order->forceFill(['read_at' => now()])->save();
         }
 
-        return view('admin.orders.show', ['order' => $order->load(['items', 'region', 'logs', 'notificationLogs', 'files'])]);
+        return view('admin.orders.show', ['order' => $order->load(['items', 'region', 'logs', 'notificationLogs', 'files.item'])]);
     }
 
     public function update(Request $request, Order $order): RedirectResponse

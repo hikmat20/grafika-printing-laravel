@@ -34,9 +34,15 @@ class OrderController extends Controller
             'postal' => ['nullable', 'digits:5'],
             'courier' => ['required_if:delivery,ship', 'nullable', 'string', 'max:60'],
             'payment_method' => ['nullable', Rule::in(array_keys(Order::PAYMENT_METHODS))],
-            'artwork_files' => ['nullable', 'array', 'max:5'],
-            'artwork_files.*' => ['file', 'max:5120', 'extensions:pdf,jpg,jpeg,png,webp,ai,cdr,psd,zip'],
-            'artwork_note' => ['nullable', 'string', 'max:500'],
+            // Barang keranjang yang dipilih untuk di-checkout (kosong = semua).
+            'items' => ['nullable', 'array'],
+            'items.*' => ['string', 'max:64'],
+            // File desain per barang: artwork[kunci_barang][] dan artwork_note[kunci_barang].
+            'artwork' => ['nullable', 'array'],
+            'artwork.*' => ['array', 'max:5'],
+            'artwork.*.*' => ['file', 'max:5120', 'extensions:pdf,jpg,jpeg,png,webp,ai,cdr,psd,zip'],
+            'artwork_note' => ['nullable', 'array'],
+            'artwork_note.*' => ['nullable', 'string', 'max:500'],
         ], [
             'customer_phone.regex' => 'Nomor WhatsApp tidak valid.',
             'region.required_if' => 'Pilih kota tujuan.',
@@ -44,19 +50,34 @@ class OrderController extends Controller
             'address.min' => 'Alamat terlalu singkat. Tulis jalan, nomor, RT/RW, dan kecamatan.',
             'courier.required_if' => 'Pilih layanan pengiriman.',
             'postal.digits' => 'Kode pos harus 5 angka.',
-            'artwork_files.max' => 'Maksimal 5 file desain.',
-            'artwork_files.*.max' => 'Ukuran tiap file maksimal 5 MB.',
-            'artwork_files.*.extensions' => 'Format file harus PDF, JPG, PNG, WEBP, AI, CDR, PSD, atau ZIP.',
+            'artwork.*.max' => 'Maksimal 5 file desain per layanan.',
+            'artwork.*.*.max' => 'Ukuran tiap file maksimal 5 MB.',
+            'artwork.*.*.extensions' => 'Format file harus PDF, JPG, PNG, WEBP, AI, CDR, PSD, atau ZIP.',
         ]);
 
-        $artworkBytes = collect($request->file('artwork_files', []) ?: [])->sum(fn ($file) => $file->getSize());
-        if ($artworkBytes > 20 * 1024 * 1024) {
-            return back()->withInput()->withErrors(['artwork_files' => 'Total ukuran file desain maksimal 20 MB.']);
+        if ($cart->lines()->isEmpty()) {
+            return redirect()->route('cart.index')->withErrors(['cart' => 'Keranjang masih kosong.']);
+        }
+        $lines = $cart->lines(isset($data['items']) ? array_values($data['items']) : null);
+        if ($lines->isEmpty()) {
+            return back()->withInput()->withErrors(['cart' => 'Pilih minimal satu barang yang ingin di-checkout.']);
         }
 
-        $lines = $cart->lines();
-        if ($lines->isEmpty()) {
-            return redirect()->route('cart.index')->withErrors(['cart' => 'Keranjang masih kosong.']);
+        // File desain hanya diterima untuk barang terpilih yang layanannya memakai file desain.
+        $artworkByKey = [];
+        foreach ($lines as $l) {
+            $files = array_values(array_filter((array) $request->file('artwork.'.$l->key, [])));
+            $mode = $l->service->artworkMode();
+            if ($mode === 'required' && ! $files) {
+                return back()->withInput()->withErrors(['artwork.'.$l->key => 'File desain untuk '.$l->service->name.' wajib diunggah.']);
+            }
+            if ($mode !== 'none' && $files) {
+                $artworkByKey[$l->key] = $files;
+            }
+        }
+        $artworkBytes = collect($artworkByKey)->flatten()->sum(fn ($file) => $file->getSize());
+        if ($artworkBytes > 20 * 1024 * 1024) {
+            return back()->withInput()->withErrors(['artwork' => 'Total ukuran file desain maksimal 20 MB.']);
         }
 
         $delivery = $data['delivery'] ?? 'pickup';
@@ -113,44 +134,48 @@ class OrderController extends Controller
                 'eta' => $quote['eta'] ?? null,
             ]);
 
+            $itemIds = [];
             foreach ($lines as $l) {
-                $order->items()->create([
+                $itemIds[$l->key] = $order->items()->create([
                     'service_id' => $l->service->id,
                     'name' => $l->service->name,
                     'options' => $l->options,
                     'qty' => $l->qty,
                     'unit_price' => $l->unit_price,
                     'unit' => $l->service->unit,
-                ]);
+                ])->id;
             }
 
             $order->addLog('Pesanan dibuat', 'Pesanan masuk melalui website.', 'customer');
 
-            return $order;
+            return [$order, $itemIds];
         });
+        [$order, $itemIds] = $order;
 
-        $artworkFiles = $request->file('artwork_files', []);
-        foreach (is_array($artworkFiles) ? $artworkFiles : [] as $file) {
-            if (! $file) {
-                continue;
+        $uploaded = 0;
+        foreach ($artworkByKey as $key => $files) {
+            $note = trim((string) ($data['artwork_note'][$key] ?? ''));
+            foreach ($files as $file) {
+                $path = $file->store('order-files/'.$order->id, 'local');
+                $order->files()->create([
+                    'order_item_id' => $itemIds[$key] ?? null,
+                    'uploaded_by' => 'customer',
+                    'type' => 'artwork',
+                    'path' => $path,
+                    'original_name' => $file->getClientOriginalName(),
+                    'mime' => $file->getClientMimeType(),
+                    'size' => $file->getSize(),
+                    'note' => $note !== '' ? $note : null,
+                ]);
+                $uploaded++;
             }
-            $path = $file->store('order-files/'.$order->id, 'local');
-            $order->files()->create([
-                'uploaded_by' => 'customer',
-                'type' => 'artwork',
-                'path' => $path,
-                'original_name' => $file->getClientOriginalName(),
-                'mime' => $file->getClientMimeType(),
-                'size' => $file->getSize(),
-                'note' => $data['artwork_note'] ?? null,
-            ]);
         }
-        if (is_array($artworkFiles) && count($artworkFiles)) {
-            $note = $data['artwork_note'] ?? '';
-            $order->addLog('File desain diunggah', count($artworkFiles).' file'.($note !== '' ? ' · '.$note : ''), 'customer');
+        if ($uploaded) {
+            $order->addLog('File desain diunggah', $uploaded.' file untuk '.count($artworkByKey).' layanan', 'customer');
         }
 
-        $cart->clear();
+        // Barang yang tidak dipilih tetap di keranjang.
+        $cart->removeMany($lines->pluck('key')->all());
         Notifier::newOrder($order);
         Notifier::orderCreated($order);
 
@@ -160,7 +185,9 @@ class OrderController extends Controller
     /** JSON: opsi kurir + ongkir ke wilayah untuk isi keranjang saat ini (dipakai halaman keranjang). */
     public function quotes(Request $request, Cart $cart, Shipping $shipping): JsonResponse
     {
-        $lines = $cart->lines();
+        // Ongkir dihitung dari barang yang dipilih di keranjang (items[]); kosong = semua barang.
+        $keys = $request->query('items');
+        $lines = $cart->lines(is_array($keys) ? array_values(array_filter($keys, 'is_string')) : null);
         $grams = $shipping->weightGram($lines);
         $bill = $shipping->billKg($grams);
         $region = Region::where('slug', (string) $request->query('region'))->first();
@@ -184,7 +211,7 @@ class OrderController extends Controller
         $accessDenied = false;
         $relatedOrders = collect();
         if ($code !== '') {
-            $found = Order::with(['items', 'region', 'logs.user', 'files'])->where('code', $code)->first();
+            $found = Order::with(['items', 'region', 'logs.user', 'files.item'])->where('code', $code)->first();
             if ($found) {
                 $byToken = $found->tracking_token && $token !== '' && hash_equals($found->tracking_token, $token);
                 $byPhone = strlen($phoneKey) === 4

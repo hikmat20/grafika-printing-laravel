@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Service extends Model
 {
     protected $fillable = [
-        'category_id', 'slug', 'link', 'name', 'featured', 'is_active', 'image', 'image_alt', 'short', 'description', 'seo_title', 'seo_description',
+        'category_id', 'slug', 'link', 'artwork_mode', 'name', 'featured', 'is_active', 'image', 'image_alt', 'short', 'description', 'seo_title', 'seo_description',
         'price_from', 'unit', 'eta', 'weight_gram', 'specs', 'options', 'variants', 'pricing', 'faqs', 'related', 'sort',
     ];
 
@@ -43,6 +43,12 @@ class Service extends Model
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /** File desain saat checkout: none (tidak perlu), optional, atau required. */
+    public function artworkMode(): string
+    {
+        return in_array($this->artwork_mode, ['none', 'optional', 'required'], true) ? $this->artwork_mode : 'optional';
     }
 
     public function scopeActive(Builder $q): Builder

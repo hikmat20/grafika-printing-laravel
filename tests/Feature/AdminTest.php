@@ -433,6 +433,7 @@ class AdminTest extends TestCase
         $this->assertSame(40000, $s->price_from);
         $this->assertSame(40000, $s->priceRows()[0]['price']);
         $this->get('/admin/services/create')->assertOk()->assertSee('data-json-editor="variants"', false)
+            ->assertSee('type="radio" name="artwork_mode" value="required"', false)
             ->assertDontSee('name="options"', false);
         $this->get('/layanan/'.$s->slug)->assertOk()->assertSee('Ukuran: M')->assertSee('Rp 40.000');
         $this->post('/admin/services', [

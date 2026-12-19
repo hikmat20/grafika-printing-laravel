@@ -192,7 +192,7 @@
                             <ul class="list-unstyled mb-0">
                                 @foreach($group as $file)
                                     <li class="summary-row">
-                                        <a href="{{ $fileUrl($file) }}" target="_blank" rel="noopener">{{ $file->original_name }}</a>
+                                        <a href="{{ $fileUrl($file) }}" target="_blank" rel="noopener">{{ $file->original_name }}@if($file->item) <small class="text-muted-x">· {{ $file->item->name }}</small>@endif</a>
                                         <span class="text-muted-x">{{ $file->humanSize() }}</span>
                                     </li>
                                 @endforeach

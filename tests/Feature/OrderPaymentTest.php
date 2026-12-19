@@ -49,22 +49,70 @@ class OrderPaymentTest extends TestCase
         Storage::fake('local');
 
         $this->post('/keranjang', ['slug' => 'fotocopy', 'qty' => 1]);
+        $key = array_key_first(session('cart'));
         $this->post('/checkout', [
             'customer_name' => 'Siti',
             'customer_phone' => '081234567890',
-            'artwork_note' => 'Warna biru Pantone 286',
-            'artwork_files' => [
+            'artwork_note' => [$key => 'Warna biru Pantone 286'],
+            'artwork' => [$key => [
                 UploadedFile::fake()->create('desain.pdf', 120, 'application/pdf'),
                 UploadedFile::fake()->image('logo.png'),
-            ],
+            ]],
         ])->assertRedirectContains('https://wa.me/');
 
-        $order = Order::with('files')->firstOrFail();
+        $order = Order::with('files', 'items')->firstOrFail();
         $this->assertCount(2, $order->files);
+        $this->assertSame($order->items->first()->id, $order->files->first()->order_item_id);
         $this->assertSame('artwork', $order->files->first()->type);
         $this->assertSame('Warna biru Pantone 286', $order->files->first()->note);
         Storage::disk('local')->assertExists($order->files->first()->path);
         $this->assertDatabaseHas('order_status_logs', ['order_id' => $order->id, 'title' => 'File desain diunggah']);
+    }
+
+    public function test_checkout_hanya_barang_terpilih_dan_file_desain_wajib_per_layanan(): void
+    {
+        Storage::fake('local');
+        $wajib = \App\Models\Service::where('slug', 'fotocopy')->firstOrFail();
+        $wajib->update(['artwork_mode' => 'required']);
+        $tanpa = \App\Models\Service::active()->where('id', '!=', $wajib->id)->firstOrFail();
+        $tanpa->update(['artwork_mode' => 'none']);
+
+        $this->post('/keranjang', ['slug' => $wajib->slug, 'qty' => 2]);
+        $this->post('/keranjang', ['slug' => $tanpa->slug, 'qty' => 1]);
+        [$keyWajib, $keyTanpa] = array_keys(session('cart'));
+        $isian = ['customer_name' => 'Siti', 'customer_phone' => '081234567890', 'delivery' => 'pickup'];
+
+        // Halaman keranjang: dua langkah, centang per barang, input group jumlah, file desain hanya untuk layanan yang memerlukan.
+        $this->get('/keranjang')->assertOk()
+            ->assertSee('data-step-indicator="2"', false)
+            ->assertSee('name="items[]" value="'.$keyWajib.'"', false)
+            ->assertSee('class="qty-group"', false)
+            ->assertSee('name="artwork['.$keyWajib.'][]"', false)
+            ->assertDontSee('name="artwork['.$keyTanpa.'][]"', false);
+
+        // File wajib belum diunggah: ditolak.
+        $this->post('/checkout', $isian + ['items' => [$keyWajib]])->assertSessionHasErrors('artwork.'.$keyWajib);
+        // Tanpa barang terpilih: ditolak.
+        $this->post('/checkout', $isian + ['items' => ['tidak-ada']])->assertSessionHasErrors('cart');
+        $this->assertSame(0, Order::count());
+
+        // Hanya barang kedua yang di-checkout; file untuk layanan tanpa file desain diabaikan.
+        $this->post('/checkout', $isian + ['items' => [$keyTanpa], 'artwork' => [$keyTanpa => [UploadedFile::fake()->image('x.png')]]])
+            ->assertRedirectContains('https://wa.me/');
+        $order = Order::with('items', 'files')->firstOrFail();
+        $this->assertSame([$tanpa->name], $order->items->pluck('name')->all());
+        $this->assertCount(0, $order->files);
+        $this->assertSame([$keyWajib], array_keys(session('cart'))); // barang lain tetap di keranjang
+    }
+
+    public function test_jumlah_keranjang_diubah_tanpa_muat_ulang(): void
+    {
+        $this->post('/keranjang', ['slug' => 'fotocopy', 'qty' => 1]);
+        $key = array_key_first(session('cart'));
+
+        $this->patchJson('/keranjang/'.$key, ['qty' => 4])->assertOk()
+            ->assertJson(['removed' => false, 'qty' => 4, 'count' => 4]);
+        $this->patchJson('/keranjang/'.$key, ['qty' => 0])->assertOk()->assertJson(['removed' => true]);
     }
 
     public function test_admin_mengirim_proof_lalu_pelanggan_menyetujui(): void

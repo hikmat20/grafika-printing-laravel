@@ -22,7 +22,6 @@
 .filter-bar .search-input { max-width: 460px; }
 .result-count { margin: 0 0 1.25rem; font-size: .875rem; color: var(--c-muted); }
 .cart-item-price { display: none; }
-.cart-qty-step { display: none; }
 @media (max-width: 991.98px) {
   html[data-template="grafika"] .footer-trust ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-template="grafika"] .footer-trust li {
@@ -285,8 +284,10 @@ main .h3, main .h4, main .h5 { font-family: var(--font-heading); font-weight: 70
   .cart-table tbody { display: grid; gap: .85rem; }
   .cart-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .65rem .85rem; padding: .9rem; border: 1px solid var(--c-border); border-radius: var(--r-card); background: var(--c-card); box-shadow: var(--shadow-sm); }
   .cart-table td { min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
-  .cart-table td:first-child { grid-column: 1 / -1; padding-bottom: .7rem; border-bottom: 1px solid var(--c-border); }
-  .cart-table td:first-child::before { content: none; }
+  .cart-table tr { position: relative; }
+  .cart-table td.cart-col-check { position: absolute; top: .9rem; left: .9rem; z-index: 1; }
+  .cart-table td[data-label="Layanan"] { grid-column: 1 / -1; padding-bottom: .7rem; padding-left: 2rem; border-bottom: 1px solid var(--c-border); }
+  .cart-table td[data-label="Layanan"]::before { content: none; }
   .cart-table td[data-label]:not(:first-child)::before { content: none; }
   .cart-table td[data-label="Harga"],
   .cart-table td[data-label="Subtotal"] { display: none; }
@@ -298,12 +299,6 @@ main .h3, main .h4, main .h5 { font-family: var(--font-heading); font-weight: 70
   .cart-table .cart-item-price { grid-column: 2; font-size: .95rem; font-weight: 800; color: var(--c-text); }
   .cart-table .cart-item-price small { color: var(--c-muted); font-size: .75rem; font-weight: 500; }
   .cart-table .cart-opts { font-size: .75rem; }
-  .cart-table .qty-form { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0; overflow: hidden; border: 1px solid var(--c-border); border-radius: 999px; background: var(--c-surface); }
-  .cart-table .qty-form input { width: 34px; min-height: 32px; padding: .2rem 0; border: 0; border-radius: 0; background: transparent; text-align: center; -moz-appearance: textfield; }
-  .cart-table .qty-form input::-webkit-outer-spin-button,
-  .cart-table .qty-form input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-  .cart-table .cart-qty-step { display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--c-text); font-size: 1.15rem; line-height: 1; cursor: pointer; }
-  .cart-table .qty-form > .btn[type="submit"] { display: none; }
   .cart-table td[data-label=" "] .btn { display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; padding: 0; border-radius: 50%; background: var(--c-surface); }
   .checkout-card { padding: 1rem; border-radius: var(--r-card); }
   .checkout-card fieldset { min-width: 0; }
@@ -651,3 +646,49 @@ main .h3, main .h4, main .h5 { font-family: var(--font-heading); font-weight: 70
 @media (min-width: 768px) { .status-info { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .status-card .pay-demo { margin-top: 1rem; }
 .status-card .status-empty { margin: 1rem 0; flex-wrap: wrap; }
+
+/* Keranjang: input group jumlah, pilihan barang, dan checkout dua langkah */
+.qty-form { display: inline-flex; align-items: center; gap: .4rem; }
+.qty-group { display: inline-flex; align-items: stretch; height: 38px; border: 1px solid var(--c-border); border-radius: var(--r-btn, 10px); background: var(--c-card); overflow: hidden; }
+.qty-btn { display: inline-grid; place-items: center; width: 36px; padding: 0; border: 0; background: var(--c-surface); color: var(--c-text); cursor: pointer; transition: background-color .15s, color .15s; }
+.qty-btn:hover { background: var(--c-primary-light); color: var(--c-primary); }
+.qty-btn:focus-visible { outline: 2px solid var(--c-primary); outline-offset: -2px; }
+.qty-btn .i { width: 16px; height: 16px; }
+.qty-group .qty-input { width: 56px; padding: 0 .25rem; border: 0; border-inline: 1px solid var(--c-border); background: transparent; color: var(--c-text); font-weight: 700; text-align: center; -moz-appearance: textfield; }
+.qty-input:focus { outline: none; background: var(--c-primary-light); }
+.qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.cart-table tr.is-busy { opacity: .6; pointer-events: none; }
+.cart-table tr.is-unselected .cart-item, .cart-table tr.is-unselected td[data-label="Harga"], .cart-table tr.is-unselected td[data-label="Subtotal"] { opacity: .5; }
+.cart-col-check { width: 40px; }
+.cart-check { display: inline-flex; align-items: center; gap: .55rem; margin: 0; cursor: pointer; font-weight: 600; }
+.cart-check input { width: 20px; height: 20px; accent-color: var(--c-primary); cursor: pointer; }
+.cart-select-all { display: flex; align-items: center; padding: .6rem .75rem; margin-bottom: .5rem; border: 1px solid var(--c-border); border-radius: var(--r-card); background: var(--c-card); }
+.cart-remove { color: var(--c-muted); }
+.cart-remove:hover { color: var(--c-danger, #C62828); }
+.cart-artwork-tag { display: inline-flex; align-items: center; gap: .25rem; margin-top: .3rem; padding: .1rem .5rem; border-radius: 999px; background: var(--c-primary-light); color: var(--c-primary); font-size: .72rem; font-weight: 700; }
+.cart-artwork-tag .i { width: 12px; height: 12px; }
+.cart-artwork-tag.is-required { background: #FFF1E0; color: #A55A00; }
+.checkout-steps { display: flex; gap: .5rem; margin: 0 0 1.25rem; padding: 0; list-style: none; counter-reset: none; }
+.checkout-step { display: inline-flex; align-items: center; gap: .5rem; padding: .45rem .9rem .45rem .45rem; border: 1px solid var(--c-border); border-radius: 999px; background: var(--c-card); color: var(--c-muted); font-weight: 700; font-size: .9rem; }
+.checkout-step span { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--c-surface); font-size: .8rem; }
+.checkout-step.is-active { border-color: var(--c-primary); color: var(--c-primary); }
+.checkout-step.is-active span { background: var(--c-primary); color: #fff; }
+.checkout-step.is-done span { background: var(--c-primary-light); color: var(--c-primary); }
+.checkout-items { display: grid; gap: .35rem; margin: 0 0 .75rem; padding: 0 0 .75rem; list-style: none; border-bottom: 1px dashed var(--c-border); font-size: .875rem; }
+.checkout-items li { display: flex; justify-content: space-between; gap: .75rem; }
+.checkout-items li span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.checkout-items li span:last-child { white-space: nowrap; font-weight: 600; }
+.artwork-item { padding: .85rem 0; border-top: 1px solid var(--c-border); }
+.artwork-item:first-of-type { border-top: 0; }
+.artwork-item[hidden] { display: none; }
+.artwork-item-head { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; margin-bottom: .5rem; }
+.artwork-item-head .cart-artwork-tag { margin-top: 0; }
+.checkout-card .form-check.is-disabled { opacity: .5; }
+@media (min-width: 992px) { .checkout-summary, .cart-summary { position: sticky; top: 1rem; } }
+/* Di tabel keranjang, kolom barang tidak perlu kotak sendiri (gaya kartu .cart-item dari variants.css). */
+.cart-table .cart-item { padding: 0; border: 0; border-radius: 0; background: none; grid-template-areas: none; }
+@media (max-width: 991.98px) {
+  /* app.css memberi garis bawah setiap sel; di HP hanya kolom barang yang bergaris. */
+  .cart-table tbody td { border: 0; }
+  .cart-table tbody td[data-label="Layanan"] { border-bottom: 1px solid var(--c-border); }
+}

@@ -37,7 +37,7 @@ class ServiceController extends CrudController
         [
             'id' => 'utama', 'title' => 'Informasi Layanan', 'icon' => 'printer',
             'desc' => 'Nama, kategori, dan penjelasan yang dilihat pembeli di halaman layanan.',
-            'fields' => ['name', 'slug', 'category_id', 'short', 'description', 'link'],
+            'fields' => ['name', 'slug', 'category_id', 'short', 'description', 'link', 'artwork_mode'],
         ],
         [
             'id' => 'gambar', 'title' => 'Gambar Layanan', 'icon' => 'image',
@@ -158,6 +158,14 @@ class ServiceController extends CrudController
                     'Layanan' => Service::query()->active()->orderBy('name')->get()->mapWithKeys(fn (Service $service) => ['/layanan/'.$service->slug => $service->name])->all(),
                 ],
                 'help' => 'Default membuka halaman detail layanan ini. Link internal dipilih dari daftar agar tidak salah ketik. Tautan lain harus diawali https://.'],
+            ['name' => 'artwork_mode', 'label' => 'File desain saat checkout', 'type' => 'choice', 'full' => true,
+                'rules' => ['nullable', 'in:none,optional,required'], 'default' => 'optional',
+                'options' => [
+                    'none' => ['label' => 'Tidak perlu', 'icon' => 'circle-slash'],
+                    'optional' => ['label' => 'Opsional', 'icon' => 'paperclip'],
+                    'required' => ['label' => 'Wajib', 'icon' => 'file-check'],
+                ],
+                'help' => 'Opsional/Wajib menampilkan kolom unggah file desain untuk layanan ini di halaman checkout. Wajib: pesanan tidak bisa dikirim sebelum file diunggah.'],
             ['name' => 'short', 'label' => 'Ringkasan singkat', 'type' => 'textarea', 'rows' => 3,
                 'rules' => ['nullable', 'max:300'],
                 'placeholder' => 'Cetak dokumen hitam putih cepat, rapi, dan hemat untuk kebutuhan harian.',
