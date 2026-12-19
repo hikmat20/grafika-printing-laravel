@@ -924,6 +924,15 @@ textarea.crud-input { min-height: 96px; resize: vertical; }
 .crud-switch-text strong { color: var(--cr-primary-dark); font-size: .85rem; font-weight: 600; }
 .crud-switch-text small { color: var(--cr-muted); font-size: .74rem; line-height: 1.45; }
 
+/* ---------- Slider angka (range) ---------- */
+.crud-range { display: flex; align-items: center; gap: .8rem; min-height: 44px; }
+.crud-range input { flex: 1; min-width: 0; accent-color: var(--cr-primary); cursor: pointer; }
+.crud-range output {
+    min-width: 3.4rem; padding: .3rem .55rem; border: 1px solid var(--cr-border); border-radius: 9px;
+    background: #F7FAFE; color: var(--cr-primary-dark); font-size: .82rem; font-weight: 700;
+    text-align: center; font-variant-numeric: tabular-nums;
+}
+
 /* ---------- Unggah video ---------- */
 .crud-video-field { display: grid; gap: .6rem; }
 .crud-video-preview {

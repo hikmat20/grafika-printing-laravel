@@ -85,6 +85,29 @@ class PublicPagesTest extends TestCase
             ->assertDontSee('banner-bg-light', false);
     }
 
+    public function test_gambar_latar_banner_mengikuti_cara_tampil_skala_dan_transparansi(): void
+    {
+        Banner::query()->delete();
+        $banner = Banner::create([
+            'title' => 'Pola', 'layout' => 'split', 'image' => 'storage/uploads/a.webp',
+            'background_image' => 'storage/uploads/pola.webp', 'background_mode' => 'repeat',
+            'background_repeat' => 'x', 'background_scale' => 40, 'background_opacity' => 60,
+            'is_active' => true, 'sort' => 1,
+        ]);
+
+        $this->get('/')->assertOk()
+            ->assertSee('has-banner-background banner-bg-repeat banner-bg-repeat-x', false)
+            ->assertSee('--banner-bg-opacity: 0.6', false)
+            ->assertSee('--banner-bg-scale: 40%', false);
+
+        // Banner lama (nilai bawaan database) tetap tampil seperti sebelumnya: Fit tanpa transparansi.
+        $banner->update(['background_mode' => 'fit', 'background_opacity' => 100]);
+        $this->get('/')->assertOk()
+            ->assertSee('has-banner-background banner-bg-fit', false)
+            ->assertDontSee('--banner-bg-opacity', false)
+            ->assertDontSee('--banner-bg-scale', false);
+    }
+
     public function test_beranda_menampilkan_story_video_promosi_dengan_beberapa_segmen(): void
     {
         $video = PromoVideo::create([

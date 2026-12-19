@@ -323,6 +323,9 @@ abstract class CrudController extends Controller
             if (in_array($f['type'], ['image', 'video'], true)) {
                 $messages[$f['name'].'_file.max'] = ':attribute maksimal :max KB.';
             }
+            if ($f['type'] === 'range') {
+                $messages[$f['name'].'.max'] = ':attribute maksimal :max.';
+            }
         }
 
         $validated = $request->validate($rules, $messages, $attributes);
@@ -340,6 +343,8 @@ abstract class CrudController extends Controller
                 'checkbox' => $request->boolean($name),
                 'json' => $value === null || $value === '' ? [] : json_decode($value, true),
                 'number' => $value === null || $value === '' ? 0 : (int) $value,
+                'range' => $value === null || $value === '' ? (int) ($f['default'] ?? 0) : (int) $value,
+                'select' => $value === null || $value === '' ? ($f['default'] ?? null) : $value,
                 'image' => $request->hasFile($name.'_file')
                     ? 'storage/'.OptimizedImage::store($request->file($name.'_file'), 'uploads')
                     : ($value === '' ? null : $value),

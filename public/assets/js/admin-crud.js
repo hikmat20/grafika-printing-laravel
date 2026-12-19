@@ -1111,6 +1111,33 @@
 
     $$('[data-image-field]').forEach(initImageField);
 
+    /* ---------- Slider angka: tampilkan nilainya ---------- */
+    $$('[data-range]').forEach(function (wrapper) {
+        var input = $('[data-range-input]', wrapper);
+        var output = $('[data-range-output]', wrapper);
+        input.addEventListener('input', function () {
+            output.textContent = input.value + (wrapper.getAttribute('data-suffix') || '');
+        });
+    });
+
+    /* ---------- Field yang hanya tampil untuk pilihan tertentu (show_when) ---------- */
+    var conditionalFields = $$('[data-show-when]');
+    function syncConditionalFields() {
+        conditionalFields.forEach(function (field) {
+            var rules = {};
+            try { rules = JSON.parse(field.getAttribute('data-show-when') || '{}'); } catch (e) { rules = {}; }
+            field.hidden = !Object.keys(rules).every(function (key) {
+                var control = document.querySelector('[data-field-name="' + key + '"] [name="' + key + '"]');
+                var allowed = [].concat(rules[key]).map(String);
+                return control && allowed.indexOf(String(control.value)) !== -1;
+            });
+        });
+    }
+    if (conditionalFields.length) {
+        document.addEventListener('change', syncConditionalFields);
+        syncConditionalFields();
+    }
+
     /* ---------- Unggah video: pratinjau, batas ukuran, dan hapus ---------- */
     $$('[data-video-field]').forEach(function (wrapper) {
         var input = $('[data-video-input]', wrapper);
@@ -1718,6 +1745,28 @@
             'banner-mobile-layout-image', 'banner-mobile-layout-split', 'banner-mobile-image-left', 'banner-mobile-image-right');
         slide.classList.add('banner-layout-' + layout, 'banner-image-' + (get('image_position') || 'right'),
             'banner-mobile-layout-' + mobileLayout, 'banner-mobile-image-' + (get('mobile_image_position') || get('image_position') || 'right'));
+        /* Gambar latar card: file baru/tersimpan, cara tampil, skala, dan transparansi
+           (kelas sama dengan Banner::backgroundClasses()). */
+        var bgWrapper = document.querySelector('[data-field-name="background_image"] [data-image-field]');
+        var bgUrl = (bgWrapper && bgWrapper.getAttribute('data-object-url')) || (get('background_image') ? currentImage('background_image') : '');
+        slide.classList.remove('has-banner-background', 'banner-bg-repeat', 'banner-bg-single', 'banner-bg-fit', 'banner-bg-fill',
+            'banner-bg-repeat-both', 'banner-bg-repeat-x', 'banner-bg-repeat-y');
+        slide.style.removeProperty('--banner-bg-opacity');
+        slide.style.removeProperty('--banner-bg-scale');
+        if (bgUrl) {
+            var bgMode = get('background_mode') || 'fit';
+            slide.classList.add('has-banner-background', 'banner-bg-' + bgMode);
+            if (bgMode === 'repeat') {
+                slide.classList.add('banner-bg-repeat-' + (get('background_repeat') || 'both'));
+                slide.style.setProperty('--banner-bg-scale', (get('background_scale') || 50) + '%');
+            }
+            slide.style.setProperty('--banner-background-image', 'url("' + bgUrl + '")');
+            var bgOpacity = parseInt(get('background_opacity'), 10);
+            if (!isNaN(bgOpacity) && bgOpacity < 100) { slide.style.setProperty('--banner-bg-opacity', String(bgOpacity / 100)); }
+        } else {
+            slide.style.removeProperty('--banner-background-image');
+        }
+
         var backgroundColor = get('background_color');
         var validBackground = /^#[0-9a-f]{6}$/i.test(backgroundColor);
         slide.classList.toggle('banner-has-background', validBackground);

@@ -504,13 +504,23 @@ html[data-header="market"] { --header-stack: calc(var(--header-h) + 58px); }
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: url("../images/ornaments/banner-waves.svg") center / 100% 100% no-repeat;
 }
-/* Gambar latar dari admin: rata kiri bawah, menggantikan ornamen bawaan. */
+/* Gambar latar dari admin menggantikan ornamen bawaan. Bawaan (Fit): penuh atas-bawah,
+   lebar otomatis, rata kiri bawah. Transparansi lewat --banner-bg-opacity. */
 .banner-slide.has-banner-background::before {
   background-image: var(--banner-background-image);
   background-position: left bottom;
-  background-size: contain;
+  background-size: auto 100%;
   background-repeat: no-repeat;
+  opacity: var(--banner-bg-opacity, 1);
 }
+/* Single: satu gambar ukuran aslinya. */
+.banner-slide.banner-bg-single::before { background-size: auto; }
+/* Fill: memenuhi seluruh card (sebagian gambar bisa terpotong). */
+.banner-slide.banner-bg-fill::before { background-size: cover; background-position: center; }
+/* Repeat: pola seamless; tinggi satu potongan = --banner-bg-scale dari tinggi card. */
+.banner-slide.banner-bg-repeat::before { background-size: auto var(--banner-bg-scale, 50%); background-repeat: repeat; background-position: left top; }
+.banner-slide.banner-bg-repeat-x::before { background-repeat: repeat-x; background-position: left bottom; }
+.banner-slide.banner-bg-repeat-y::before { background-repeat: repeat-y; background-position: left top; }
 .banner-tone-0 { background: linear-gradient(120deg, var(--c-primary-dark), var(--c-primary)); }
 .banner-tone-1 { background: linear-gradient(120deg, color-mix(in srgb, var(--c-accent) 48%, #000), color-mix(in srgb, var(--c-accent) 70%, #000)); }
 .banner-tone-2 { background: linear-gradient(120deg, var(--c-primary), color-mix(in srgb, var(--c-primary) 60%, #000)); }

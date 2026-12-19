@@ -504,6 +504,31 @@ class AdminTest extends TestCase
         $this->assertTrue(Storage::disk('public')->exists(Str::after($path, 'storage/')));
     }
 
+    public function test_banner_menyimpan_cara_tampil_gambar_latar(): void
+    {
+        $this->actingAs($this->admin());
+        $isian = ['title' => 'Banner Pola', 'layout' => 'split', 'image_position' => 'right',
+            'mobile_layout' => 'inherit', 'mobile_image_position' => 'right', 'is_active' => 1];
+
+        $this->get('/admin/banners/create')->assertOk()
+            ->assertSee('name="background_mode"', false)
+            ->assertSee('type="range" id="f-background_opacity"', false)
+            ->assertSee('data-show-when', false);
+
+        // Tanpa isian baru, nilai bawaan dipakai.
+        $this->post('/admin/banners', $isian)->assertRedirect('/admin/banners');
+        $banner = \App\Models\Banner::where('title', 'Banner Pola')->firstOrFail();
+        $this->assertSame(['fit', 'both', 50, 100], [$banner->background_mode, $banner->background_repeat, $banner->background_scale, $banner->background_opacity]);
+
+        $this->put('/admin/banners/'.$banner->id, $isian + ['background_mode' => 'repeat', 'background_repeat' => 'y',
+            'background_scale' => 25, 'background_opacity' => 35])->assertSessionHasNoErrors();
+        $banner->refresh();
+        $this->assertSame(['repeat', 'y', 25, 35], [$banner->background_mode, $banner->background_repeat, $banner->background_scale, $banner->background_opacity]);
+
+        $this->put('/admin/banners/'.$banner->id, $isian + ['background_mode' => 'tile', 'background_opacity' => 150])
+            ->assertSessionHasErrors(['background_mode', 'background_opacity']);
+    }
+
     public function test_banner_bisa_memakai_video_dan_dihapus(): void
     {
         Storage::fake('public');

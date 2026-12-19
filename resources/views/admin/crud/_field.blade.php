@@ -28,6 +28,9 @@
             $value = $record->{$name} ?? '';
         }
     }
+    if (in_array($type, ['select', 'range'], true) && ($value === null || $value === '') && array_key_exists('default', $f)) {
+        $value = $f['default'];
+    }
     if ($type === 'color' && ! $value) {
         $value = $f['default'] ?? '#000000';
     }
@@ -39,7 +42,8 @@
 @endphp
 
 <div class="crud-field crud-field-{{ $type }} {{ $hasError ? 'has-error' : '' }} {{ !empty($f['full']) ? 'crud-field-full' : '' }} {{ !empty($f['prominent']) ? 'crud-field-prominent' : '' }} {{ !empty($f['half']) ? 'crud-field-half' : '' }}"
-     data-field-name="{{ $name }}" @if($required) data-required-field @endif>
+     data-field-name="{{ $name }}" @if($required) data-required-field @endif
+     @if(!empty($f['show_when'])) data-show-when="{{ json_encode($f['show_when']) }}" @endif>
 
     @if($type === 'checkbox')
         <div class="crud-switch-row">
@@ -160,6 +164,12 @@
                     <option value="{{ $optionValue }}" @selected((string) $value === (string) $optionValue)>{{ $optionLabel }}</option>
                 @endforeach
             </select>
+        @elseif($type === 'range')
+            <div class="crud-range" data-range data-suffix="{{ $f['suffix'] ?? '' }}">
+                <input type="range" id="{{ $id }}" name="{{ $name }}" value="{{ $value }}"
+                       min="{{ $f['min'] ?? 0 }}" max="{{ $f['max'] ?? 100 }}" step="{{ $f['step'] ?? 1 }}" data-range-input>
+                <output for="{{ $id }}" data-range-output>{{ $value }}{{ $f['suffix'] ?? '' }}</output>
+            </div>
         @elseif($type === 'image')
             @php $previewSrc = $value ? img($value) : ''; @endphp
             <div class="crud-image-field" data-image-field>
