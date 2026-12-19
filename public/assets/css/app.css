@@ -425,3 +425,24 @@ body.admin { background: #F4F6FA; font-family: var(--font); color: var(--c-text)
 .summary-row.price-adjustment { margin: .25rem 0; padding: .45rem .6rem; border-radius: 8px; background: #E8F7EE; color: #1B6B33; font-weight: 700; }
 .summary-row.price-adjustment .i { width: 15px; height: 15px; vertical-align: -2px; }
 .price-adjustment-note { margin-top: .5rem; padding: .5rem .65rem; border-left: 3px solid #22A06B; border-radius: 6px; background: #F1FAF4; color: #1B6B33; font-size: .82rem; }
+
+/* Timeline riwayat pesanan (halaman lacak pesanan) */
+.order-timeline { position: relative; margin: .9rem 0 0; padding: 0; list-style: none; }
+.order-timeline-item { position: relative; display: flex; gap: .85rem; padding-bottom: 1.15rem; }
+.order-timeline-item:last-child { padding-bottom: 0; }
+/* Garis penghubung antar kejadian */
+.order-timeline-item:not(:last-child)::before { content: ""; position: absolute; top: 36px; bottom: 2px; left: 17px; width: 2px; border-radius: 2px; background: var(--c-border); }
+.order-timeline-marker { position: relative; z-index: 1; display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 2px solid var(--c-primary-light); border-radius: 50%; background: var(--c-card); color: var(--c-primary); }
+.order-timeline-marker .i { width: 17px; height: 17px; }
+.order-timeline-item.is-ok .order-timeline-marker { border-color: #CDEFD9; color: #1B6B33; }
+.order-timeline-item.is-warn .order-timeline-marker { border-color: #FCE3BE; color: #A55A00; }
+.order-timeline-item.is-danger .order-timeline-marker { border-color: #F6CFCF; color: #C62828; }
+.order-timeline-item.is-latest .order-timeline-marker { border-color: var(--c-primary); background: var(--c-primary); color: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-primary) 16%, transparent); }
+.order-timeline-item.is-latest.is-ok .order-timeline-marker { border-color: #22A06B; background: #22A06B; box-shadow: 0 0 0 4px rgba(34, 160, 107, .16); }
+.order-timeline-item.is-latest.is-danger .order-timeline-marker { border-color: #C62828; background: #C62828; box-shadow: 0 0 0 4px rgba(198, 40, 40, .14); }
+.order-timeline-body { flex: 1; min-width: 0; padding-top: .45rem; }
+.order-timeline-head { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
+.order-timeline-head strong { color: var(--c-text); font-size: .9rem; line-height: 1.3; }
+.order-timeline-badge { padding: .05rem .5rem; border-radius: 999px; background: var(--c-primary-light); color: var(--c-primary); font-size: .68rem; font-weight: 700; }
+.order-timeline-body p { margin: .2rem 0 .2rem; color: var(--c-muted); font-size: .82rem; overflow-wrap: anywhere; }
+.order-timeline-body small { color: var(--c-muted); font-size: .72rem; }

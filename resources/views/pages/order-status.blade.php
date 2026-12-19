@@ -240,14 +240,40 @@
 
             <div class="summary-card mt-3">
                 <h3 class="h6">Riwayat pesanan</h3>
-                <ol class="order-log">
-                    @forelse($order->logs->sortBy('created_at') as $log)
-                        <li class="order-log-item">
-                            <span class="order-log-dot is-{{ $log->actor }}"></span>
-                            <div>
-                                <strong>{{ $log->title }}</strong>
-                                @if($log->note)<p class="mb-1">{{ $log->note }}</p>@endif
-                                <small>{{ $log->created_at->format('d M Y, H:i') }} · {{ ['admin' => 'Admin', 'customer' => 'Anda', 'system' => 'Sistem'][$log->actor] ?? $log->actor }}</small>
+                @php
+                    $timeline = $order->logs->sortBy('created_at')->values();
+                    // Ikon menurut jenis kejadian (kata kunci pada judul riwayat).
+                    $timelineIcon = function (string $title): array {
+                        $t = mb_strtolower($title);
+                        return match (true) {
+                            str_contains($t, 'dibatalkan') || str_contains($t, 'ditolak') => ['x-circle', 'is-danger'],
+                            str_contains($t, 'revisi') => ['pencil-line', 'is-warn'],
+                            str_contains($t, 'dibuat') => ['shopping-bag', ''],
+                            str_contains($t, 'file desain') => ['paperclip', ''],
+                            str_contains($t, 'proof') => ['file-check', ''],
+                            str_contains($t, 'harga') || str_contains($t, 'penyesuaian') => ['badge-dollar-sign', 'is-ok'],
+                            str_contains($t, 'bukti pembayaran') => ['receipt', ''],
+                            str_contains($t, 'pembayaran') => ['wallet', 'is-ok'],
+                            str_contains($t, 'resi') => ['truck', ''],
+                            str_contains($t, 'diterima pelanggan') || str_contains($t, 'selesai') => ['circle-check-big', 'is-ok'],
+                            str_contains($t, 'status') => ['refresh-cw', ''],
+                            default => ['circle-dot', ''],
+                        };
+                    };
+                    $actorLabels = ['admin' => 'Admin', 'customer' => 'Anda', 'system' => 'Sistem'];
+                @endphp
+                <ol class="order-timeline">
+                    @forelse($timeline as $log)
+                        @php [$icon, $tone] = $timelineIcon($log->title); $isLatest = $loop->last; @endphp
+                        <li class="order-timeline-item {{ $tone }} {{ $isLatest ? 'is-latest' : '' }}">
+                            <span class="order-timeline-marker" aria-hidden="true"><i data-lucide="{{ $icon }}" class="i"></i></span>
+                            <div class="order-timeline-body">
+                                <div class="order-timeline-head">
+                                    <strong>{{ $log->title }}</strong>
+                                    @if($isLatest && $timeline->count() > 1)<span class="order-timeline-badge">Terbaru</span>@endif
+                                </div>
+                                @if($log->note)<p>{{ $log->note }}</p>@endif
+                                <small><time datetime="{{ $log->created_at->toIso8601String() }}">{{ $log->created_at->format('d M Y, H:i') }}</time> · {{ $actorLabels[$log->actor] ?? $log->actor }}</small>
                             </div>
                         </li>
                     @empty
