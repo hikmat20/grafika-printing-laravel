@@ -668,12 +668,6 @@ main .h3, main .h4, main .h5 { font-family: var(--font-heading); font-weight: 70
 .cart-artwork-tag { display: inline-flex; align-items: center; gap: .25rem; margin-top: .3rem; padding: .1rem .5rem; border-radius: 999px; background: var(--c-primary-light); color: var(--c-primary); font-size: .72rem; font-weight: 700; }
 .cart-artwork-tag .i { width: 12px; height: 12px; }
 .cart-artwork-tag.is-required { background: #FFF1E0; color: #A55A00; }
-.checkout-steps { display: flex; gap: .5rem; margin: 0 0 1.25rem; padding: 0; list-style: none; counter-reset: none; }
-.checkout-step { display: inline-flex; align-items: center; gap: .5rem; padding: .45rem .9rem .45rem .45rem; border: 1px solid var(--c-border); border-radius: 999px; background: var(--c-card); color: var(--c-muted); font-weight: 700; font-size: .9rem; }
-.checkout-step span { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--c-surface); font-size: .8rem; }
-.checkout-step.is-active { border-color: var(--c-primary); color: var(--c-primary); }
-.checkout-step.is-active span { background: var(--c-primary); color: #fff; }
-.checkout-step.is-done span { background: var(--c-primary-light); color: var(--c-primary); }
 .checkout-items { display: grid; gap: .35rem; margin: 0 0 .75rem; padding: 0 0 .75rem; list-style: none; border-bottom: 1px dashed var(--c-border); font-size: .875rem; }
 .checkout-items li { display: flex; justify-content: space-between; gap: .75rem; }
 .checkout-items li span:first-child { min-width: 0; overflow-wrap: anywhere; }
@@ -692,12 +686,10 @@ main .h3, main .h4, main .h5 { font-family: var(--font-heading); font-weight: 70
   .cart-table tbody td { border: 0; }
   .cart-table tbody td[data-label="Layanan"] { border-bottom: 1px solid var(--c-border); }
 }
-.checkout-steps { flex-wrap: wrap; }
 .checkout-recap-list { display: grid; gap: .35rem; margin: 0; font-size: .9rem; }
 .checkout-recap-list > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: .75rem; }
 .checkout-recap-list dt { color: var(--c-muted); font-weight: 500; }
 .checkout-recap-list dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-@media (max-width: 575.98px) { .checkout-step { padding-right: .7rem; font-size: .8rem; } .checkout-step span { width: 22px; height: 22px; } }
 /* File desain per barang di langkah "Pilih barang" */
 .cart-artwork { display: grid; gap: .4rem; margin-top: .55rem; }
 .cart-artwork[hidden] { display: none; }
@@ -709,9 +701,48 @@ main .h3, main .h4, main .h5 { font-family: var(--font-heading); font-weight: 70
 .cart-artwork-row:focus-within .cart-artwork-btn { outline: 2px solid var(--c-primary); outline-offset: 2px; }
 .cart-artwork.is-filled .cart-artwork-btn { border-style: solid; }
 .cart-artwork .cart-artwork-tag { margin-top: 0; }
-.cart-artwork-files { display: grid; gap: .15rem; margin: 0; padding: 0; list-style: none; color: var(--c-text); font-size: .76rem; }
-.cart-artwork-files li { overflow-wrap: anywhere; }
-.cart-artwork-files li::before { content: "📎 "; }
-.cart-artwork-note { max-width: 360px; font-size: .78rem; }
 @media (min-width: 992px) { .cart-table td[data-label="Harga"], .cart-table td[data-label="Subtotal"] { white-space: nowrap; } }
 .cart-artwork .cart-artwork-note { min-height: 34px; padding: .3rem .65rem; }
+
+/* Langkah checkout: titik bernomor, garis penghubung, judul + keterangan */
+.checkout-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 1.5rem; padding: 1.1rem 1rem; list-style: none; border: 1px solid var(--c-border); border-radius: var(--r-card); background: var(--c-card); box-shadow: var(--shadow-sm); }
+.checkout-step { position: relative; display: flex; justify-content: center; min-width: 0; }
+.checkout-step:not(:last-child)::after { content: ""; position: absolute; top: 19px; left: calc(50% + 30px); right: calc(-50% + 30px); height: 3px; border-radius: 3px; background: var(--c-border); transition: background-color .25s; }
+.checkout-step.is-done::after { background: var(--c-primary); }
+.checkout-step-btn { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: .5rem; min-width: 0; padding: 0 .25rem; border: 0; background: none; color: var(--c-muted); text-align: center; cursor: pointer; }
+.checkout-step-btn:disabled { cursor: default; }
+.checkout-step-btn:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 4px; border-radius: 12px; }
+.checkout-step-dot { display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid var(--c-border); border-radius: 50%; background: var(--c-card); color: var(--c-muted); font-weight: 800; transition: background-color .25s, border-color .25s, box-shadow .25s, color .25s; }
+.checkout-step-dot .i { display: none; width: 20px; height: 20px; stroke-width: 3; }
+.checkout-step-text { display: grid; gap: .1rem; min-width: 0; }
+.checkout-step-text strong { color: var(--c-text); font-size: .92rem; line-height: 1.25; }
+.checkout-step-text small { color: var(--c-muted); font-size: .75rem; line-height: 1.3; }
+.checkout-step.is-active .checkout-step-dot { border-color: var(--c-primary); background: var(--c-primary); color: #fff; box-shadow: 0 0 0 5px color-mix(in srgb, var(--c-primary) 16%, transparent); }
+.checkout-step.is-active .checkout-step-text strong { color: var(--c-primary); }
+.checkout-step.is-done .checkout-step-dot { border-color: var(--c-primary); background: var(--c-primary); color: #fff; }
+.checkout-step.is-done .checkout-step-num { display: none; }
+.checkout-step.is-done .checkout-step-dot .i { display: block; }
+.checkout-step.is-done .checkout-step-btn:hover .checkout-step-text strong { color: var(--c-primary); text-decoration: underline; }
+@media (max-width: 575.98px) {
+  .checkout-steps { padding: .85rem .35rem; }
+  .checkout-step:not(:last-child)::after { top: 16px; left: calc(50% + 24px); right: calc(-50% + 24px); }
+  .checkout-step-dot { width: 34px; height: 34px; font-size: .85rem; }
+  .checkout-step-text strong { font-size: .78rem; }
+  .checkout-step-text small { display: none; }
+}
+
+/* Daftar file desain terpilih: ikon jenis file di kiri, nama di kanan */
+.cart-artwork-files { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.cart-artwork-files li { display: flex; align-items: center; gap: .55rem; width: 100%; padding: .45rem .65rem; border: 1px solid var(--c-border); border-radius: 10px; background: var(--c-surface); font-size: .8rem; }
+.cart-artwork-files .i { flex: none; width: 18px; height: 18px; color: var(--c-primary); }
+.cart-artwork-file-name { flex: 1; min-width: 0; color: var(--c-text); font-weight: 600; overflow-wrap: anywhere; }
+.cart-artwork-files small { flex: none; color: var(--c-muted); }
+.cart-artwork-note { width: 100%; font-size: .78rem; }
+
+/* Kotak info ketentuan file desain */
+.cart-info { display: flex; gap: .65rem; margin-top: .85rem; padding: .75rem .85rem; border: 1px solid color-mix(in srgb, var(--c-primary) 25%, transparent); border-left: 4px solid var(--c-primary); border-radius: 10px; background: var(--c-primary-light); color: var(--c-text); font-size: .8rem; }
+.cart-info > .i { flex: none; width: 18px; height: 18px; margin-top: .1rem; color: var(--c-primary); }
+.cart-info strong { display: block; color: var(--c-primary-dark); font-size: .82rem; }
+.cart-info-formats { display: flex; flex-wrap: wrap; gap: .25rem; margin: .35rem 0; }
+.cart-info-formats span { padding: .05rem .4rem; border-radius: 6px; background: var(--c-card); color: var(--c-primary); font-size: .7rem; font-weight: 700; }
+.cart-info p { margin: 0; color: var(--c-muted); }

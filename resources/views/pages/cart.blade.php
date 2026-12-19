@@ -25,9 +25,14 @@
         @else
             <div class="cart-flow" data-cart-flow data-start-step="{{ $startStep }}">
                 <ol class="checkout-steps" aria-label="Langkah checkout">
-                    <li class="checkout-step" data-step-indicator="1"><span>1</span> Pilih barang</li>
-                    <li class="checkout-step" data-step-indicator="2"><span>2</span> Data pemesan</li>
-                    <li class="checkout-step" data-step-indicator="3"><span>3</span> Pembayaran</li>
+                    @foreach([1 => ['Pilih barang', 'Barang & file desain'], 2 => ['Data pemesan', 'Kontak & pengambilan'], 3 => ['Pembayaran', 'Metode & kirim pesanan']] as $n => [$stepTitle, $stepNote])
+                        <li class="checkout-step" data-step-indicator="{{ $n }}">
+                            <button type="button" class="checkout-step-btn" data-step-jump="{{ $n }}" @if($n > 1) disabled @endif>
+                                <span class="checkout-step-dot" aria-hidden="true"><span class="checkout-step-num">{{ $n }}</span><i data-lucide="check" class="i"></i></span>
+                                <span class="checkout-step-text"><strong>{{ $stepTitle }}</strong><small>{{ $stepNote }}</small></span>
+                            </button>
+                        </li>
+                    @endforeach
                 </ol>
 
                 {{-- Langkah 1: pilih barang dan atur jumlah --}}
@@ -100,7 +105,14 @@
                             <p class="field-error mb-0 mt-2" data-select-error hidden>Pilih minimal satu barang.</p>
                             <p class="field-error mb-0 mt-2" data-artwork-summary-error hidden></p>
                             @error('artwork')<p class="field-error mb-0 mt-2">{{ $message }}</p>@enderror
-                            <p class="form-note mt-2 mb-0">File desain: PDF, JPG, PNG, WEBP, AI, CDR, PSD, atau ZIP. Maks. 5 file per layanan, 5 MB per file, total 20 MB.</p>
+                            <div class="cart-info" role="note">
+                                <i data-lucide="info" class="i"></i>
+                                <div>
+                                    <strong>Ketentuan file desain</strong>
+                                    <div class="cart-info-formats">@foreach(['PDF', 'JPG', 'PNG', 'WEBP', 'AI', 'CDR', 'PSD', 'ZIP'] as $format)<span>{{ $format }}</span>@endforeach</div>
+                                    <p>Maks. 5 file per layanan, 5 MB per file, total 20 MB.</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -375,6 +387,16 @@
     if (files.some(function (f) { return f.size > MAX_BYTES; })) return 'Ukuran tiap file maksimal 5 MB.';
     return '';
   }
+  // Ikon Lucide menurut jenis file desain.
+  function fileIcon(name) {
+    var ext = (name.split('.').pop() || '').toLowerCase();
+    if (['jpg', 'jpeg', 'png', 'webp'].indexOf(ext) !== -1) return 'file-image';
+    if (ext === 'zip') return 'file-archive';
+    if (ext === 'psd') return 'layers';
+    if (['ai', 'cdr'].indexOf(ext) !== -1) return 'pen-tool';
+    if (ext === 'pdf') return 'file-text';
+    return 'file';
+  }
   function sizeText(bytes) {
     return bytes >= 1048576 ? (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
   }
@@ -383,9 +405,12 @@
     list.innerHTML = '';
     Array.prototype.forEach.call(input.files || [], function (f) {
       var li = document.createElement('li');
-      li.textContent = f.name + ' · ' + sizeText(f.size);
-      list.appendChild(li);
+      var icon = document.createElement('i'); icon.className = 'i'; icon.setAttribute('data-lucide', fileIcon(f.name));
+      var name = document.createElement('span'); name.className = 'cart-artwork-file-name'; name.textContent = f.name;
+      var size = document.createElement('small'); size.textContent = sizeText(f.size);
+      li.append(icon, name, size); list.appendChild(li);
     });
+    if (window.lucide) window.lucide.createIcons();
     list.hidden = !count;
     $('.cart-artwork-btn span', block).textContent = count ? 'Ganti file (' + count + ')'
       : (block.dataset.artworkRequired === '1' ? 'Unggah file desain' : 'Unggah file desain (opsional)');
@@ -424,13 +449,15 @@
       var i = +el.dataset.stepIndicator;
       el.classList.toggle('is-active', i === n); el.classList.toggle('is-done', i < n);
       if (i === n) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
+      // Label langkah hanya bisa diklik untuk kembali ke langkah sebelumnya.
+      $('[data-step-jump]', el).disabled = i >= n;
     });
     if (scroll) flow.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (n >= 2 && !scroll) { var err = $('[data-step="' + n + '"] .field-error'); if (err) err.closest('.checkout-card').scrollIntoView({ block: 'center' }); }
   }
   flow.addEventListener('click', function (e) {
-    var go = e.target.closest('[data-step-go]'); if (!go) return;
-    goStep(+go.dataset.stepGo, true);
+    var go = e.target.closest('[data-step-go], [data-step-jump]'); if (!go || go.disabled) return;
+    goStep(+(go.dataset.stepGo || go.dataset.stepJump), true);
   });
 
   /* ---------- Pengiriman, ongkir, dan pembayaran ---------- */
