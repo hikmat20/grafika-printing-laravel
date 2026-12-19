@@ -35,13 +35,23 @@
                 <p class="text-muted-x mb-0">Dibuat {{ tanggal_id($order->created_at) }} • a.n. {{ $order->customer_name }}</p>
 
                 @unless($order->isCancelled())
-                    <ol class="track">
+                    @php
+                        $cur = $order->stepIndex();
+                        $trackIcons = ['diterima' => 'clipboard-check', 'diproses' => 'printer', 'siap' => 'package-check', 'selesai' => 'circle-check-big'];
+                    @endphp
+                    {{-- Timeline status mendatar: selesai = terisi, sekarang = disorot, berikutnya = pudar. --}}
+                    <ol class="track" aria-label="Status pesanan">
                         @foreach(\App\Models\Order::STATUSES as $key => $label)
                             @continue($key === 'dibatalkan')
-                            @php $i = $loop->index; $cur = $order->stepIndex(); @endphp
-                            <li class="{{ $i < $cur ? 'is-done' : ($i === $cur ? 'is-current' : '') }}">
-                                <span class="dot">{{ $i < $cur ? '✓' : $i + 1 }}</span>
-                                <span><strong>{{ $label }}</strong></span>
+                            @php
+                                $i = $loop->index;
+                                $done = $i < $cur || ($i === $cur && $key === 'selesai');
+                                $state = $done ? 'is-done' : ($i === $cur ? 'is-current' : '');
+                            @endphp
+                            <li class="track-step {{ $state }}" @if($i === $cur) aria-current="step" @endif>
+                                <span class="track-dot" aria-hidden="true"><i data-lucide="{{ $trackIcons[$key] ?? 'circle' }}" class="i"></i></span>
+                                <span class="track-label">{{ $label }}</span>
+                                <small class="track-state">{{ $done ? 'Selesai' : ($i === $cur ? 'Sedang berjalan' : 'Menunggu') }}</small>
                             </li>
                         @endforeach
                     </ol>
@@ -92,6 +102,11 @@
                 <a class="btn btn-outline-brand" href="{{ route('order.invoice', array_filter(['order' => $order, 'token' => $token ?: null, 'hp' => $token ? null : $phoneKey])) }}" target="_blank" rel="noopener">
                     <i data-lucide="receipt-text" class="i"></i> Cetak invoice
                 </a>
+                @if(! $order->isCancelled())
+                    <a class="btn btn-outline-brand" href="{{ wa_url('Halo, saya ingin menanyakan pembayaran pesanan '.$order->code.'.') }}" target="_blank" rel="noopener">
+                        <i data-lucide="message-circle" class="i"></i> Tanya admin soal pembayaran
+                    </a>
+                @endif
                 @if($order->status === 'siap' && ! $order->isCancelled())
                     <form method="post" action="{{ route('order.confirmReceived', $order) }}">
                         @csrf
@@ -168,11 +183,6 @@
                     @endif
                 @endif
 
-                @if(! $order->isCancelled())
-                    <a class="btn btn-outline-brand mt-3" href="{{ wa_url('Halo, saya ingin menanyakan pembayaran pesanan '.$order->code.'.') }}" target="_blank" rel="noopener">
-                        <i data-lucide="message-circle" class="i"></i> Tanya admin soal pembayaran
-                    </a>
-                @endif
             </div>
 
             @php

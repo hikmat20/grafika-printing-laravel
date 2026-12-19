@@ -25,12 +25,6 @@ html { font-size: 90%; }
 .summary-card { background: #fff; border: 1px solid rgba(0,0,0,.08); border-radius: 16px; padding: 1.25rem; box-shadow: 0 6px 20px rgba(10,45,98,.06); }
 .summary-row { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; }
 .summary-row.total { font-weight: 800; font-size: 1.15rem; border-top: 1px dashed rgba(0,0,0,.15); margin-top: .5rem; padding-top: .75rem; }
-.track { list-style: none; padding: 0; margin: 1.5rem 0; display: grid; gap: 1rem; }
-.track li { display: flex; gap: .9rem; align-items: flex-start; opacity: .55; }
-.track li.is-done, .track li.is-current { opacity: 1; }
-.track .dot { flex: 0 0 34px; height: 34px; border-radius: 50%; background: var(--c-primary-light); color: var(--c-primary-dark); display: grid; place-items: center; font-weight: 800; }
-.track .is-done .dot { background: var(--c-primary); color: #fff; }
-.track .is-current .dot { background: var(--c-accent); color: var(--c-on-accent); box-shadow: 0 0 0 4px var(--c-accent-tint); }
 .flash { background: var(--c-primary-light); border-left: 4px solid var(--c-primary); padding: .85rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
 .flash.is-error { background: #FDECEC; border-color: #C62828; }
 .pay-badge { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .65rem; border-radius: 999px; font-size: .74rem; font-weight: 700; line-height: 1.3; }
@@ -446,3 +440,28 @@ body.admin { background: #F4F6FA; font-family: var(--font); color: var(--c-text)
 .order-timeline-badge { padding: .05rem .5rem; border-radius: 999px; background: var(--c-primary-light); color: var(--c-primary); font-size: .68rem; font-weight: 700; }
 .order-timeline-body p { margin: .2rem 0 .2rem; color: var(--c-muted); font-size: .82rem; overflow-wrap: anywhere; }
 .order-timeline-body small { color: var(--c-muted); font-size: .72rem; }
+
+/* Timeline status pesanan mendatar dengan ikon (halaman lacak pesanan) */
+.track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 1.5rem 0; padding: 1.1rem .5rem; list-style: none; border: 1px solid var(--c-border); border-radius: var(--r-card); background: var(--c-surface); }
+.track-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem; min-width: 0; padding: 0 .25rem; text-align: center; }
+/* Garis ke langkah berikutnya */
+.track-step:not(:last-child)::after { content: ""; position: absolute; top: 22px; left: calc(50% + 26px); right: calc(-50% + 26px); height: 3px; border-radius: 3px; background: var(--c-border); }
+.track-step.is-done:not(:last-child)::after { background: var(--c-primary); }
+.track-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 46px; height: 46px; border: 2px solid var(--c-border); border-radius: 50%; background: var(--c-card); color: var(--c-muted); transition: background-color .2s, border-color .2s; }
+.track-dot .i { width: 21px; height: 21px; }
+.track-step.is-done .track-dot { border-color: var(--c-primary); background: var(--c-primary); color: #fff; }
+.track-step.is-current .track-dot { border-color: var(--c-accent); background: var(--c-accent); color: var(--c-on-accent); box-shadow: 0 0 0 5px var(--c-accent-tint); animation: track-pulse 2.4s ease-out infinite; }
+@keyframes track-pulse { 0% { box-shadow: 0 0 0 0 var(--c-accent-tint); } 60% { box-shadow: 0 0 0 9px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.track-label { margin-top: .2rem; color: var(--c-muted); font-size: .84rem; font-weight: 700; line-height: 1.25; }
+.track-step.is-done .track-label, .track-step.is-current .track-label { color: var(--c-text); }
+.track-state { color: var(--c-muted); font-size: .7rem; }
+.track-step.is-current .track-state { color: var(--c-accent-dark, #A06A00); font-weight: 700; }
+@media (max-width: 575.98px) {
+  .track { padding: .9rem .25rem; }
+  .track-step:not(:last-child)::after { top: 18px; left: calc(50% + 21px); right: calc(-50% + 21px); }
+  .track-dot { width: 38px; height: 38px; }
+  .track-dot .i { width: 18px; height: 18px; }
+  .track-label { font-size: .72rem; }
+  .track-state { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .track-step.is-current .track-dot { animation: none; } }
