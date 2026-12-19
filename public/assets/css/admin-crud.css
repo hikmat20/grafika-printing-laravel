@@ -557,14 +557,13 @@
     color: var(--cr-primary);
 }
 .crud-section-ico .i { width: 21px; height: 21px; }
-.crud-section-title { min-width: 0; }
+.crud-section-title { flex: 1; min-width: 0; }
 .crud-section-title h2 {
     margin: .1rem 0 .15rem;
     color: var(--cr-primary-dark);
     font-size: 1.08rem;
 }
 .crud-section-title p {
-    max-width: 62ch;
     margin: 0;
     color: var(--cr-muted);
     font-size: .84rem;
