@@ -808,3 +808,14 @@ button.cart-artwork-file:focus-visible { outline: 2px solid var(--c-primary); ou
   .cart-info.is-files strong { display: inline; }
   .cart-info.is-files .cart-info-formats { margin: 0; }
 }
+
+/* Info pesanan berhasil setelah tab checkout dimuat ulang */
+.order-created { display: flex; flex-wrap: wrap; align-items: center; gap: .85rem 1rem; margin-bottom: 1.25rem; padding: 1rem 1.15rem; border: 1px solid #BFE6CC; border-left: 4px solid #22A06B; border-radius: var(--r-card); background: #EEF9F2; }
+.order-created-ico { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: #22A06B; color: #fff; }
+.order-created-ico .i { width: 20px; height: 20px; stroke-width: 3; }
+.order-created-body { flex: 1 1 260px; min-width: 0; }
+.order-created-body strong { color: #14532D; }
+.order-created-body p { margin: .15rem 0 0; color: #2F5D3F; font-size: .88rem; }
+.order-created-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.checkout-redirect.is-blocked { color: #8A5B13 !important; }
+@media (max-width: 575.98px) { .order-created-actions, .order-created-actions .btn { width: 100%; } }

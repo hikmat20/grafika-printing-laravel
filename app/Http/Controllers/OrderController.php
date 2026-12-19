@@ -183,12 +183,15 @@ class OrderController extends Controller
 
         // Halaman keranjang mengirim lewat fetch: tampilkan notifikasi berhasil dulu, lalu buka WhatsApp.
         if ($request->expectsJson()) {
-            return response()->json([
-                'message' => 'Pesanan berhasil dibuat.',
+            $created = [
                 'code' => $order->code,
                 'whatsapp_url' => $whatsappUrl,
                 'status_url' => route('order.status', ['kode' => $order->code, 'token' => $order->tracking_token]),
-            ], 201);
+            ];
+            // Tab checkout dimuat ulang setelah WhatsApp dibuka: tampilkan info pesanan sekali di keranjang.
+            session()->flash('order_created', $created);
+
+            return response()->json(['message' => 'Pesanan berhasil dibuat.'] + $created, 201);
         }
 
         return redirect()->away($whatsappUrl);

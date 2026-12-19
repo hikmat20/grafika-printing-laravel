@@ -91,6 +91,12 @@ class CartCheckoutTest extends TestCase
         $this->assertStringContainsString('token='.$order->tracking_token, $res->json('status_url'));
         $this->assertNull(session('cart'));
 
+        // Tab checkout dimuat ulang: keranjang kosong (tanpa form) dan info pesanan tampil sekali.
+        $this->get('/keranjang')->assertOk()
+            ->assertSee('Pesanan '.$order->code.' berhasil dibuat')
+            ->assertDontSee('id="checkout-form"', false);
+        $this->get('/keranjang')->assertOk()->assertDontSee('berhasil dibuat');
+
         // Isian tidak valid: 422, tidak ada pesanan baru.
         $this->post('/keranjang', ['slug' => 'fotocopy', 'qty' => 1]);
         $this->postJson('/checkout', ['customer_name' => ''])->assertStatus(422);

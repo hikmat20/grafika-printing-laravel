@@ -16,6 +16,20 @@
 <section class="section pt-4">
     <div class="container">
         @if($errors->has('cart'))<div class="flash is-error" role="alert">{{ $errors->first('cart') }}</div>@endif
+        @if($created = session('order_created'))
+            {{-- Muncul sekali setelah checkout: tab dimuat ulang agar form lama tidak bisa dikirim lagi. --}}
+            <div class="order-created" role="status">
+                <span class="order-created-ico" aria-hidden="true"><i data-lucide="check" class="i"></i></span>
+                <div class="order-created-body">
+                    <strong>Pesanan {{ $created['code'] }} berhasil dibuat</strong>
+                    <p>Chat WhatsApp dibuka di tab baru. Simpan kode pesanan ini untuk melacak pesanan Anda.</p>
+                </div>
+                <div class="order-created-actions">
+                    <a class="btn btn-wa" href="{{ $created['whatsapp_url'] }}" target="_blank" rel="noopener"><i data-lucide="message-circle" class="i"></i> Buka WhatsApp lagi</a>
+                    <a class="btn btn-outline-brand" href="{{ $created['status_url'] }}"><i data-lucide="search" class="i"></i> Lihat status pesanan</a>
+                </div>
+            </div>
+        @endif
         @if($lines->isEmpty())
             <div class="text-center py-5">
                 <h2 class="h4">{{ data_get($pt, 'emptyTitle') }}</h2>
@@ -132,7 +146,7 @@
                         .'<div class="summary-row"><span>Ongkir</span><span data-sum-ship>Gratis</span></div>'
                         .'<div class="summary-row total"><span>Estimasi total</span><span data-sum-total>'.e(rupiah($total)).'</span></div>';
                 @endphp
-                <form class="checkout-form" method="post" action="{{ route('checkout') }}" id="checkout-form" enctype="multipart/form-data"
+                <form class="checkout-form" method="post" action="{{ route('checkout') }}" id="checkout-form" enctype="multipart/form-data" data-cart-url="{{ route('cart.index') }}"
                       data-quotes-url="{{ route('shipping.quotes') }}" data-old-courier="{{ old('courier') }}">
                     @csrf
                 {{-- Langkah 2: data pemesan, pengambilan, dan file desain --}}
@@ -261,8 +275,9 @@
                         <p>Kode pesanan Anda:</p>
                         <p class="checkout-order-code" data-checkout-code></p>
                         <p class="form-note">Simpan kode ini untuk melacak pesanan.</p>
-                        <p class="checkout-redirect">Membuka WhatsApp dalam <strong data-checkout-countdown>4</strong> detik…</p>
-                        <a class="btn btn-wa btn-lg w-100" href="#" data-checkout-wa><i data-lucide="message-circle" class="i"></i> Lanjut ke WhatsApp sekarang</a>
+                        <p class="checkout-redirect" data-checkout-redirect>Membuka WhatsApp di tab baru dalam <strong data-checkout-countdown>3</strong> detik…</p>
+                        <p class="checkout-redirect is-blocked" data-checkout-blocked hidden>Browser menahan tab baru. Klik tombol di bawah untuk membuka WhatsApp.</p>
+                        <a class="btn btn-wa btn-lg w-100" href="#" target="_blank" rel="noopener" data-checkout-wa><i data-lucide="message-circle" class="i"></i> Lanjut ke WhatsApp sekarang</a>
                         <a class="btn btn-outline-brand w-100 mt-2" href="#" data-checkout-status><i data-lucide="search" class="i"></i> Lihat status pesanan</a>
                     </div>
                 </dialog>
@@ -609,26 +624,45 @@
     else if (e.target.name === 'payment_method') paymentLabel();
   });
   /* ---------- Kirim pesanan: proses → notifikasi berhasil → WhatsApp ---------- */
-  var checkoutDialog = $('[data-checkout-dialog]'), submitting = false, redirectTimer = null;
+  var checkoutDialog = $('[data-checkout-dialog]'), submitting = false, ordered = false, redirectTimer = null;
   function showState(name) {
     $$('[data-checkout-state]', checkoutDialog).forEach(function (el) { el.hidden = el.dataset.checkoutState !== name; });
   }
-  // Jangan biarkan jendela ditutup dengan Escape saat pesanan sedang diproses.
-  checkoutDialog.addEventListener('cancel', function (e) { if (submitting) e.preventDefault(); });
+  // Jendela tidak bisa ditutup dengan Escape saat diproses maupun setelah pesanan dibuat.
+  checkoutDialog.addEventListener('cancel', function (e) { if (submitting || ordered) e.preventDefault(); });
 
+  // Muat ulang tab checkout: keranjang sudah dikosongkan server, jadi form lama hilang dan tidak bisa dikirim dua kali.
+  function reloadCart() {
+    window.location.replace(form.dataset.cartUrl || window.location.pathname);
+  }
   function goToWhatsapp(url) {
     clearInterval(redirectTimer);
-    window.location.assign(url);
+    var win = window.open(url, '_blank');
+    if (win) {
+      try { win.opener = null; } catch (e) { /* abaikan */ }
+      reloadCart();
+      return;
+    }
+    // Tab baru ditahan browser: pembeli membuka lewat tombol (klik langsung selalu diizinkan).
+    $('[data-checkout-redirect]', checkoutDialog).hidden = true;
+    $('[data-checkout-blocked]', checkoutDialog).hidden = false;
   }
+  // Klik tombol WhatsApp: tab baru dibuka oleh tautan (target=_blank), lalu tab ini dimuat ulang.
+  $('[data-checkout-wa]', checkoutDialog).addEventListener('click', function () {
+    clearInterval(redirectTimer);
+    setTimeout(reloadCart, 300);
+  });
   function showSuccess(data) {
     submitting = false;
+    ordered = true;
+    $$('button[type=submit]', form).forEach(function (b) { b.disabled = true; });
     $('[data-checkout-code]', checkoutDialog).textContent = data.code;
     $('[data-checkout-wa]', checkoutDialog).href = data.whatsapp_url;
     $('[data-checkout-status]', checkoutDialog).href = data.status_url;
     showState('success');
     if (window.lucide) window.lucide.createIcons();
     try { sessionStorage.removeItem(STORE); } catch (e) { /* abaikan */ }
-    var left = 4, counter = $('[data-checkout-countdown]', checkoutDialog);
+    var left = 3, counter = $('[data-checkout-countdown]', checkoutDialog);
     counter.textContent = left;
     redirectTimer = setInterval(function () {
       left -= 1; counter.textContent = Math.max(left, 0);
@@ -644,7 +678,7 @@
     if (current !== 3) { e.preventDefault(); goStep(3, true); return; }
     if (!window.fetch || !window.FormData || !checkoutDialog.showModal) return; // browser lama: kirim biasa
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || ordered) return;
     submitting = true;
     showState('loading');
     checkoutDialog.showModal();
