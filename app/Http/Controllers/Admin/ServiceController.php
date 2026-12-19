@@ -40,14 +40,14 @@ class ServiceController extends CrudController
             'fields' => ['name', 'slug', 'category_id', 'short', 'description', 'link'],
         ],
         [
-            'id' => 'harga', 'title' => 'Harga & Estimasi', 'icon' => 'badge-dollar-sign',
-            'desc' => 'Tentukan harga mulai, satuan, dan perkiraan waktu pengerjaan.',
-            'fields' => ['price_from', 'unit', 'eta', 'weight_gram'],
-        ],
-        [
             'id' => 'gambar', 'title' => 'Gambar Layanan', 'icon' => 'image',
             'desc' => 'Unggah foto contoh hasil cetak. Bisa drag & drop, tempel, atau pilih file.',
             'fields' => ['image', 'image_alt'],
+        ],
+        [
+            'id' => 'harga', 'title' => 'Harga & Estimasi', 'icon' => 'badge-dollar-sign',
+            'desc' => 'Harga mulai, satuan, perkiraan waktu pengerjaan, serta varian dan daftar harga yang dipakai saat dipesan.',
+            'fields' => ['price_from', 'unit', 'eta', 'weight_gram', 'variants'],
         ],
         [
             'id' => 'tampilan', 'title' => 'Tampilan & Urutan', 'icon' => 'layout-panel-top',
@@ -55,15 +55,15 @@ class ServiceController extends CrudController
             'fields' => ['featured', 'is_active'],
         ],
         [
+            'id' => 'lanjutan', 'title' => 'Spesifikasi & Pengaturan Tambahan', 'icon' => 'braces',
+            'desc' => 'Spesifikasi, pertanyaan umum, dan layanan terkait.',
+            'fields' => ['specs', 'faqs', 'related'],
+            'collapsible' => true,
+        ],
+        [
             'id' => 'seo', 'title' => 'SEO (opsional)', 'icon' => 'search',
             'desc' => 'Kosongkan untuk memakai judul dan deskripsi otomatis dari nama, ringkasan, dan harga layanan.',
             'fields' => ['seo_title', 'seo_description'],
-        ],
-        [
-            'id' => 'lanjutan', 'title' => 'Detail Tambahan', 'icon' => 'braces',
-            'desc' => 'Spesifikasi, pilihan pesanan, tabel harga, FAQ, dan layanan terkait (format JSON).',
-            'fields' => ['specs', 'options', 'pricing', 'faqs', 'related'],
-            'collapsible' => true,
         ],
     ];
 
@@ -180,7 +180,7 @@ class ServiceController extends CrudController
                 'help' => 'Dipakai untuk menghitung ongkir. Isi 0 bila ingin memakai berat bawaan.'],
             ['name' => 'image', 'label' => 'Gambar layanan', 'type' => 'image', 'rules' => ['nullable', 'max:255'],
                 'help' => 'Format JPG, PNG, WEBP, atau GIF. Maksimal 4 MB. Rasio ideal 4:3.'],
-            ['name' => 'image_alt', 'label' => 'Teks alternatif gambar', 'type' => 'text', 'rules' => ['nullable', 'max:255'],
+            ['name' => 'image_alt', 'label' => 'Teks alternatif gambar', 'type' => 'text', 'rules' => ['nullable', 'max:255'], 'full' => true,
                 'placeholder' => 'Contoh: Hasil cetak fotocopy A4',
                 'help' => 'Deskripsi singkat gambar untuk pembaca layar dan mesin pencari.'],
             ['name' => 'seo_title', 'label' => 'Judul SEO (title)', 'type' => 'text', 'rules' => ['nullable', 'max:120'],
