@@ -183,7 +183,7 @@ class ServiceController extends CrudController
             ['name' => 'image_alt', 'label' => 'Teks alternatif gambar', 'type' => 'text', 'rules' => ['nullable', 'max:255'], 'full' => true,
                 'placeholder' => 'Contoh: Hasil cetak fotocopy A4',
                 'help' => 'Deskripsi singkat gambar untuk pembaca layar dan mesin pencari.'],
-            ['name' => 'seo_title', 'label' => 'Judul SEO (title)', 'type' => 'text', 'rules' => ['nullable', 'max:120'],
+            ['name' => 'seo_title', 'label' => 'Judul SEO (title)', 'type' => 'text', 'rules' => ['nullable', 'max:120'], 'full' => true,
                 'placeholder' => 'Kosongkan untuk otomatis: Nama layanan di Kota - Mulai Rp …',
                 'help' => 'Tampil di hasil pencarian Google. Idealnya 30–60 karakter. Kosongkan untuk memakai pola otomatis.'],
             ['name' => 'seo_description', 'label' => 'Deskripsi SEO (meta description)', 'type' => 'textarea', 'rows' => 3,
