@@ -85,6 +85,8 @@ class OrderPaymentTest extends TestCase
         // Halaman keranjang: dua langkah, centang per barang, input group jumlah, file desain hanya untuk layanan yang memerlukan.
         $this->get('/keranjang')->assertOk()
             ->assertSee('data-step-indicator="2"', false)
+            ->assertSee('data-step-indicator="3"', false)
+            ->assertSee('data-step="3"', false)
             ->assertSee('name="items[]" value="'.$keyWajib.'"', false)
             ->assertSee('class="qty-group"', false)
             ->assertSee('name="artwork['.$keyWajib.'][]"', false)

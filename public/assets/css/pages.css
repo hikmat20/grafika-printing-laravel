@@ -692,3 +692,9 @@ main .h3, main .h4, main .h5 { font-family: var(--font-heading); font-weight: 70
   .cart-table tbody td { border: 0; }
   .cart-table tbody td[data-label="Layanan"] { border-bottom: 1px solid var(--c-border); }
 }
+.checkout-steps { flex-wrap: wrap; }
+.checkout-recap-list { display: grid; gap: .35rem; margin: 0; font-size: .9rem; }
+.checkout-recap-list > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: .75rem; }
+.checkout-recap-list dt { color: var(--c-muted); font-weight: 500; }
+.checkout-recap-list dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 575.98px) { .checkout-step { padding-right: .7rem; font-size: .8rem; } .checkout-step span { width: 22px; height: 22px; } }

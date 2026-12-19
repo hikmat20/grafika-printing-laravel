@@ -5,8 +5,10 @@
     $pt = setting('pageText.cart', []);
     // Barang terpilih: dari isian sebelumnya (validasi gagal) atau semua barang.
     $selectedKeys = old('items', $lines->pluck('key')->all());
-    // Langkah 2 langsung terbuka bila checkout gagal divalidasi.
-    $startStep = $errors->any() && ! $errors->has('cart') ? 2 : 1;
+    // Bila checkout gagal divalidasi, buka langkah yang berisi kesalahan (pembayaran = 3, lainnya = 2).
+    $errorKeys = array_keys($errors->getMessages());
+    $startStep = ! $errors->any() || $errors->has('cart') ? 1
+        : (array_diff($errorKeys, ['payment_method', 'note']) ? 2 : 3);
     $artworkLines = $lines->filter(fn ($l) => $l->service->artworkMode() !== 'none');
     $artworkLabels = ['optional' => 'File desain opsional', 'required' => 'File desain wajib'];
 @endphp
@@ -25,6 +27,7 @@
                 <ol class="checkout-steps" aria-label="Langkah checkout">
                     <li class="checkout-step" data-step-indicator="1"><span>1</span> Pilih barang</li>
                     <li class="checkout-step" data-step-indicator="2"><span>2</span> Data pemesan</li>
+                    <li class="checkout-step" data-step-indicator="3"><span>3</span> Pembayaran</li>
                 </ol>
 
                 {{-- Langkah 1: pilih barang dan atur jumlah --}}
@@ -86,11 +89,18 @@
                     </div>
                 </div>
 
-                {{-- Langkah 2: data pemesan, pengiriman, file desain, dan pembayaran --}}
-                <form class="row g-4 cart-checkout-grid" method="post" action="{{ route('checkout') }}" id="checkout-form" enctype="multipart/form-data"
-                      data-step="2" hidden data-quotes-url="{{ route('shipping.quotes') }}"
-                      data-old-courier="{{ old('courier') }}">
+                @php
+                    // Ringkasan pesanan (dipakai di langkah 2 dan 3; diisi JavaScript dari barang terpilih).
+                    $summary = '<h2 class="h5 mb-3">Pesanan Anda</h2><ul class="checkout-items" data-sum-items></ul>'
+                        .'<div class="summary-row"><span>Subtotal</span><span data-sum-subtotal>'.e(rupiah($total)).'</span></div>'
+                        .'<div class="summary-row"><span>Ongkir</span><span data-sum-ship>Gratis</span></div>'
+                        .'<div class="summary-row total"><span>Estimasi total</span><span data-sum-total>'.e(rupiah($total)).'</span></div>';
+                @endphp
+                <form class="checkout-form" method="post" action="{{ route('checkout') }}" id="checkout-form" enctype="multipart/form-data"
+                      data-quotes-url="{{ route('shipping.quotes') }}" data-old-courier="{{ old('courier') }}">
                     @csrf
+                {{-- Langkah 2: data pemesan, pengambilan, dan file desain --}}
+                <div class="row g-4 cart-checkout-grid" data-step="2" hidden>
                     <div class="col-lg-8">
                         <div class="summary-card checkout-card">
                             <h2 class="h5 mb-3">Data pemesan</h2>
@@ -170,6 +180,27 @@
                             </div>
                         @endif
 
+                    </div>
+
+                    <div class="col-lg-4">
+                        <div class="summary-card checkout-card checkout-summary">
+                            {!! $summary !!}
+                            <button class="btn btn-brand btn-lg w-100" type="button" data-step-go="3">Lanjut ke pembayaran <i data-lucide="arrow-right" class="i"></i></button>
+                            <button class="btn btn-outline-brand w-100 mt-2" type="button" data-step-go="1"><i data-lucide="arrow-left" class="i"></i> Kembali ke keranjang</button>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Langkah 3: metode pembayaran, catatan, dan kirim pesanan --}}
+                <div class="row g-4 cart-checkout-grid" data-step="3" hidden>
+                    <div class="col-lg-8">
+                        <div class="summary-card checkout-card checkout-recap">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <h2 class="h5 mb-2">Data pemesan</h2>
+                                <button class="btn btn-link btn-sm p-0" type="button" data-step-go="2">Ubah</button>
+                            </div>
+                            <dl class="checkout-recap-list" data-recap></dl>
+                        </div>
                         <div class="summary-card checkout-card mt-3">
                             <fieldset class="mb-3">
                                 <legend class="h5 mb-3">Metode pembayaran</legend>
@@ -189,19 +220,17 @@
 
                     <div class="col-lg-4">
                         <div class="summary-card checkout-card checkout-summary">
-                            <h2 class="h5 mb-3">Pesanan Anda</h2>
-                            <ul class="checkout-items" data-sum-items></ul>
-                            <div class="summary-row"><span>Subtotal</span><span data-sum-subtotal>{{ rupiah($total) }}</span></div>
-                            <div class="summary-row"><span>Ongkir</span><span id="sum-ship">Gratis</span></div>
-                            <div class="summary-row total"><span>Estimasi total</span><span id="sum-total">{{ rupiah($total) }}</span></div>
+                            {!! $summary !!}
+                            <div class="summary-row"><span>Pembayaran</span><span data-sum-payment>—</span></div>
                             <p class="form-note">Harga masih estimasi. Admin mengonfirmasi harga final setelah memeriksa pesanan Anda; pembayaran dibuka setelahnya.</p>
                             <button class="btn btn-wa btn-lg w-100" type="submit"><i data-lucide="message-circle" class="i"></i> Checkout via WhatsApp</button>
-                            <button class="btn btn-outline-brand w-100 mt-2" type="button" data-step-go="1"><i data-lucide="arrow-left" class="i"></i> Kembali ke keranjang</button>
+                            <button class="btn btn-outline-brand w-100 mt-2" type="button" data-step-go="2"><i data-lucide="arrow-left" class="i"></i> Kembali ke data pemesan</button>
                             <p class="form-note mt-2 mb-0">{{ data_get($pt, 'successText') }}</p>
                         </div>
                     </div>
+                </div>
                 </form>
-                <noscript><style>[data-step="2"] { display: flex !important; } .checkout-steps, [data-step-go] { display: none !important; }</style></noscript>
+                <noscript><style>[data-step="2"], [data-step="3"] { display: flex !important; } .checkout-steps, [data-step-go] { display: none !important; }</style></noscript>
             </div>
         @endif
     </div>
@@ -215,7 +244,7 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || flow).querySelectorAll(s)); };
   var rp = function (n) { return 'Rp ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
   var STORE = 'cart-unselected';
-  var cost = 0, wantCourier = form.dataset.oldCourier || '', quoteTimer = null;
+  var cost = 0, wantCourier = form.dataset.oldCourier || '', quoteTimer = null, current = 1;
 
   /* ---------- Pilihan barang ---------- */
   function rows() { return $$('[data-cart-line]'); }
@@ -244,12 +273,14 @@
     try { sessionStorage.setItem(STORE, JSON.stringify(all.filter(function (r) { return !boxOf(r).checked; }).map(function (r) { return r.dataset.cartLine; }))); } catch (e) { /* abaikan */ }
 
     // Ringkasan langkah 2 dan kolom file desain hanya untuk barang terpilih.
-    var list = $('[data-sum-items]'); list.innerHTML = '';
-    chosen.forEach(function (r) {
-      var li = document.createElement('li');
-      var name = document.createElement('span'); name.textContent = r.dataset.name + ' × ' + r.dataset.qty;
-      var price = document.createElement('span'); price.textContent = rp(+r.dataset.subtotal);
-      li.append(name, price); list.appendChild(li);
+    $$('[data-sum-items]').forEach(function (list) {
+      list.innerHTML = '';
+      chosen.forEach(function (r) {
+        var li = document.createElement('li');
+        var name = document.createElement('span'); name.textContent = r.dataset.name + ' × ' + r.dataset.qty;
+        var price = document.createElement('span'); price.textContent = rp(+r.dataset.subtotal);
+        li.append(name, price); list.appendChild(li);
+      });
     });
     var keys = chosen.map(function (r) { return r.dataset.cartLine; });
     var anyArtwork = false;
@@ -311,8 +342,48 @@
   });
 
   /* ---------- Dua langkah ---------- */
+  // Cek isian langkah 2 sebelum ke pembayaran; tampilkan pesan pada kolom pertama yang belum benar.
+  function validDetails() {
+    var panel = $('[data-step="2"]');
+    var fields = $$('input, select, textarea', panel).filter(function (el) { return !el.disabled && !el.closest('[hidden]'); });
+    for (var i = 0; i < fields.length; i++) {
+      if (!fields[i].checkValidity()) { fields[i].reportValidity(); return false; }
+    }
+    if (isShip() && $('#region').value && !$('#courier-list input:checked')) {
+      $('#courier-list').scrollIntoView({ block: 'center' });
+      if (!$('#courier-list .field-error')) $('#courier-list').insertAdjacentHTML('beforeend', '<p class="field-error">Pilih layanan pengiriman.</p>');
+      return false;
+    }
+    return true;
+  }
+  function fillRecap() {
+    var rows = [['Nama', $('#customer_name').value], ['WhatsApp', $('#customer_phone').value], ['Email', $('#customer_email').value]];
+    if (isShip()) {
+      var region = $('#region'), courier = $('#courier-list input:checked');
+      rows.push(['Pengambilan', 'Kirim ke ' + (region.selectedIndex > 0 ? region.options[region.selectedIndex].text : '—')]);
+      rows.push(['Alamat', $('#address').value + ($('#postal').value ? ' ' + $('#postal').value : '')]);
+      if (courier) rows.push(['Kurir', courier.closest('label').querySelector('strong').textContent]);
+    } else {
+      var pickup = $('#d-pickup'); rows.push(['Pengambilan', pickup ? pickup.nextElementSibling.textContent.replace(/\s+/g, ' ').trim() : 'Ambil di toko']);
+    }
+    var files = $$('[data-artwork-for]:not([hidden]) input[type=file]').reduce(function (n, i) { return n + i.files.length; }, 0);
+    if ($$('[data-artwork-for]:not([hidden])').length) rows.push(['File desain', files ? files + ' file' : 'Tidak ada']);
+    var dl = $('[data-recap]'); dl.innerHTML = '';
+    rows.filter(function (r) { return r[1]; }).forEach(function (r) {
+      var wrap = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = r[0]; dd.textContent = r[1]; wrap.append(dt, dd); dl.appendChild(wrap);
+    });
+  }
+  function paymentLabel() {
+    var p = form.querySelector('input[name=payment_method]:checked');
+    $$('[data-sum-payment]').forEach(function (el) { el.textContent = p ? p.nextElementSibling.firstChild.textContent.trim() : '—'; });
+  }
+
   function goStep(n, scroll) {
-    if (n === 2 && !selectedRows().length) { $('[data-select-error]').hidden = false; n = 1; }
+    if (n >= 2 && !selectedRows().length) { $('[data-select-error]').hidden = false; n = 1; }
+    if (n === 3 && current === 2 && !validDetails()) return;
+    if (n === 3) { fillRecap(); paymentLabel(); }
+    current = n;
     $$('[data-step]').forEach(function (el) { el.hidden = +el.dataset.step !== n; });
     $$('[data-step-indicator]').forEach(function (el) {
       var i = +el.dataset.stepIndicator;
@@ -320,7 +391,7 @@
       if (i === n) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
     });
     if (scroll) flow.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (n === 2) { var first = form.querySelector('.field-error') ? form.querySelector('.field-error').closest('.checkout-card') : null; if (first && !scroll) first.scrollIntoView({ block: 'center' }); }
+    if (n >= 2 && !scroll) { var err = $('[data-step="' + n + '"] .field-error'); if (err) err.closest('.checkout-card').scrollIntoView({ block: 'center' }); }
   }
   flow.addEventListener('click', function (e) {
     var go = e.target.closest('[data-step-go]'); if (!go) return;
@@ -330,13 +401,15 @@
   /* ---------- Pengiriman, ongkir, dan pembayaran ---------- */
   function isShip() { var d = form.querySelector('input[name=delivery]:checked'); return d && d.value === 'ship'; }
   function totals() {
-    $('#sum-ship').textContent = isShip() ? (cost ? rp(cost) : 'Pilih layanan') : 'Gratis';
-    $('#sum-total').textContent = rp(subtotal() + (isShip() ? cost : 0));
+    $$('[data-sum-ship]').forEach(function (el) { el.textContent = isShip() ? (cost ? rp(cost) : 'Pilih layanan') : 'Gratis'; });
+    $$('[data-sum-total]').forEach(function (el) { el.textContent = rp(subtotal() + (isShip() ? cost : 0)); });
   }
   function mode() {
     var ship = isShip();
     $('#ship-fields').hidden = !ship; if (!ship) cost = 0;
     var note = $('#pickup-note'); if (note) note.hidden = ship;
+    // Kolom alamat wajib hanya untuk pengiriman.
+    $('#region').required = ship; $('#address').required = ship; $('#address').minLength = ship ? 10 : 0;
     // Bayar di toko hanya untuk ambil di toko.
     var cash = $('#pay-cash');
     if (cash) {
@@ -375,10 +448,13 @@
   form.addEventListener('change', function (e) {
     if (e.target.name === 'delivery') mode();
     else if (e.target.id === 'region') { wantCourier = ''; loadQuotes(); }
-    else if (e.target.name === 'courier') pick();
+    else if (e.target.name === 'courier') { pick(); var err = $('#courier-list .field-error'); if (err) err.remove(); }
+    else if (e.target.name === 'payment_method') paymentLabel();
   });
   form.addEventListener('submit', function (e) {
-    if (!selectedRows().length) { e.preventDefault(); goStep(1, true); }
+    if (!selectedRows().length) { e.preventDefault(); goStep(1, true); return; }
+    // Enter di langkah 2 tidak langsung mengirim pesanan, tetapi lanjut ke pembayaran.
+    if (current !== 3) { e.preventDefault(); goStep(3, true); }
   });
 
   syncSelection(); mode();
