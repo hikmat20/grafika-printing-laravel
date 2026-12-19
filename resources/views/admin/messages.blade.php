@@ -2,8 +2,8 @@
 @section('title', 'Pesan Kontak')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/admin-crud.css') }}">
-<link rel="stylesheet" href="{{ asset('assets/css/admin-ops.css') }}">
+<link rel="stylesheet" href="{{ asset_v('assets/css/admin-crud.css') }}">
+<link rel="stylesheet" href="{{ asset_v('assets/css/admin-ops.css') }}">
 @endpush
 
 @section('content')
@@ -154,6 +154,6 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/js/admin-crud.js') }}"></script>
-<script src="{{ asset('assets/js/admin-ops.js') }}"></script>
+<script src="{{ asset_v('assets/js/admin-crud.js') }}"></script>
+<script src="{{ asset_v('assets/js/admin-ops.js') }}"></script>
 @endpush

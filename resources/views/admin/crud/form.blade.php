@@ -2,7 +2,7 @@
 @section('title', ($record->exists ? 'Ubah ' : 'Tambah ').$singular)
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/admin-crud.css') }}">
+<link rel="stylesheet" href="{{ asset_v('assets/css/admin-crud.css') }}">
 @endpush
 
 @section('content')
@@ -173,5 +173,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/js/admin-crud.js') }}"></script>
+<script src="{{ asset_v('assets/js/admin-crud.js') }}"></script>
 @endpush

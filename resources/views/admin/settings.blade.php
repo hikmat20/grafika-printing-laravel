@@ -2,7 +2,7 @@
 @section('title', 'Pengaturan Situs')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/admin-settings.css') }}">
+<link rel="stylesheet" href="{{ asset_v('assets/css/admin-settings.css') }}">
 @endpush
 
 @section('content')
@@ -372,5 +372,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/js/admin-settings.js') }}"></script>
+<script src="{{ asset_v('assets/js/admin-settings.js') }}"></script>
 @endpush

@@ -6,8 +6,8 @@
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('title', 'Admin') | {{ setting('tenant.name', config('app.name')) }}</title>
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/fonts.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}">
+    <link rel="stylesheet" href="{{ asset_v('assets/css/fonts.css') }}">
+    <link rel="stylesheet" href="{{ asset_v('assets/css/app.css') }}">
     @stack('styles')
 </head>
 <body class="admin">
@@ -154,7 +154,7 @@
 </div>
 <script src="{{ asset('assets/vendor/lucide.min.js') }}"></script>
 <script>window.lucide && window.lucide.createIcons();</script>
-<script src="{{ asset('assets/js/password-toggle.js') }}"></script>
+<script src="{{ asset_v('assets/js/password-toggle.js') }}"></script>
 <script>
     (function () {
         var toggle = document.querySelector('.admin-menu-toggle');

@@ -51,12 +51,12 @@
     <link rel="icon" type="image/png" href="{{ $iconUrl }}">
     <link rel="apple-touch-icon" href="{{ $iconUrl }}">
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/fonts.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/variants.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/templates/grafika.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/pages.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}">
+    <link rel="stylesheet" href="{{ asset_v('assets/css/fonts.css') }}">
+    <link rel="stylesheet" href="{{ asset_v('assets/css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset_v('assets/css/variants.css') }}">
+    <link rel="stylesheet" href="{{ asset_v('assets/css/templates/grafika.css') }}">
+    <link rel="stylesheet" href="{{ asset_v('assets/css/pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_v('assets/css/app.css') }}">
     @stack('head')
 </head>
 <body>
@@ -240,8 +240,8 @@
 <button type="button" class="to-top" id="to-top" aria-label="Kembali ke atas"><i data-lucide="chevron-down" class="i" style="transform:rotate(180deg)"></i></button>
 
 <script src="{{ asset('assets/vendor/lucide.min.js') }}"></script>
-<script src="{{ asset('assets/js/app.js') }}"></script>
-<script src="{{ asset('assets/js/password-toggle.js') }}"></script>
+<script src="{{ asset_v('assets/js/app.js') }}"></script>
+<script src="{{ asset_v('assets/js/password-toggle.js') }}"></script>
 @stack('scripts')
 </body>
 </html>

@@ -1138,6 +1138,98 @@
         syncConditionalFields();
     }
 
+    /* ---------- Pratinjau langsung gambar latar card (form banner) ---------- */
+    var bgOpacityField = document.querySelector('[data-field-name="background_opacity"]');
+    if (bgOpacityField && document.querySelector('[data-field-name="background_mode"]')) {
+        var bgBox = document.createElement('div');
+        bgBox.className = 'crud-field crud-field-full crud-bg-preview';
+        bgBox.innerHTML = '<div class="crud-label-row"><span class="crud-label">Pratinjau latar card</span><span class="crud-tag">Langsung</span></div>'
+            + '<div class="crud-bg-preview-card" data-bg-card><div class="crud-bg-preview-layer" data-bg-layer></div>'
+            + '<strong class="crud-bg-preview-title" data-bg-title></strong><img class="crud-bg-preview-art" alt="" data-bg-art hidden></div>'
+            + '<p class="crud-help" data-bg-note>Perkiraan tampilan desktop. Berubah langsung saat pengaturan diganti.</p>';
+        bgOpacityField.insertAdjacentElement('afterend', bgBox);
+
+        var bgCard = $('[data-bg-card]', bgBox);
+        var bgLayer = $('[data-bg-layer]', bgBox);
+        var bgTitle = $('[data-bg-title]', bgBox);
+        var bgArt = $('[data-bg-art]', bgBox);
+        var bgNote = $('[data-bg-note]', bgBox);
+        var bgNatural = { url: '', width: 0 };
+        var REAL_CARD_WIDTH = 1211; // lebar card slider di desktop lebar, untuk menskalakan mode Single
+
+        var imageUrlOf = function (name) {
+            var wrapper = document.querySelector('[data-field-name="' + name + '"] [data-image-field]');
+            return (wrapper && wrapper.getAttribute('data-object-url')) || (get(name) ? currentImage(name) : '');
+        };
+        var isLight = function (hex) {
+            if (!/^#[0-9a-f]{6}$/i.test(hex || '')) { return false; }
+            var c = [1, 3, 5].map(function (i) {
+                var v = parseInt(hex.substr(i, 2), 16) / 255;
+                return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+            });
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.3;
+        };
+
+        var renderBgPreview = function () {
+            var color = get('background_color') || '#253B82';
+            var url = imageUrlOf('background_image');
+            var mode = get('background_mode') || 'fit';
+            var axis = get('background_repeat') || 'both';
+            var scale = parseInt(get('background_scale'), 10) || 50;
+            var opacity = parseInt(get('background_opacity'), 10);
+            if (isNaN(opacity)) { opacity = 100; }
+
+            bgCard.style.backgroundColor = color;
+            bgCard.classList.toggle('is-light', isLight(color));
+            bgTitle.textContent = get('title') || 'Judul banner';
+
+            var art = imageUrlOf('image');
+            bgArt.hidden = !art;
+            if (art && bgArt.getAttribute('src') !== art) { bgArt.src = art; }
+
+            var s = bgLayer.style;
+            s.backgroundImage = url ? 'url("' + url + '")' : 'none';
+            s.opacity = String(opacity / 100);
+            s.backgroundRepeat = 'no-repeat';
+            s.backgroundPosition = 'left bottom';
+            if (mode === 'fill') { s.backgroundSize = 'cover'; s.backgroundPosition = 'center'; }
+            else if (mode === 'repeat') {
+                s.backgroundSize = 'auto ' + scale + '%';
+                s.backgroundRepeat = axis === 'x' ? 'repeat-x' : (axis === 'y' ? 'repeat-y' : 'repeat');
+                s.backgroundPosition = axis === 'x' ? 'left bottom' : 'left top';
+            } else if (mode === 'single') {
+                // Ukuran asli gambar, diperkecil sebanding dengan lebar card pratinjau.
+                if (url && bgNatural.url !== url) {
+                    var probe = new Image();
+                    probe.onload = function () { bgNatural = { url: url, width: probe.naturalWidth }; renderBgPreview(); };
+                    probe.src = url;
+                    bgNatural = { url: url, width: 0 };
+                }
+                var k = bgCard.clientWidth / REAL_CARD_WIDTH;
+                s.backgroundSize = bgNatural.width ? Math.round(bgNatural.width * k) + 'px auto' : 'auto';
+            } else { s.backgroundSize = 'auto 100%'; }
+
+            bgNote.textContent = url
+                ? 'Perkiraan tampilan desktop. Berubah langsung saat pengaturan diganti.'
+                : 'Belum ada gambar latar card. Unggah gambar di atas untuk melihat hasilnya.';
+        };
+
+        if (form) {
+            form.addEventListener('input', renderBgPreview);
+            form.addEventListener('change', renderBgPreview);
+        }
+        // Gambar bisa berganti lewat tarik-lepas, tempel, atau tombol Hapus tanpa event input.
+        ['background_image', 'image'].forEach(function (name) {
+            var field = document.querySelector('[data-field-name="' + name + '"]');
+            if (field && window.MutationObserver) {
+                new MutationObserver(function () { window.requestAnimationFrame(renderBgPreview); })
+                    .observe(field, { attributes: true, subtree: true, attributeFilter: ['src', 'data-object-url', 'value', 'hidden'] });
+            }
+        });
+        window.addEventListener('resize', renderBgPreview);
+        renderBgPreview();
+    }
+
     /* ---------- Unggah video: pratinjau, batas ukuran, dan hapus ---------- */
     $$('[data-video-field]').forEach(function (wrapper) {
         var input = $('[data-video-input]', wrapper);

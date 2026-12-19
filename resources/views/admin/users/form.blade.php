@@ -2,8 +2,8 @@
 @section('title', $user->exists ? 'Kelola Pengguna' : 'Tambah Pengguna')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/admin-crud.css') }}">
-<link rel="stylesheet" href="{{ asset('assets/css/admin-users.css') }}">
+<link rel="stylesheet" href="{{ asset_v('assets/css/admin-crud.css') }}">
+<link rel="stylesheet" href="{{ asset_v('assets/css/admin-users.css') }}">
 @endpush
 
 @section('content')

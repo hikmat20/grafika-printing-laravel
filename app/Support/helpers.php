@@ -43,6 +43,16 @@ if (! function_exists('img')) {
     }
 }
 
+if (! function_exists('asset_v')) {
+    /** URL aset dengan versi dari waktu ubah file, agar browser tidak memakai CSS/JS lama setelah diperbarui. */
+    function asset_v(string $path): string
+    {
+        $file = public_path($path);
+
+        return asset($path).(is_file($file) ? '?v='.filemtime($file) : '');
+    }
+}
+
 if (! function_exists('tanggal_id')) {
     function tanggal_id(?\DateTimeInterface $d): string
     {

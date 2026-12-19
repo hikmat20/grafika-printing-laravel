@@ -933,6 +933,20 @@ textarea.crud-input { min-height: 96px; resize: vertical; }
     text-align: center; font-variant-numeric: tabular-nums;
 }
 
+/* ---------- Pratinjau langsung latar card banner ---------- */
+.crud-bg-preview-card {
+    position: relative; overflow: hidden; display: flex; align-items: center;
+    aspect-ratio: 1211 / 336; padding: 0 3%; border: 1px solid var(--cr-border); border-radius: 14px; color: #fff;
+}
+.crud-bg-preview-layer { position: absolute; inset: 0; pointer-events: none; }
+.crud-bg-preview-title {
+    position: relative; z-index: 1; max-width: 42%;
+    font-family: var(--font-heading, inherit); font-size: clamp(.95rem, 2.2vw, 1.5rem); line-height: 1.2;
+}
+.crud-bg-preview-card.is-light { color: var(--c-primary-dark, #1E2A5A); }
+.crud-bg-preview-art { position: absolute; z-index: 1; top: 0; right: 0; width: 49%; height: 100%; object-fit: contain; object-position: right center; }
+.crud-bg-preview-art[hidden] { display: none; }
+
 /* ---------- Unggah video ---------- */
 .crud-video-field { display: grid; gap: .6rem; }
 .crud-video-preview {
