@@ -59,11 +59,11 @@
                     <div class="summary-row"><span>{{ $order->tax_label }} ({{ rtrim(rtrim(number_format((float) $order->tax_rate, 2, ',', '.'), '0'), ',') }}%)</span><span>{{ rupiah($order->tax_amount) }}</span></div>
                 @endif
                 @if($order->price_adjustment)
-                    <div class="summary-row"><span>Penyesuaian harga</span><span>{{ $order->price_adjustment > 0 ? '+' : '-' }}{{ rupiah(abs($order->price_adjustment)) }}</span></div>
+                    <div class="summary-row price-adjustment"><span><i data-lucide="badge-check" class="i"></i> Penyesuaian harga</span><span>{{ $order->price_adjustment > 0 ? '+' : '-' }}{{ rupiah(abs($order->price_adjustment)) }}</span></div>
                 @endif
                 <div class="summary-row total"><span>{{ $order->isPriceConfirmed() ? 'Total' : 'Estimasi total' }}</span><span>{{ rupiah($order->total) }}</span></div>
                 @if($order->price_adjustment_reason)
-                    <p class="form-note mb-0">{{ $order->price_adjustment_reason }}</p>
+                    <p class="price-adjustment-note mb-0"><strong>Alasan penyesuaian:</strong> {{ $order->price_adjustment_reason }}</p>
                 @endif
 
                 <h3 class="h6 mt-4">Pengambilan / pengiriman</h3>

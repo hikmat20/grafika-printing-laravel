@@ -420,3 +420,8 @@ body.admin { background: #F4F6FA; font-family: var(--font); color: var(--c-text)
     .sk::after { animation: none; }
     [data-skeleton].is-revealed { animation: none; }
 }
+
+/* Penyesuaian harga di halaman lacak pesanan: hijau agar mudah terlihat */
+.summary-row.price-adjustment { margin: .25rem 0; padding: .45rem .6rem; border-radius: 8px; background: #E8F7EE; color: #1B6B33; font-weight: 700; }
+.summary-row.price-adjustment .i { width: 15px; height: 15px; vertical-align: -2px; }
+.price-adjustment-note { margin-top: .5rem; padding: .5rem .65rem; border-left: 3px solid #22A06B; border-radius: 6px; background: #F1FAF4; color: #1B6B33; font-size: .82rem; }
