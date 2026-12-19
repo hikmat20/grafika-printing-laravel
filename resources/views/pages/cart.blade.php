@@ -60,7 +60,7 @@
                                                             <label class="cart-artwork-btn" for="artwork-{{ $l->key }}"><i data-lucide="upload" class="i"></i><span>{{ $required ? 'Unggah file desain' : 'Unggah file desain (opsional)' }}</span></label>
                                                             <input class="cart-artwork-input" type="file" multiple id="artwork-{{ $l->key }}" name="artwork[{{ $l->key }}][]" form="checkout-form"
                                                                    accept=".pdf,.jpg,.jpeg,.png,.webp,.ai,.cdr,.psd,.zip" aria-label="File desain {{ $l->service->name }}">
-                                                            <span class="cart-artwork-tag is-{{ $l->service->artworkMode() }}">{{ $required ? 'Wajib' : 'Opsional' }}</span>
+                                                            @if($required)<span class="cart-artwork-tag is-required">Wajib</span>@endif
                                                         </div>
                                                         <ul class="cart-artwork-files" data-artwork-files hidden></ul>
                                                         <input class="form-control form-control-sm cart-artwork-note" name="artwork_note[{{ $l->key }}]" form="checkout-form" maxlength="500"
