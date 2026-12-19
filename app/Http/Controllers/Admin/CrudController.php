@@ -17,7 +17,8 @@ use Illuminate\Validation\Rule;
  * Dasar CRUD admin berbasis konfigurasi field. Turunannya cukup mendefinisikan
  * model, nama rute, kolom tabel, dan daftar field formulir.
  *
- * Tipe field: text, textarea, number, checkbox, date, select, json, image, video.
+ * Tipe field: text, textarea, number, checkbox, date, select, choice (tombol pilihan), range, json, image, video.
+ * Field bisa memakai 'show_when' => ['field_lain' => 'nilai'] agar hanya tampil untuk pilihan tertentu.
  */
 abstract class CrudController extends Controller
 {
@@ -251,6 +252,14 @@ abstract class CrudController extends Controller
 
         $used = [];
         foreach ($sections as &$section) {
+            if (! empty($section['tabs'])) {
+                // Kartu bertab: tiap tab punya daftar field sendiri.
+                foreach ($section['tabs'] as &$tab) {
+                    $tab['fields'] = array_values(array_intersect($tab['fields'] ?? [], $names));
+                }
+                unset($tab);
+                $section['fields'] = array_merge(...array_column($section['tabs'], 'fields'));
+            }
             $section['fields'] = array_values(array_intersect($section['fields'] ?? [], $names));
             $used = array_merge($used, $section['fields']);
         }
@@ -344,7 +353,7 @@ abstract class CrudController extends Controller
                 'json' => $value === null || $value === '' ? [] : json_decode($value, true),
                 'number' => $value === null || $value === '' ? 0 : (int) $value,
                 'range' => $value === null || $value === '' ? (int) ($f['default'] ?? 0) : (int) $value,
-                'select' => $value === null || $value === '' ? ($f['default'] ?? null) : $value,
+                'select', 'choice' => $value === null || $value === '' ? ($f['default'] ?? null) : $value,
                 'image' => $request->hasFile($name.'_file')
                     ? 'storage/'.OptimizedImage::store($request->file($name.'_file'), 'uploads')
                     : ($value === '' ? null : $value),

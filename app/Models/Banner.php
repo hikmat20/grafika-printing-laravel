@@ -10,12 +10,56 @@ class Banner extends Model
         'eyebrow', 'title', 'text', 'layout', 'background_color', 'background_image',
         'background_mode', 'background_repeat', 'background_scale', 'background_opacity', 'image_position', 'image', 'video', 'image_mobile',
         'image_alt', 'image_link', 'mobile_layout', 'mobile_image_position',
+        'media_type', 'tablet_mode', 'tablet_layout', 'tablet_media_type', 'tablet_image', 'tablet_video',
+        'mobile_mode', 'mobile_media_type', 'mobile_video', 'seo_keyword',
         'cta_label', 'cta_url', 'is_active', 'sort',
     ];
 
     protected function casts(): array
     {
         return ['is_active' => 'boolean'];
+    }
+
+    /**
+     * Tampilan efektif slider untuk satu perangkat: layout, jenis media, dan file-nya.
+     * Desktop adalah pengaturan default; tablet/mobile mengikutinya kecuali diatur manual.
+     * Media manual yang belum diunggah memakai media desktop. Logika yang sama ada di
+     * bannerDisplay() pada admin-crud.js untuk pratinjau.
+     *
+     * @return array{layout: string, media: string, src: ?string, own: bool}
+     */
+    public function display(string $device = 'desktop'): array
+    {
+        $desktopVideo = $this->media_type === 'video' && $this->video;
+        $desktop = [
+            'layout' => $this->layout === 'image' ? 'image' : 'split',
+            'media' => $desktopVideo ? 'video' : 'image',
+            'src' => $desktopVideo ? $this->video : $this->image,
+            'own' => true,
+        ];
+
+        if (! in_array($device, ['tablet', 'mobile'], true) || $this->{$device.'_mode'} !== 'custom') {
+            return $desktop;
+        }
+
+        $layout = in_array($this->{$device.'_layout'}, ['split', 'image'], true) ? $this->{$device.'_layout'} : $desktop['layout'];
+        $ownImage = $device === 'mobile' ? $this->image_mobile : $this->tablet_image;
+        $ownVideo = $this->{$device.'_video'};
+
+        if ($this->{$device.'_media_type'} === 'video') {
+            $src = $ownVideo ?: ($desktopVideo ? $this->video : null);
+            if ($src) {
+                return ['layout' => $layout, 'media' => 'video', 'src' => $src, 'own' => (bool) $ownVideo];
+            }
+
+            return ['layout' => $layout, 'media' => 'image', 'src' => $ownImage ?: $this->image, 'own' => (bool) $ownImage];
+        }
+
+        if (! $ownImage && ! $this->image && $desktopVideo) {
+            return ['layout' => $layout, 'media' => 'video', 'src' => $this->video, 'own' => false];
+        }
+
+        return ['layout' => $layout, 'media' => 'image', 'src' => $ownImage ?: $this->image, 'own' => (bool) $ownImage];
     }
 
     /** Kelas CSS cara tampil gambar latar card. Kelas yang sama dipakai pratinjau di admin-crud.js. */

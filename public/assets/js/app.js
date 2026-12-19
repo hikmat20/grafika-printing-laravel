@@ -99,8 +99,7 @@
       };
       var tick = function () {
         // Slide video menunggu sampai videonya selesai sekali putar (paling lama 30 detik).
-        var art = $('.slide.is-active .banner-art.is-video-playing', track);
-        var video = art && $('.banner-video', art);
+        var video = $$('.slide.is-active .banner-video', track).filter(function (v) { return !v.paused; })[0];
         var left = video && isFinite(video.duration) ? (video.duration - video.currentTime) * 1000 : 0;
         if (left > 0 && video.duration > 6) timer = setTimeout(advance, Math.min(left, 24000));
         else advance();
@@ -117,7 +116,7 @@
       entries.forEach(function (entry) {
         var video = entry.target;
         if (!entry.isIntersecting) { video.pause(); return; }
-        if (video.hasAttribute('data-desktop-only') && window.matchMedia('(max-width: 767px)').matches) return;
+        // Video perangkat lain disembunyikan CSS (display: none) sehingga tidak pernah terlihat dan tidak dimuat.
         if (!video.getAttribute('src')) video.src = video.getAttribute('data-banner-video');
         else { try { video.currentTime = 0; } catch (e) {} }
         video.muted = true;
@@ -125,11 +124,12 @@
         if (play && play.catch) play.catch(function () { /* Autoplay ditolak: gambar tetap tampil. */ });
       });
     }, { threshold: 0.5 });
+    bannerVideos.forEach(function (video) { bannerVideoObserver.observe(video); });
+  } else {
+    // Animasi dikurangi / browser lama: tampilkan bingkai pertama tanpa memutar.
     bannerVideos.forEach(function (video) {
-      var art = video.closest('.banner-art');
-      video.addEventListener('playing', function () { art.classList.add('is-video-playing'); });
-      video.addEventListener('error', function () { art.classList.remove('is-video-playing'); });
-      bannerVideoObserver.observe(video);
+      video.preload = 'metadata';
+      video.src = video.getAttribute('data-banner-video') + '#t=0.1';
     });
   }
 

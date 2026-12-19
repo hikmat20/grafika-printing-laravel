@@ -80,13 +80,41 @@
                     </div>
 
                     <div class="crud-section-body" @if(! empty($section['collapsible'])) hidden @endif>
-                        <div class="crud-fields">
-                            @foreach($section['fields'] as $fieldName)
-                                @if(isset($fieldMap[$fieldName]))
-                                    @include('admin.crud._field', ['f' => $fieldMap[$fieldName], 'record' => $record])
-                                @endif
-                            @endforeach
-                        </div>
+                        @if(! empty($section['tabs']))
+                            <div class="crud-tabs" data-tabs-root>
+                                <div class="crud-tab-list" role="tablist" aria-label="{{ $section['title'] }}">
+                                    @foreach($section['tabs'] as $tab)
+                                        <button type="button" class="crud-tab {{ $loop->first ? 'is-active' : '' }}" role="tab"
+                                                id="tab-{{ $tab['id'] }}" aria-controls="panel-{{ $tab['id'] }}"
+                                                aria-selected="{{ $loop->first ? 'true' : 'false' }}" tabindex="{{ $loop->first ? 0 : -1 }}"
+                                                data-tab-btn="{{ $tab['id'] }}" @if(! empty($tab['mode_field'])) data-tab-mode="{{ $tab['mode_field'] }}" @endif>
+                                            <i data-lucide="{{ $tab['icon'] }}" class="i"></i>
+                                            <span class="crud-tab-label">{{ $tab['label'] }}</span>
+                                            <small class="crud-tab-badge" data-tab-badge>{{ empty($tab['mode_field']) ? 'Utama' : '' }}</small>
+                                        </button>
+                                    @endforeach
+                                </div>
+                                @foreach($section['tabs'] as $tab)
+                                    <div class="crud-tab-panel" role="tabpanel" id="panel-{{ $tab['id'] }}" aria-labelledby="tab-{{ $tab['id'] }}"
+                                         data-tab-panel="{{ $tab['id'] }}" @unless($loop->first) hidden @endunless>
+                                        @if(! empty($tab['desc']))<p class="crud-tab-desc">{{ $tab['desc'] }}</p>@endif
+                                        <div class="crud-fields">
+                                            @foreach($tab['fields'] as $fieldName)
+                                                @include('admin.crud._field', ['f' => $fieldMap[$fieldName], 'record' => $record])
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            <div class="crud-fields">
+                                @foreach($section['fields'] as $fieldName)
+                                    @if(isset($fieldMap[$fieldName]))
+                                        @include('admin.crud._field', ['f' => $fieldMap[$fieldName], 'record' => $record])
+                                    @endif
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
                 </section>
             @endforeach
@@ -127,6 +155,22 @@
                             <span data-seo-desc-count>Deskripsi: 0/160</span>
                         </p>
                     </div>
+                </div>
+            @endif
+
+            @if($previewKind === 'banner')
+                <div class="crud-side-card crud-seo-card" data-banner-seo-card>
+                    <span class="crud-side-eyebrow"><i data-lucide="search-check" class="i"></i> SEO banner</span>
+                    <h3>Indikator SEO</h3>
+                    <p>Seberapa mudah isi banner dipahami mesin pencari dan pembaca layar, dihitung langsung dari isian form.</p>
+                    <div class="crud-seo-score">
+                        <div class="crud-ring" data-seo-ring style="--pct: 0"><span data-seo-percent>0%</span></div>
+                        <div>
+                            <strong data-seo-label>Belum dinilai</strong>
+                            <small data-seo-summary>—</small>
+                        </div>
+                    </div>
+                    <ul class="crud-seo-list" data-seo-list></ul>
                 </div>
             @endif
 

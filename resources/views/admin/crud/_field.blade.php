@@ -28,7 +28,7 @@
             $value = $record->{$name} ?? '';
         }
     }
-    if (in_array($type, ['select', 'range'], true) && ($value === null || $value === '') && array_key_exists('default', $f)) {
+    if (in_array($type, ['select', 'range', 'choice'], true) && ($value === null || $value === '') && array_key_exists('default', $f)) {
         $value = $f['default'];
     }
     if ($type === 'color' && ! $value) {
@@ -164,6 +164,20 @@
                     <option value="{{ $optionValue }}" @selected((string) $value === (string) $optionValue)>{{ $optionLabel }}</option>
                 @endforeach
             </select>
+        @elseif($type === 'choice')
+            <div class="crud-choice" role="radiogroup" aria-label="{{ $f['label'] }}">
+                @foreach(($f['options'] ?? []) as $optionValue => $option)
+                    @php $option = is_array($option) ? $option : ['label' => $option]; @endphp
+                    <label class="crud-choice-opt">
+                        <input type="radio" name="{{ $name }}" value="{{ $optionValue }}" @if($loop->first) id="{{ $id }}" @endif
+                               @checked((string) $value === (string) $optionValue)>
+                        <span>
+                            @if(!empty($option['icon']))<i data-lucide="{{ $option['icon'] }}" class="i"></i>@endif
+                            {{ $option['label'] }}
+                        </span>
+                    </label>
+                @endforeach
+            </div>
         @elseif($type === 'range')
             <div class="crud-range" data-range data-suffix="{{ $f['suffix'] ?? '' }}">
                 <input type="range" id="{{ $id }}" name="{{ $name }}" value="{{ $value }}"
@@ -171,8 +185,12 @@
                 <output for="{{ $id }}" data-range-output>{{ $value }}{{ $f['suffix'] ?? '' }}</output>
             </div>
         @elseif($type === 'image')
-            @php $previewSrc = $value ? img($value) : ''; @endphp
-            <div class="crud-image-field" data-image-field>
+            @php
+                $previewSrc = $value ? img($value) : '';
+                $savedFile = $value && ! preg_match('#^https?://#i', (string) $value) ? public_path(ltrim((string) $value, '/')) : null;
+                $savedBytes = $savedFile && is_file($savedFile) ? filesize($savedFile) : 0;
+            @endphp
+            <div class="crud-image-field" data-image-field data-saved-bytes="{{ $savedBytes }}">
                 <div class="crud-dropzone" tabindex="0" role="button"
                      aria-label="Unggah {{ mb_strtolower($f['label']) }}: klik untuk memilih file, tarik ke sini, atau tempel gambar"
                      data-dropzone>
@@ -317,8 +335,12 @@
                 @endforeach
             </div>
         @elseif($type === 'video')
-            @php $videoMaxKb = $f['max_kb'] ?? 51200; @endphp
-            <div class="crud-video-field" data-video-field data-max-kb="{{ $videoMaxKb }}">
+            @php
+                $videoMaxKb = $f['max_kb'] ?? 51200;
+                $savedVideo = $value && ! preg_match('#^https?://#i', (string) $value) ? public_path(ltrim((string) $value, '/')) : null;
+                $savedVideoBytes = $savedVideo && is_file($savedVideo) ? filesize($savedVideo) : 0;
+            @endphp
+            <div class="crud-video-field" data-video-field data-max-kb="{{ $videoMaxKb }}" data-saved-bytes="{{ $savedVideoBytes }}">
                 <video class="crud-video-preview" controls muted playsinline preload="metadata" data-video-preview-el
                        @if($value) src="{{ img($value) }}" @else hidden @endif></video>
                 <input class="form-control crud-input" type="file" id="{{ $id }}" name="{{ $name }}_file"

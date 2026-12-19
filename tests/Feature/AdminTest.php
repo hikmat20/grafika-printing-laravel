@@ -508,7 +508,7 @@ class AdminTest extends TestCase
     {
         $this->actingAs($this->admin());
         $isian = ['title' => 'Banner Pola', 'layout' => 'split', 'image_position' => 'right',
-            'mobile_layout' => 'inherit', 'mobile_image_position' => 'right', 'is_active' => 1];
+            'is_active' => 1];
 
         $this->get('/admin/banners/create')->assertOk()
             ->assertSee('name="background_mode"', false)
@@ -529,16 +529,41 @@ class AdminTest extends TestCase
             ->assertSessionHasErrors(['background_mode', 'background_opacity']);
     }
 
+    public function test_form_banner_memakai_tab_perangkat_dan_pengaturan_seo(): void
+    {
+        $this->actingAs($this->admin());
+        $this->get('/admin/banners/create')->assertOk()
+            ->assertSee('data-tab-btn="desktop"', false)
+            ->assertSee('data-tab-btn="tablet"', false)
+            ->assertSee('data-tab-btn="mobile"', false)
+            ->assertSee('type="radio" name="media_type" value="video"', false)
+            ->assertSee('type="radio" name="tablet_mode" value="custom"', false)
+            ->assertSee('name="tablet_video_file"', false)
+            ->assertSee('name="seo_keyword"', false)
+            ->assertSee('data-banner-seo-card', false);
+
+        $this->post('/admin/banners', ['title' => 'Banner Perangkat', 'layout' => 'split', 'image_position' => 'right',
+            'media_type' => 'image', 'tablet_mode' => 'custom', 'tablet_layout' => 'image', 'tablet_media_type' => 'video',
+            'mobile_mode' => 'inherit', 'seo_keyword' => 'cetak spanduk', 'image_alt' => 'Promo cetak spanduk', 'is_active' => 1])
+            ->assertRedirect('/admin/banners');
+        $banner = \App\Models\Banner::where('title', 'Banner Perangkat')->firstOrFail();
+        $this->assertSame(['custom', 'image', 'video', 'inherit', 'cetak spanduk'],
+            [$banner->tablet_mode, $banner->tablet_layout, $banner->tablet_media_type, $banner->mobile_mode, $banner->seo_keyword]);
+
+        $this->post('/admin/banners', ['title' => 'Salah', 'layout' => 'split', 'image_position' => 'right',
+            'media_type' => 'gif', 'tablet_mode' => 'auto'])->assertSessionHasErrors(['media_type', 'tablet_mode']);
+    }
+
     public function test_banner_bisa_memakai_video_dan_dihapus(): void
     {
         Storage::fake('public');
         $this->actingAs($this->admin());
         $isian = ['title' => 'Banner Video', 'layout' => 'split', 'image_position' => 'right',
-            'mobile_layout' => 'inherit', 'mobile_image_position' => 'right', 'is_active' => 1];
+            'media_type' => 'video', 'is_active' => 1];
 
         $this->get('/admin/banners/create')->assertOk()->assertSee('name="video_file"', false);
 
-        $this->post('/admin/banners', $isian + ['video_file' => UploadedFile::fake()->create('promo.mp4', 4096, 'video/mp4')])
+        $this->post('/admin/banners', $isian + ['media_type' => 'video', 'video_file' => UploadedFile::fake()->create('promo.mp4', 4096, 'video/mp4')])
             ->assertRedirect('/admin/banners');
         $banner = \App\Models\Banner::where('title', 'Banner Video')->firstOrFail();
         $this->assertStringStartsWith('storage/', $banner->video);

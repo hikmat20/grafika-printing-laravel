@@ -1127,9 +1127,8 @@
             var rules = {};
             try { rules = JSON.parse(field.getAttribute('data-show-when') || '{}'); } catch (e) { rules = {}; }
             field.hidden = !Object.keys(rules).every(function (key) {
-                var control = document.querySelector('[data-field-name="' + key + '"] [name="' + key + '"]');
                 var allowed = [].concat(rules[key]).map(String);
-                return control && allowed.indexOf(String(control.value)) !== -1;
+                return allowed.indexOf(String(get(key))) !== -1;
             });
         });
     }
@@ -1138,6 +1137,52 @@
         syncConditionalFields();
     }
 
+    /* ---------- Tab dalam kartu form (mis. Desktop / Tablet / Mobile) ---------- */
+    $$('[data-tabs-root]').forEach(function (root) {
+        var buttons = $$('[data-tab-btn]', root);
+        var panels = $$('[data-tab-panel]', root);
+
+        function activate(id, focus) {
+            buttons.forEach(function (button) {
+                var on = button.getAttribute('data-tab-btn') === id;
+                button.classList.toggle('is-active', on);
+                button.setAttribute('aria-selected', on ? 'true' : 'false');
+                button.tabIndex = on ? 0 : -1;
+                if (on && focus) { button.focus(); }
+            });
+            panels.forEach(function (panel) { panel.hidden = panel.getAttribute('data-tab-panel') !== id; });
+            root.setAttribute('data-active-tab', id);
+        }
+
+        function syncBadges() {
+            buttons.forEach(function (button) {
+                var modeField = button.getAttribute('data-tab-mode');
+                if (!modeField) { return; }
+                var custom = get(modeField) === 'custom';
+                var badge = $('[data-tab-badge]', button);
+                badge.textContent = custom ? 'Manual' : 'Ikuti desktop';
+                button.classList.toggle('is-custom', custom);
+            });
+        }
+
+        buttons.forEach(function (button, index) {
+            button.addEventListener('click', function () { activate(button.getAttribute('data-tab-btn')); });
+            button.addEventListener('keydown', function (event) {
+                var step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+                if (!step) { return; }
+                event.preventDefault();
+                var next = buttons[(index + step + buttons.length) % buttons.length];
+                activate(next.getAttribute('data-tab-btn'), true);
+            });
+        });
+
+        // Setelah validasi gagal, buka tab pertama yang berisi kesalahan.
+        var errorPanel = panels.filter(function (panel) { return panel.querySelector('.has-error'); })[0];
+        activate(errorPanel ? errorPanel.getAttribute('data-tab-panel') : buttons[0].getAttribute('data-tab-btn'));
+        document.addEventListener('change', syncBadges);
+        syncBadges();
+    });
+
     /* ---------- Pratinjau langsung gambar latar card (form banner) ---------- */
     var bgOpacityField = document.querySelector('[data-field-name="background_opacity"]');
     if (bgOpacityField && document.querySelector('[data-field-name="background_mode"]')) {
@@ -1145,7 +1190,8 @@
         bgBox.className = 'crud-field crud-field-full crud-bg-preview';
         bgBox.innerHTML = '<div class="crud-label-row"><span class="crud-label">Pratinjau latar card</span><span class="crud-tag">Langsung</span></div>'
             + '<div class="crud-bg-preview-card" data-bg-card><div class="crud-bg-preview-layer" data-bg-layer></div>'
-            + '<strong class="crud-bg-preview-title" data-bg-title></strong><img class="crud-bg-preview-art" alt="" data-bg-art hidden></div>'
+            + '<strong class="crud-bg-preview-title" data-bg-title></strong><img class="crud-bg-preview-art" alt="" data-bg-art hidden>'
+            + '<video class="crud-bg-preview-art" muted loop playsinline data-bg-video hidden></video></div>'
             + '<p class="crud-help" data-bg-note>Perkiraan tampilan desktop. Berubah langsung saat pengaturan diganti.</p>';
         bgOpacityField.insertAdjacentElement('afterend', bgBox);
 
@@ -1153,6 +1199,7 @@
         var bgLayer = $('[data-bg-layer]', bgBox);
         var bgTitle = $('[data-bg-title]', bgBox);
         var bgArt = $('[data-bg-art]', bgBox);
+        var bgVideo = $('[data-bg-video]', bgBox);
         var bgNote = $('[data-bg-note]', bgBox);
         var bgNatural = { url: '', width: 0 };
         var REAL_CARD_WIDTH = 1211; // lebar card slider di desktop lebar, untuk menskalakan mode Single
@@ -1183,9 +1230,19 @@
             bgCard.classList.toggle('is-light', isLight(color));
             bgTitle.textContent = get('title') || 'Judul banner';
 
-            var art = imageUrlOf('image');
-            bgArt.hidden = !art;
-            if (art && bgArt.getAttribute('src') !== art) { bgArt.src = art; }
+            var desktopView = bannerDisplay('desktop');
+            var art = desktopView.src;
+            var isVideo = desktopView.media === 'video';
+            bgArt.hidden = !art || isVideo;
+            bgVideo.hidden = !art || !isVideo;
+            if (art && !isVideo && bgArt.getAttribute('src') !== art) { bgArt.src = art; }
+            if (art && isVideo && bgVideo.getAttribute('src') !== art) {
+                bgVideo.src = art;
+                bgVideo.muted = true;
+                var playing = bgVideo.play();
+                if (playing && playing.catch) { playing.catch(function () { /* abaikan */ }); }
+            }
+            if (!isVideo && !bgVideo.paused) { bgVideo.pause(); }
 
             var s = bgLayer.style;
             s.backgroundImage = url ? 'url("' + url + '")' : 'none';
@@ -1219,7 +1276,7 @@
             form.addEventListener('change', renderBgPreview);
         }
         // Gambar bisa berganti lewat tarik-lepas, tempel, atau tombol Hapus tanpa event input.
-        ['background_image', 'image'].forEach(function (name) {
+        ['background_image', 'image', 'video'].forEach(function (name) {
             var field = document.querySelector('[data-field-name="' + name + '"]');
             if (field && window.MutationObserver) {
                 new MutationObserver(function () { window.requestAnimationFrame(renderBgPreview); })
@@ -1643,6 +1700,11 @@
     function get(name) {
         var wrapper = document.querySelector('[data-field-name="' + name + '"]');
         if (!wrapper) { return ''; }
+        var radios = wrapper.querySelectorAll('input[type="radio"]');
+        if (radios.length) {
+            var checkedRadio = wrapper.querySelector('input[type="radio"]:checked');
+            return checkedRadio ? checkedRadio.value : '';
+        }
         var checkbox = wrapper.querySelector('input[type="checkbox"]');
         if (checkbox) { return checkbox.checked; }
         var input = wrapper.querySelector('[name="' + name + '"]');
@@ -1666,6 +1728,57 @@
         if (!path) { return page.getAttribute('data-image-fallback') || ''; }
         if (/^(https?:)?\/\//i.test(path) || path.charAt(0) === '/') { return path; }
         return (page.getAttribute('data-image-base') || '') + path.replace(/^\/+/, '');
+    }
+
+    /* URL gambar/video sebuah field: file baru (blob) atau yang tersimpan; kosong bila tidak ada. */
+    function fieldImageUrl(name) {
+        var wrapper = document.querySelector('[data-field-name="' + name + '"] [data-image-field]');
+        return (wrapper && wrapper.getAttribute('data-object-url')) || (get(name) ? currentImage(name) : '');
+    }
+    function fieldVideoUrl(name) {
+        var el = document.querySelector('[data-field-name="' + name + '"] [data-video-preview-el]');
+        return el && !el.hidden && el.getAttribute('src') ? el.src : '';
+    }
+    /* Ukuran file field (file baru atau tersimpan), dalam byte. */
+    function fieldBytes(name) {
+        var field = document.querySelector('[data-field-name="' + name + '"]');
+        if (!field) { return 0; }
+        var input = field.querySelector('input[type="file"]');
+        if (input && input.files && input.files[0]) { return input.files[0].size; }
+        var holder = field.querySelector('[data-saved-bytes]');
+        return holder && get(name) ? parseInt(holder.getAttribute('data-saved-bytes'), 10) || 0 : 0;
+    }
+
+    /* Tampilan efektif slider per perangkat — sama dengan Banner::display() di server. */
+    function bannerDisplay(device) {
+        var desktopVideoUrl = fieldVideoUrl('video');
+        var desktopVideo = get('media_type') === 'video' && !!desktopVideoUrl;
+        var desktop = {
+            layout: get('layout') === 'image' ? 'image' : 'split',
+            media: desktopVideo ? 'video' : 'image',
+            src: desktopVideo ? desktopVideoUrl : fieldImageUrl('image'),
+            field: desktopVideo ? 'video' : 'image',
+            own: true
+        };
+        if ((device !== 'tablet' && device !== 'mobile') || get(device + '_mode') !== 'custom') { return desktop; }
+
+        var layout = get(device + '_layout');
+        layout = layout === 'split' || layout === 'image' ? layout : desktop.layout;
+        var imageField = device === 'mobile' ? 'image_mobile' : 'tablet_image';
+        var ownImage = fieldImageUrl(imageField);
+        var ownVideo = fieldVideoUrl(device + '_video');
+        var desktopImage = fieldImageUrl('image');
+
+        if (get(device + '_media_type') === 'video') {
+            if (ownVideo || desktopVideo) {
+                return { layout: layout, media: 'video', src: ownVideo || desktopVideoUrl, field: ownVideo ? device + '_video' : 'video', own: !!ownVideo };
+            }
+            return { layout: layout, media: 'image', src: ownImage || desktopImage, field: ownImage ? imageField : 'image', own: !!ownImage };
+        }
+        if (!ownImage && !desktopImage && desktopVideo) {
+            return { layout: layout, media: 'video', src: desktopVideoUrl, field: 'video', own: false };
+        }
+        return { layout: layout, media: 'image', src: ownImage || desktopImage, field: ownImage ? imageField : 'image', own: !!ownImage };
     }
 
     function slugify(value) {
@@ -1773,7 +1886,6 @@
         var eyebrow = get('eyebrow');
         var title = get('title');
         var text = get('text');
-        var image = currentImage();
 
         var eyebrowEl = slide.querySelector('.banner-eyebrow');
         if (eyebrow && eyebrowEl) {
@@ -1791,52 +1903,60 @@
         setText(slide, '.banner-copy h2', title);
         setText(slide, '.banner-copy p', text);
 
-        var img = slide.querySelector('.banner-art img');
-        if (img && image) {
-            img.src = image;
-            img.alt = get('image_alt') || title || img.alt;
-        }
+        /* Media & layout per perangkat, susunannya sama dengan resources/views/pages/home.blade.php. */
+        var views = { desktop: bannerDisplay('desktop'), tablet: bannerDisplay('tablet'), mobile: bannerDisplay('mobile') };
+        var fallbackImage = page.getAttribute('data-image-fallback') || '';
+        Array.prototype.slice.call(slide.classList).forEach(function (name) {
+            if (/^banner-(layout|tablet-layout|mobile-layout|media-desktop|media-tablet|media-mobile)-|^banner-(mobile-)?image-(left|right)$|^banner-has-mobile-image$/.test(name)) {
+                slide.classList.remove(name);
+            }
+        });
+        var position = get('image_position') === 'left' ? 'left' : 'right';
+        ['desktop', 'tablet', 'mobile'].forEach(function (device) {
+            var prefix = device === 'desktop' ? 'banner-layout-' : 'banner-' + device + '-layout-';
+            slide.classList.add(prefix + views[device].layout, 'banner-media-' + device + '-' + views[device].media);
+        });
+        slide.classList.add('banner-image-' + position, 'banner-mobile-image-' + position);
+        if (views.mobile.media === 'image' && views.mobile.own) { slide.classList.add('banner-has-mobile-image'); }
 
-        /* Video: pakai file yang baru dipilih atau yang tersimpan; hapus bila dikosongkan. */
         var art = slide.querySelector('.banner-art');
-        var videoField = document.querySelector('[data-field-name="video"] [data-video-preview-el]');
-        var videoSrc = videoField && !videoField.hidden ? videoField.src : '';
-        var bannerVideo = slide.querySelector('.banner-video');
-        if (art && !videoSrc) {
-            if (bannerVideo) { bannerVideo.remove(); }
-            art.classList.remove('is-video-playing');
-        } else if (art) {
-            if (!bannerVideo) {
-                bannerVideo = doc.createElement('video');
-                bannerVideo.className = 'banner-video';
-                bannerVideo.loop = true;
-                bannerVideo.playsInline = true;
-                art.appendChild(bannerVideo);
+        if (art) {
+            var alt = get('image_alt') || title || '';
+            var imageLink = get('image_link');
+            var imageViews = {};
+            var videoGroups = {};
+            ['desktop', 'tablet', 'mobile'].forEach(function (device) {
+                var view = views[device];
+                if (view.media === 'image') { imageViews[device] = view; }
+                else { (videoGroups[view.src] = videoGroups[view.src] || []).push(device); }
+            });
+            var baseImage = views.desktop.media === 'image' ? views.desktop.src
+                : ((imageViews.tablet || imageViews.mobile || {}).src || '');
+            var html = '';
+            if (Object.keys(imageViews).length) {
+                html += '<picture>';
+                if (imageViews.mobile && imageViews.mobile.src !== baseImage) {
+                    html += '<source media="(max-width: 767px)" srcset="' + esc(imageViews.mobile.src || fallbackImage) + '">';
+                }
+                if (imageViews.tablet && imageViews.tablet.src !== baseImage) {
+                    html += '<source media="(min-width: 768px) and (max-width: 991px)" srcset="' + esc(imageViews.tablet.src || fallbackImage) + '">';
+                }
+                html += '<img src="' + esc(baseImage || fallbackImage) + '" alt="' + esc(alt) + '" width="800" height="600"></picture>';
             }
-            bannerVideo.muted = true;
-            bannerVideo.src = videoSrc;
-            var desktopOnly = get('image_mobile') && doc.defaultView.matchMedia('(max-width: 767px)').matches;
-            art.classList.toggle('is-video-playing', !desktopOnly);
-            if (!desktopOnly) {
-                var playing = bannerVideo.play();
+            Object.keys(videoGroups).forEach(function (src) {
+                html += '<video class="banner-video ' + videoGroups[src].map(function (d) { return 'on-' + d; }).join(' ')
+                    + '" src="' + esc(src) + '" muted loop playsinline aria-label="' + esc(alt) + '"></video>';
+            });
+            var tag = imageLink ? 'a' : 'div';
+            art.innerHTML = '<' + tag + ' class="banner-art-link"' + (imageLink ? ' href="' + esc(imageLink) + '"' : '') + '>' + html + '</' + tag + '>';
+            Array.prototype.forEach.call(art.querySelectorAll('video'), function (video) {
+                video.muted = true;
+                if (doc.defaultView.getComputedStyle(video).display === 'none') { return; }
+                var playing = video.play();
                 if (playing && playing.catch) { playing.catch(function () { /* abaikan */ }); }
-            }
+            });
         }
 
-        var mobileImage = get('image_mobile') ? currentImage('image_mobile') : image;
-        var mobileSource = slide.querySelector('.banner-art source');
-        if (mobileSource) {
-            if (get('image_mobile')) { mobileSource.setAttribute('srcset', mobileImage); }
-            else { mobileSource.removeAttribute('srcset'); }
-        }
-
-        var layout = get('layout') || 'split';
-        var mobileLayout = get('mobile_layout') || 'inherit';
-        if (mobileLayout === 'inherit') { mobileLayout = layout; }
-        slide.classList.remove('banner-layout-image', 'banner-layout-split', 'banner-image-left', 'banner-image-right',
-            'banner-mobile-layout-image', 'banner-mobile-layout-split', 'banner-mobile-image-left', 'banner-mobile-image-right');
-        slide.classList.add('banner-layout-' + layout, 'banner-image-' + (get('image_position') || 'right'),
-            'banner-mobile-layout-' + mobileLayout, 'banner-mobile-image-' + (get('mobile_image_position') || get('image_position') || 'right'));
         /* Gambar latar card: file baru/tersimpan, cara tampil, skala, dan transparansi
            (kelas sama dengan Banner::backgroundClasses()). */
         var bgWrapper = document.querySelector('[data-field-name="background_image"] [data-image-field]');
@@ -1871,19 +1991,6 @@
         if (backgroundColor) { slide.style.setProperty('--banner-background', backgroundColor); }
         else { slide.style.removeProperty('--banner-background'); }
 
-        var picture = art ? art.querySelector('picture') : null;
-        var link = art ? art.querySelector('.banner-art-link') : null;
-        var imageLink = get('image_link');
-        if (art && picture && imageLink && !link) {
-            link = doc.createElement('a');
-            link.className = 'banner-art-link';
-            art.replaceChild(link, picture);
-            link.appendChild(picture);
-        } else if (art && picture && !imageLink && link) {
-            art.replaceChild(picture, link);
-            link = null;
-        }
-        if (link && imageLink) { link.href = imageLink; }
 
         var cta = get('cta_label'), ctaUrl = get('cta_url');
         var button = slide.querySelector('.banner-copy .btn');
@@ -1956,7 +2063,9 @@
 
             var loaded = false;
             try {
-                loaded = doc && doc.location && doc.location.href === target && doc.readyState !== 'loading';
+                // Abaikan garis miring di akhir: route('home') tanpa "/", browser menambahkannya.
+                var sameUrl = doc && doc.location && doc.location.href.replace(/\/+$/, '') === target.replace(/\/+$/, '');
+                loaded = sameUrl && doc.readyState !== 'loading';
             } catch (e) {
                 loaded = false;
             }
@@ -2015,7 +2124,10 @@
 
         previewModal.hidden = false;
         document.body.style.overflow = 'hidden';
-        setDevice('desktop');
+        // Pratinjau dibuka sesuai tab perangkat yang sedang diatur.
+        var deviceTabs = document.querySelector('[data-tabs-root]');
+        var activeDevice = deviceTabs ? deviceTabs.getAttribute('data-active-tab') : '';
+        setDevice(['desktop', 'tablet', 'mobile'].indexOf(activeDevice) !== -1 ? activeDevice : 'desktop');
         loadPreview(false);
 
         if (window.lucide) { window.lucide.createIcons(); }
@@ -2578,6 +2690,78 @@
             form.addEventListener('change', updateSeoIndicator);
         }
         updateSeoIndicator();
+    }
+
+    /* ---------- Indikator SEO banner ---------- */
+    var bannerSeoCard = $('[data-banner-seo-card]');
+    if (bannerSeoCard) {
+        var renderSeoChecks = function (card, checks) {
+            var passed = checks.filter(function (c) { return c.ok; }).length;
+            var score = Math.round((passed / checks.length) * 100);
+            $('[data-seo-ring]', card).style.setProperty('--pct', score);
+            $('[data-seo-percent]', card).textContent = score + '%';
+            $('[data-seo-label]', card).textContent = score >= 85 ? 'Sangat baik' : score >= 70 ? 'Baik' : score >= 50 ? 'Cukup' : 'Perlu dilengkapi';
+            $('[data-seo-summary]', card).textContent = passed + ' dari ' + checks.length + ' indikator terpenuhi.';
+            var list = $('[data-seo-list]', card);
+            list.innerHTML = '';
+            checks.forEach(function (check) {
+                var state = check.ok ? 'ok' : check.warn ? 'warn' : 'missing';
+                var li = document.createElement('li');
+                li.className = 'is-' + state;
+                li.innerHTML = '<span class="crud-seo-ico"><i data-lucide="' + (state === 'ok' ? 'check' : state === 'warn' ? 'alert-triangle' : 'x') + '" class="i"></i></span>';
+                var text = document.createElement('span');
+                text.textContent = check.label;
+                if (check.hint && !check.ok) {
+                    var hint = document.createElement('small');
+                    hint.textContent = check.hint;
+                    text.appendChild(hint);
+                }
+                li.appendChild(text);
+                list.appendChild(li);
+            });
+            if (window.lucide) { window.lucide.createIcons(); }
+        };
+
+        var updateBannerSeo = function () {
+            var title = (get('title') || '').trim();
+            var text = (get('text') || '').trim();
+            var alt = (get('image_alt') || '').trim();
+            var keyword = (get('seo_keyword') || '').trim().toLowerCase();
+            var desktop = bannerDisplay('desktop');
+            var fullImage = desktop.layout === 'image';
+            var links = [get('image_link'), get('cta_label') ? get('cta_url') : ''].filter(Boolean);
+            var bytes = desktop.src ? fieldBytes(desktop.field) : 0;
+            var limit = desktop.media === 'video' ? 5 * 1024 * 1024 : 300 * 1024;
+            var has = function (value) { return keyword && value.toLowerCase().indexOf(keyword) !== -1; };
+
+            renderSeoChecks(bannerSeoCard, [
+                { label: 'Judul jelas (20–70 karakter)', ok: title.length >= 20 && title.length <= 70, warn: title.length > 0,
+                    hint: title.length ? 'Saat ini ' + title.length + ' karakter.' : '' },
+                { label: 'Teks pendukung terisi', ok: text.length >= 50, warn: text.length > 0,
+                    hint: fullImage ? 'Di mode Gambar penuh teks disembunyikan, tetapi tetap berguna untuk tablet/mobile.' : 'Minimal 50 karakter.' },
+                { label: 'Teks alternatif gambar/video (10–125 karakter)', ok: alt.length >= 10 && alt.length <= 125, warn: alt.length > 0,
+                    hint: alt.length > 125 ? 'Terlalu panjang; ringkas jadi satu kalimat.' : 'Isi di bagian SEO & Aksesibilitas.' },
+                { label: fullImage ? 'Isi gambar penuh dijelaskan di teks alternatif' : 'Teks alternatif tidak sekadar mengulang judul',
+                    ok: fullImage ? alt.length >= 40 : (!!alt && alt.toLowerCase() !== title.toLowerCase()), warn: !!alt,
+                    hint: fullImage ? 'Tulisan di dalam gambar tidak terbaca Google; jelaskan promonya minimal 40 karakter.' : '' },
+                { label: 'Kata kunci utama diisi', ok: !!keyword },
+                { label: 'Kata kunci ada di judul', ok: has(title), warn: !keyword ? false : has(text) },
+                { label: 'Kata kunci ada di teks alternatif', ok: has(alt) },
+                { label: 'Ada tautan ke halaman situs', ok: links.some(function (l) { return /^\/(?!\/)/.test(l); }), warn: links.length > 0,
+                    hint: links.length ? 'Tautan ke situs lain tidak menambah nilai SEO situs ini.' : 'Isi tautan tombol atau tautan gambar, diawali /.' },
+                { label: desktop.media === 'video' ? 'Ukuran video ringan (≤ 5 MB)' : 'Ukuran gambar ringan (≤ 300 KB)',
+                    ok: !!desktop.src && bytes > 0 && bytes <= limit, warn: bytes > limit && bytes <= limit * 2,
+                    hint: !desktop.src ? 'Belum ada media desktop.' : bytes ? 'Saat ini ' + formatSize(bytes) + '. File besar memperlambat beranda.' : '' },
+                { label: 'Banner aktif', ok: get('is_active') === true }
+            ]);
+        };
+
+        if (form) {
+            form.addEventListener('input', updateBannerSeo);
+            form.addEventListener('change', function () { window.setTimeout(updateBannerSeo, 0); });
+            form.addEventListener('click', function () { window.setTimeout(updateBannerSeo, 0); });
+        }
+        updateBannerSeo();
     }
 
     /* ---------- Status berubah ---------- */

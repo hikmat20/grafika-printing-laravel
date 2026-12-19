@@ -51,6 +51,7 @@ class PublicPagesTest extends TestCase
             'image_mobile' => 'storage/uploads/promo-mobile.png',
             'image_alt' => 'Promo cetak spesial',
             'image_link' => '/layanan',
+            'mobile_mode' => 'custom',
             'mobile_layout' => 'image',
             'is_active' => true,
             'sort' => 99,
@@ -106,6 +107,34 @@ class PublicPagesTest extends TestCase
             ->assertSee('has-banner-background banner-bg-fit', false)
             ->assertDontSee('--banner-bg-opacity', false)
             ->assertDontSee('--banner-bg-scale', false);
+    }
+
+    public function test_banner_memakai_media_dan_layout_per_perangkat(): void
+    {
+        Banner::query()->delete();
+        $banner = Banner::create([
+            'title' => 'Per Perangkat', 'layout' => 'split', 'media_type' => 'image',
+            'image' => 'storage/uploads/desktop.webp', 'video' => 'storage/promo-videos/desktop.mp4',
+            'tablet_mode' => 'custom', 'tablet_layout' => 'image', 'tablet_media_type' => 'video', 'tablet_video' => 'storage/promo-videos/tablet.mp4',
+            'mobile_mode' => 'custom', 'mobile_layout' => 'split', 'mobile_media_type' => 'image', 'image_mobile' => 'storage/uploads/mobile.webp',
+            'image_alt' => 'Promo per perangkat', 'is_active' => true, 'sort' => 1,
+        ]);
+
+        // Desktop memilih gambar: video desktop tidak dipakai; tablet memakai videonya sendiri.
+        $this->get('/')->assertOk()
+            ->assertSee('banner-layout-split banner-tablet-layout-image banner-mobile-layout-split', false)
+            ->assertSee('banner-media-desktop-image banner-media-tablet-video banner-media-mobile-image', false)
+            ->assertSee('srcset="'.asset('storage/uploads/mobile.webp').'"', false)
+            ->assertSee('class="banner-video on-tablet" data-banner-video="'.asset('storage/promo-videos/tablet.mp4').'"', false)
+            ->assertDontSee('desktop.mp4', false)
+            ->assertSee('aria-label="Promo per perangkat"', false);
+
+        // Tablet & mobile mengikuti desktop yang kini memakai video.
+        $banner->update(['media_type' => 'video', 'tablet_mode' => 'inherit', 'mobile_mode' => 'inherit']);
+        $this->get('/')->assertOk()
+            ->assertSee('banner-media-desktop-video banner-media-tablet-video banner-media-mobile-video', false)
+            ->assertSee('class="banner-video on-desktop on-tablet on-mobile"', false)
+            ->assertDontSee('<picture>', false);
     }
 
     public function test_beranda_menampilkan_story_video_promosi_dengan_beberapa_segmen(): void

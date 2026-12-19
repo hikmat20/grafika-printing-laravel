@@ -19,12 +19,14 @@
             <div class="slider-track" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Banner promosi, geser untuk melihat lainnya">
                 @foreach($banners as $i => $b)
                     @php
-                        $bannerLayout = $b->layout ?: 'split';
-                        $bannerMobileLayout = $b->mobile_layout === 'inherit' || ! $b->mobile_layout
-                            ? $bannerLayout
-                            : $b->mobile_layout;
-                        $bannerImagePosition = $b->image_position ?: 'right';
-                        $bannerMobileImagePosition = $b->mobile_image_position ?: $bannerImagePosition;
+                        // Tampilan efektif per perangkat (desktop = default; lihat Banner::display()).
+                        $views = ['desktop' => $b->display('desktop'), 'tablet' => $b->display('tablet'), 'mobile' => $b->display('mobile')];
+                        $imageViews = array_filter($views, fn ($v) => $v['media'] === 'image');
+                        $baseImage = $views['desktop']['media'] === 'image' ? $views['desktop']['src'] : (reset($imageViews)['src'] ?? null);
+                        $videoGroups = collect($views)->filter(fn ($v) => $v['media'] === 'video')
+                            ->map(fn ($v, $device) => $v + ['device' => $device])->groupBy('src');
+                        $bannerAlt = $b->image_alt ?: $b->title;
+                        $bannerImagePosition = $b->image_position === 'left' ? 'left' : 'right';
                         $bannerBackground = preg_match('/^#[0-9a-f]{6}$/i', (string) $b->background_color)
                             ? $b->background_color
                             : null;
@@ -33,8 +35,23 @@
                             $b->background_image ? "--banner-background-image: url('".img($b->background_image)."')" : null,
                             ...$b->backgroundStyleVars(),
                         ])->filter()->implode('; ');
+                        $bannerClasses = collect([
+                            'banner-layout-'.$views['desktop']['layout'],
+                            'banner-tablet-layout-'.$views['tablet']['layout'],
+                            'banner-mobile-layout-'.$views['mobile']['layout'],
+                            'banner-media-desktop-'.$views['desktop']['media'],
+                            'banner-media-tablet-'.$views['tablet']['media'],
+                            'banner-media-mobile-'.$views['mobile']['media'],
+                            'banner-image-'.$bannerImagePosition,
+                            'banner-mobile-image-'.$bannerImagePosition,
+                            $bannerBackground ? 'banner-has-background' : null,
+                            $b->hasLightBackground() ? 'banner-bg-light' : null,
+                            $b->background_image ? 'has-banner-background '.$b->backgroundClasses() : null,
+                            $views['mobile']['media'] === 'image' && $views['mobile']['own'] ? 'banner-has-mobile-image' : null,
+                        ])->filter()->implode(' ');
+                        $artTag = $b->image_link ? 'a' : 'div';
                     @endphp
-                    <div class="slide banner-slide banner-tone-{{ $i % 3 }} banner-layout-{{ $bannerLayout }} {{ $bannerBackground ? 'banner-has-background' : '' }} {{ $b->hasLightBackground() ? 'banner-bg-light' : '' }} {{ $b->background_image ? 'has-banner-background '.$b->backgroundClasses() : '' }} {{ $b->image_mobile ? 'banner-has-mobile-image' : '' }} banner-image-{{ $bannerImagePosition }} banner-mobile-layout-{{ $bannerMobileLayout }} banner-mobile-image-{{ $bannerMobileImagePosition }}" @if($bannerStyle) style="{{ $bannerStyle }}" @endif data-banner-id="{{ $b->id }}" role="group" aria-roledescription="slide" aria-label="Banner {{ $i + 1 }} dari {{ $banners->count() }}">
+                    <div class="slide banner-slide banner-tone-{{ $i % 3 }} {{ $bannerClasses }}" @if($bannerStyle) style="{{ $bannerStyle }}" @endif data-banner-id="{{ $b->id }}" role="group" aria-roledescription="slide" aria-label="Banner {{ $i + 1 }} dari {{ $banners->count() }}">
                         <div class="banner-copy">
                             @if($b->eyebrow)<span class="banner-eyebrow">{{ $b->eyebrow }}</span>@endif
                             <h2>{{ $b->title }}</h2>
@@ -42,14 +59,19 @@
                             @if($b->cta_label && $b->cta_url)<a class="btn btn-brand btn-lg" href="{{ url($b->cta_url) }}">{{ $b->cta_label }} <i data-lucide="arrow-right" class="i"></i></a>@endif
                         </div>
                         <div class="banner-art">
-                            @if($b->image_link)<a class="banner-art-link" href="{{ url($b->image_link) }}" aria-label="{{ $b->image_alt ?: $b->title }}">@endif
-                                <picture>
-                                    @if($b->image_mobile)<source media="(max-width: 767px)" srcset="{{ img($b->image_mobile) }}">@endif
-                                    <img src="{{ img($b->image) }}" alt="{{ $b->image_alt ?: $b->title }}" width="800" height="600" @if($i === 0) fetchpriority="high" @else loading="lazy" @endif>
-                                </picture>
-                            @if($b->image_link)</a>@endif
-                            {{-- Dimuat dan diputar oleh app.js saat slide terlihat; gambar di atas menjadi tampilan awal/cadangan. --}}
-                            @if($b->video)<video class="banner-video" data-banner-video="{{ img($b->video) }}" @if($b->image_mobile) data-desktop-only @endif muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video>@endif
+                            <{{ $artTag }} class="banner-art-link" @if($b->image_link) href="{{ url($b->image_link) }}" aria-label="{{ $bannerAlt }}" @endif>
+                                @if($imageViews)
+                                    <picture>
+                                        @if(isset($imageViews['mobile']) && $imageViews['mobile']['src'] !== $baseImage)<source media="(max-width: 767px)" srcset="{{ img($imageViews['mobile']['src']) }}">@endif
+                                        @if(isset($imageViews['tablet']) && $imageViews['tablet']['src'] !== $baseImage)<source media="(min-width: 768px) and (max-width: 991px)" srcset="{{ img($imageViews['tablet']['src']) }}">@endif
+                                        <img src="{{ img($baseImage) }}" alt="{{ $bannerAlt }}" width="800" height="600" @if($i === 0) fetchpriority="high" @else loading="lazy" @endif>
+                                    </picture>
+                                @endif
+                                {{-- Video per perangkat; dimuat dan diputar oleh app.js hanya saat terlihat. --}}
+                                @foreach($videoGroups as $videoSrc => $group)
+                                    <video class="banner-video {{ $group->pluck('device')->map(fn ($d) => 'on-'.$d)->implode(' ') }}" data-banner-video="{{ img($videoSrc) }}" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" aria-label="{{ $bannerAlt }}"></video>
+                                @endforeach
+                            </{{ $artTag }}>
                         </div>
                     </div>
                 @endforeach
