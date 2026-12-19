@@ -42,7 +42,7 @@
         </a>
 
         @foreach($statusLabels as $key => $label)
-            <a class="ops-shortcut {{ $status === $key ? 'is-active' : '' }}" href="{{ route('admin.orders.index', ['status' => $key]) }}">
+            <a class="ops-shortcut is-st-{{ $key }} {{ $status === $key ? 'is-active' : '' }}" href="{{ route('admin.orders.index', ['status' => $key]) }}">
                 <span class="ops-shortcut-ico"><i data-lucide="{{ ['diterima' => 'inbox', 'diproses' => 'loader-circle', 'siap' => 'package-check', 'selesai' => 'circle-check', 'dibatalkan' => 'ban'][$key] ?? 'circle' }}" class="i"></i></span>
                 <span class="ops-shortcut-body">
                     <strong>{{ $label }}</strong>

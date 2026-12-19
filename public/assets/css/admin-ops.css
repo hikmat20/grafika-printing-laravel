@@ -935,3 +935,18 @@
 /* Tombol hijau "Tandai siap diambil" */
 .crud-page .btn-ok { border: 1px solid #1E8E5A; background: #22A06B; color: #fff; }
 .crud-page .btn-ok:hover { background: #1B8A5B; color: #fff; }
+
+/* Kartu saring status di daftar pesanan: warna mengikuti badge status masing-masing. */
+.ops-shortcut.is-st-diterima { --st: #2F6FD6; --st-ink: #1252B3; --st-bg: #E8F1FD; }
+.ops-shortcut.is-st-diproses { --st: #C98A00; --st-ink: #8A5B00; --st-bg: #FFF4D6; }
+.ops-shortcut.is-st-siap { --st: #7C3AED; --st-ink: #6B32C4; --st-bg: #F1EAFE; }
+.ops-shortcut.is-st-selesai { --st: #22A06B; --st-ink: #1B6B33; --st-bg: #E3F6E8; }
+.ops-shortcut.is-st-dibatalkan { --st: #D64545; --st-ink: #C93B3B; --st-bg: #FDECEC; }
+.ops-shortcut[class*="is-st-"] { border-left: 3px solid var(--st); }
+.ops-shortcut[class*="is-st-"] .ops-shortcut-ico { background: var(--st-bg); color: var(--st-ink); }
+.ops-shortcut[class*="is-st-"] .ops-shortcut-count { background: var(--st); color: #fff; }
+.ops-shortcut[class*="is-st-"]::after { background: linear-gradient(120deg, transparent 30%, color-mix(in srgb, var(--st) 12%, transparent)); }
+.ops-shortcut[class*="is-st-"]:hover { border-color: color-mix(in srgb, var(--st) 45%, transparent); border-left-color: var(--st); }
+.ops-shortcut[class*="is-st-"]:hover .ops-shortcut-count { box-shadow: 0 0 0 3px color-mix(in srgb, var(--st) 20%, transparent); }
+.ops-shortcut[class*="is-st-"].is-active { border-color: var(--st); background: color-mix(in srgb, var(--st-bg) 55%, #fff); box-shadow: 0 0 0 3px color-mix(in srgb, var(--st) 18%, transparent); }
+.ops-shortcut[class*="is-st-"].is-active .ops-shortcut-ico { background: var(--st); color: #fff; }
