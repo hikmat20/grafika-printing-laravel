@@ -178,7 +178,7 @@ class ServiceController extends CrudController
             ['name' => 'weight_gram', 'label' => 'Berat per satuan (gram)', 'type' => 'number', 'rules' => ['nullable', 'integer', 'min:0', 'max:1000000'],
                 'placeholder' => '0',
                 'help' => 'Dipakai untuk menghitung ongkir. Isi 0 bila ingin memakai berat bawaan.'],
-            ['name' => 'image', 'label' => 'Gambar layanan', 'type' => 'image', 'rules' => ['nullable', 'max:255'],
+            ['name' => 'image', 'label' => 'Gambar layanan', 'type' => 'image', 'rules' => ['nullable', 'max:255'], 'square' => true,
                 'help' => 'Format JPG, PNG, WEBP, atau GIF. Maksimal 4 MB. Rasio ideal 4:3.'],
             ['name' => 'image_alt', 'label' => 'Teks alternatif gambar', 'type' => 'text', 'rules' => ['nullable', 'max:255'], 'full' => true,
                 'placeholder' => 'Contoh: Hasil cetak fotocopy A4',
