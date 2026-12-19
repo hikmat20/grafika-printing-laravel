@@ -120,6 +120,16 @@
                 @endif
             </div>
 
+            @php
+                // Setelah lunas/dikembalikan/batal, info pembayaran cukup tampil di timeline riwayat.
+                $showPaymentCard = ! $order->isCancelled() && ! $order->isPaid() && $order->payment_status !== 'refunded';
+                $proofUrl = $order->payment_proof
+                    ? (str_starts_with($order->payment_proof, 'storage/')
+                        ? img($order->payment_proof)
+                        : route('order.paymentProofFile', array_filter(['order' => $order, 'token' => $token ?: null, 'hp' => $token ? null : $phoneKey])))
+                    : null;
+            @endphp
+            @if($showPaymentCard)
             <div class="summary-card mt-3">
                 <div class="d-flex align-items-center justify-content-between gap-2">
                     <h3 class="h6 mb-0">Pembayaran</h3>
@@ -141,12 +151,7 @@
                         @endforeach
                     </ul>
 
-                    @if($order->payment_proof)
-                        @php
-                            $proofUrl = str_starts_with($order->payment_proof, 'storage/')
-                                ? img($order->payment_proof)
-                                : route('order.paymentProofFile', array_filter(['order' => $order, 'token' => $token ?: null, 'hp' => $token ? null : $phoneKey]));
-                        @endphp
+                    @if($proofUrl)
                         <p class="mb-1">Bukti pembayaran yang tersimpan:</p>
                         <a href="{{ $proofUrl }}" target="_blank" rel="noopener">
                             <img class="pay-proof" src="{{ $proofUrl }}" alt="Bukti pembayaran {{ $order->code }}">
@@ -184,33 +189,14 @@
                 @endif
 
             </div>
+            @endif
 
             @php
-                $artworks = $order->files->where('type', 'artwork');
                 $proofs = $order->files->where('type', 'proof');
                 $fileUrl = fn ($file) => route('order.files.show', array_filter([
                     'order' => $order, 'file' => $file, 'token' => $token ?: null, 'hp' => $token ? null : $phoneKey,
                 ]));
             @endphp
-
-            @if($order->files->isNotEmpty())
-                <div class="summary-card mt-3">
-                    <h3 class="h6">Berkas pesanan</h3>
-                    @foreach([['File desain Anda', $artworks], ['Proof dari admin', $proofs]] as [$groupTitle, $group])
-                        @if($group->isNotEmpty())
-                            <h4 class="h6 mt-3" style="font-size:.82rem">{{ $groupTitle }}</h4>
-                            <ul class="list-unstyled mb-0">
-                                @foreach($group as $file)
-                                    <li class="summary-row">
-                                        <a href="{{ $fileUrl($file) }}" target="_blank" rel="noopener">{{ $file->original_name }}@if($file->item) <small class="text-muted-x">· {{ $file->item->name }}</small>@endif</a>
-                                        <span class="text-muted-x">{{ $file->humanSize() }}</span>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        @endif
-                    @endforeach
-                </div>
-            @endif
 
             @if($order->proof_status)
                 <div class="summary-card mt-3">
@@ -220,7 +206,20 @@
                     </div>
 
                     @if($order->proof_status === 'pending')
-                        <p class="mt-2 mb-2">Periksa proof di atas. Setujui bila sudah sesuai, atau minta revisi dengan menjelaskan bagian yang perlu diubah.</p>
+                        <p class="mt-2 mb-2">Periksa file proof berikut. Setujui bila sudah sesuai, atau minta revisi dengan menjelaskan bagian yang perlu diubah.</p>
+                        @if($proofs->isNotEmpty())
+                            <ul class="order-timeline-files mb-2">
+                                @foreach($proofs->sortByDesc('created_at') as $file)
+                                    <li>
+                                        <a href="{{ $fileUrl($file) }}" target="_blank" rel="noopener">
+                                            <i data-lucide="{{ $file->isImage() ? 'file-image' : ($file->isPdf() ? 'file-text' : 'file') }}" class="i"></i>
+                                            <span class="order-timeline-file-name">{{ $file->original_name }}</span>
+                                            <small>{{ $file->humanSize() }}</small>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
                         <form class="pay-upload" method="post" action="{{ route('order.proof.respond', $order) }}">
                             @csrf
                             @if($token)<input type="hidden" name="token" value="{{ $token }}">@else<input type="hidden" name="hp" value="{{ $phoneKey }}">@endif
@@ -249,9 +248,11 @@
             @endif
 
             <div class="summary-card mt-3">
-                <h3 class="h6">Riwayat pesanan</h3>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <h3 class="h6 mb-0">Riwayat pesanan</h3>
+                    <span class="order-timeline-paystate">Pembayaran: {{ $order->paymentMethodLabel() }} <span class="pay-badge is-{{ $order->payment_status }}">{{ $order->paymentStatusLabel() }}</span></span>
+                </div>
                 @php
-                    $timeline = $order->logs->sortBy('created_at')->values();
                     // Ikon menurut jenis kejadian (kata kunci pada judul riwayat).
                     $timelineIcon = function (string $title): array {
                         $t = mb_strtolower($title);
@@ -271,19 +272,99 @@
                         };
                     };
                     $actorLabels = ['admin' => 'Admin', 'customer' => 'Anda', 'system' => 'Sistem'];
+
+                    $events = $order->logs->sortBy('created_at')->values()->map(fn ($log) => [
+                        'title' => $log->title, 'note' => $log->note, 'actor' => $log->actor, 'at' => $log->created_at,
+                        'files' => [], 'details' => [], 'image' => null,
+                    ])->all();
+                    // Kejadian dengan judul mengandung kata kunci yang waktunya paling dekat; buat baru bila tidak ada.
+                    $attach = function (array $keywords, $at, array $fallback) use (&$events) {
+                        $best = null; $bestDiff = PHP_INT_MAX;
+                        foreach ($events as $i => $event) {
+                            $title = mb_strtolower($event['title']);
+                            foreach ($keywords as $keyword) {
+                                if (str_contains($title, $keyword)) {
+                                    $diff = abs($event['at']->diffInSeconds($at));
+                                    if ($diff < $bestDiff && $diff <= 900) { $best = $i; $bestDiff = $diff; }
+                                }
+                            }
+                        }
+                        if ($best === null) {
+                            $events[] = $fallback + ['at' => $at, 'note' => null, 'files' => [], 'details' => [], 'image' => null];
+                            $best = array_key_last($events);
+                        }
+                        return $best;
+                    };
+                    // File desain pelanggan dan proof dari admin.
+                    foreach ($order->files->sortBy('created_at') as $file) {
+                        $isProof = $file->type === 'proof';
+                        $i = $attach($isProof ? ['proof dikirim'] : ['file desain'], $file->created_at,
+                            ['title' => $isProof ? 'Proof dikirim ke pelanggan' : 'File desain diunggah', 'actor' => $isProof ? 'admin' : 'customer']);
+                        $events[$i]['files'][] = $file;
+                    }
+                    // Bukti pembayaran pelanggan.
+                    if ($proofUrl) {
+                        $i = $attach(['bukti pembayaran diunggah'], $order->updated_at, ['title' => 'Bukti pembayaran diunggah', 'actor' => 'customer']);
+                        $events[$i]['image'] = $proofUrl;
+                        if ($order->payment_reference) { $events[$i]['details']['Referensi'] = $order->payment_reference; }
+                    }
+                    // Pembayaran terverifikasi.
+                    if ($order->isPaid()) {
+                        $at = $order->paid_at ?? $order->updated_at;
+                        $i = $attach(['pembayaran diverifikasi', 'pembayaran dummy diterima'], $at, ['title' => 'Pembayaran terverifikasi', 'actor' => 'admin']);
+                        $events[$i]['details'] = array_filter([
+                            'Metode' => $order->paymentMethodLabel(),
+                            'Referensi' => $order->payment_reference,
+                            'Terverifikasi' => $order->paid_at?->format('d M Y, H:i'),
+                        ]);
+                        $events[$i]['paid'] = true;
+                        // Catatan log berisi referensi yang sama: cukup tampil di rincian.
+                        if ($events[$i]['note'] === $order->payment_reference) { $events[$i]['note'] = null; }
+                    }
+                    usort($events, fn ($a, $b) => $a['at'] <=> $b['at']);
+                    $fileUrl = fn ($file) => route('order.files.show', array_filter([
+                        'order' => $order, 'file' => $file, 'token' => $token ?: null, 'hp' => $token ? null : $phoneKey,
+                    ]));
+                    $fileIcon = fn ($file) => $file->isImage() ? 'file-image' : ($file->isPdf() ? 'file-text' : 'file');
                 @endphp
                 <ol class="order-timeline">
-                    @forelse($timeline as $log)
-                        @php [$icon, $tone] = $timelineIcon($log->title); $isLatest = $loop->last; @endphp
+                    @forelse($events as $event)
+                        @php [$icon, $tone] = $timelineIcon($event['title']); $isLatest = $loop->last; @endphp
                         <li class="order-timeline-item {{ $tone }} {{ $isLatest ? 'is-latest' : '' }}">
                             <span class="order-timeline-marker" aria-hidden="true"><i data-lucide="{{ $icon }}" class="i"></i></span>
                             <div class="order-timeline-body">
                                 <div class="order-timeline-head">
-                                    <strong>{{ $log->title }}</strong>
-                                    @if($isLatest && $timeline->count() > 1)<span class="order-timeline-badge">Terbaru</span>@endif
+                                    <strong>{{ $event['title'] }}</strong>
+                                    @if(! empty($event['paid']))<span class="pay-badge is-paid">Lunas</span>@endif
+                                    @if($isLatest && count($events) > 1)<span class="order-timeline-badge">Terbaru</span>@endif
                                 </div>
-                                @if($log->note)<p>{{ $log->note }}</p>@endif
-                                <small><time datetime="{{ $log->created_at->toIso8601String() }}">{{ $log->created_at->format('d M Y, H:i') }}</time> · {{ $actorLabels[$log->actor] ?? $log->actor }}</small>
+                                @if($event['note'])<p>{{ $event['note'] }}</p>@endif
+                                @if($event['details'])
+                                    <dl class="order-timeline-details">
+                                        @foreach($event['details'] as $label => $value)
+                                            <div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>
+                                        @endforeach
+                                    </dl>
+                                @endif
+                                @if($event['files'])
+                                    <ul class="order-timeline-files">
+                                        @foreach($event['files'] as $file)
+                                            <li>
+                                                <a href="{{ $fileUrl($file) }}" target="_blank" rel="noopener">
+                                                    <i data-lucide="{{ $fileIcon($file) }}" class="i"></i>
+                                                    <span class="order-timeline-file-name">{{ $file->original_name }}@if($file->item) <small>· {{ $file->item->name }}</small>@endif</span>
+                                                    <small>{{ $file->humanSize() }}</small>
+                                                </a>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                                @if($event['image'])
+                                    <a class="order-timeline-proof" href="{{ $event['image'] }}" target="_blank" rel="noopener">
+                                        <img src="{{ $event['image'] }}" alt="Bukti pembayaran {{ $order->code }}" loading="lazy">
+                                    </a>
+                                @endif
+                                <small><time datetime="{{ $event['at']->toIso8601String() }}">{{ $event['at']->format('d M Y, H:i') }}</time> · {{ $actorLabels[$event['actor']] ?? $event['actor'] }}</small>
                             </div>
                         </li>
                     @empty
