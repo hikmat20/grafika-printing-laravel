@@ -950,3 +950,13 @@
 .ops-shortcut[class*="is-st-"]:hover .ops-shortcut-count { box-shadow: 0 0 0 3px color-mix(in srgb, var(--st) 20%, transparent); }
 .ops-shortcut[class*="is-st-"].is-active { border-color: var(--st); background: color-mix(in srgb, var(--st-bg) 55%, #fff); box-shadow: 0 0 0 3px color-mix(in srgb, var(--st) 18%, transparent); }
 .ops-shortcut[class*="is-st-"].is-active .ops-shortcut-ico { background: var(--st); color: #fff; }
+
+/* Status final (selesai/dibatalkan): kartu tindakan dikunci */
+.ops-status-locked { display: flex; gap: .65rem; padding: .75rem .85rem; border: 1px solid #CDEFD9; border-radius: 12px; background: #F1FAF4; }
+.ops-status-locked.is-cancelled { border-color: #F6CFCF; background: #FEF5F5; }
+.ops-status-locked-ico { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: #22A06B; color: #fff; }
+.ops-status-locked.is-cancelled .ops-status-locked-ico { background: #D64545; }
+.ops-status-locked-ico .i { width: 16px; height: 16px; }
+.ops-status-locked strong { display: block; color: #14532D; font-size: .86rem; }
+.ops-status-locked.is-cancelled strong { color: #9B2C2C; }
+.ops-status-locked p { margin: .15rem 0 0; color: var(--cr-muted); font-size: .78rem; line-height: 1.45; }

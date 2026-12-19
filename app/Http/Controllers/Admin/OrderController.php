@@ -119,6 +119,12 @@ class OrderController extends Controller
 
     public function update(Request $request, Order $order): RedirectResponse
     {
+        if ($order->isStatusFinal()) {
+            return back()->withErrors([
+                'status' => 'Pesanan sudah '.($order->isCancelled() ? 'dibatalkan' : 'selesai').'. Statusnya tidak dapat diubah lagi.',
+            ]);
+        }
+
         $data = $request->validate([
             'status' => ['required', Rule::in(array_keys(Order::STATUSES))],
             'resi' => ['nullable', 'string', 'max:80'],

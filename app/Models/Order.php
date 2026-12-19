@@ -184,6 +184,12 @@ class Order extends Model
         return $this->status === 'dibatalkan' || $this->cancelled_at !== null;
     }
 
+    /** Selesai atau dibatalkan adalah status akhir: tidak dapat diubah lagi. */
+    public function isStatusFinal(): bool
+    {
+        return $this->status === 'selesai' || $this->isCancelled();
+    }
+
     /**
      * Status yang boleh ditetapkan otomatis saat ini, beserta alasannya; null bila tidak ada.
      *  - Diterima → Sedang dikerjakan: sudah lunas (atau bayar di toko dan harga final dikonfirmasi)

@@ -391,44 +391,63 @@
                     </div>
                 </div>
                 <div class="ops-card-body">
-                    @if(! $order->isShipped() && ! $order->isCancelled() && in_array($order->status, ['diterima', 'diproses'], true))
-                        {{-- Satu klik saat cetakan selesai dan siap diambil pelanggan. --}}
-                        <form class="mb-2" method="post" action="{{ route('admin.orders.update', $order) }}">
+                    @if($order->isStatusFinal())
+                        {{-- Status akhir: selesai/dibatalkan tidak dapat diubah lagi. --}}
+                        <div class="ops-status-locked {{ $order->isCancelled() ? 'is-cancelled' : 'is-done' }}">
+                            <span class="ops-status-locked-ico" aria-hidden="true"><i data-lucide="{{ $order->isCancelled() ? 'ban' : 'lock' }}" class="i"></i></span>
+                            <div>
+                                <strong>Status final: {{ $order->isCancelled() ? 'Dibatalkan' : 'Selesai' }}</strong>
+                                <p>
+                                    @if($order->isCancelled())
+                                        Dibatalkan {{ $order->cancelled_at?->format('d M Y, H:i') }}.
+                                    @else
+                                        Selesai {{ ($order->completed_at ?? $order->updated_at)->format('d M Y, H:i') }}{{ $order->customer_confirmed_at ? ', dikonfirmasi pelanggan' : '' }}.
+                                    @endif
+                                    Status tidak dapat diubah lagi.
+                                </p>
+                            </div>
+                        </div>
+                        @error('status')<p class="crud-error mt-2 mb-0">{{ $message }}</p>@enderror
+                    @else
+                        @if(! $order->isShipped() && ! $order->isCancelled() && in_array($order->status, ['diterima', 'diproses'], true))
+                            {{-- Satu klik saat cetakan selesai dan siap diambil pelanggan. --}}
+                            <form class="mb-2" method="post" action="{{ route('admin.orders.update', $order) }}">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="status" value="siap">
+                                <button class="btn btn-ok w-100" type="submit"><i data-lucide="package-check" class="i"></i> Tandai siap diambil</button>
+                            </form>
+                        @endif
+                        <form method="post" action="{{ route('admin.orders.update', $order) }}">
                             @csrf @method('PATCH')
-                            <input type="hidden" name="status" value="siap">
-                            <button class="btn btn-ok w-100" type="submit"><i data-lucide="package-check" class="i"></i> Tandai siap diambil</button>
+
+                            <label class="crud-label" for="status">Status pesanan</label>
+                            <select class="crud-input mb-2" id="status" name="status">
+                                @foreach($statuses as $k => $label)
+                                    @continue($k === 'dibatalkan')
+                                    <option value="{{ $k }}" @selected($order->status === $k)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+
+                            @if($order->isShipped())
+                                <label class="crud-label" for="resi">Nomor resi</label>
+                                <input class="crud-input" id="resi" name="resi" value="{{ old('resi', $order->resi) }}" maxlength="80" placeholder="Contoh: JNE-0012345">
+                                @if(! $order->resi && in_array($order->status, ['diterima', 'diproses'], true))
+                                    <p class="crud-help mt-1">Saat resi disimpan, status otomatis menjadi "Siap diambil / dikirim".</p>
+                                @endif
+                                <div class="mb-2"></div>
+                            @endif
+
+                            <label class="crud-label" for="admin_note">Catatan untuk pelanggan (opsional)</label>
+                            <textarea class="crud-input mb-2" id="admin_note" name="admin_note" rows="2" maxlength="500" placeholder="Contoh: bahan sedang menunggu kiriman supplier">{{ old('admin_note') }}</textarea>
+
+                            <button class="btn btn-brand w-100" type="submit">
+                                <i data-lucide="save" class="i"></i> Simpan perubahan
+                            </button>
+                            <p class="crud-help mt-2 mb-0">
+                                Status juga berubah otomatis: lunas &rarr; dikerjakan, resi diisi &rarr; siap dikirim, diterima pelanggan &rarr; selesai. Perubahan dikabarkan ke pelanggan bila notifikasi aktif.
+                            </p>
                         </form>
                     @endif
-                    <form method="post" action="{{ route('admin.orders.update', $order) }}">
-                        @csrf @method('PATCH')
-
-                        <label class="crud-label" for="status">Status pesanan</label>
-                        <select class="crud-input mb-2" id="status" name="status">
-                            @foreach($statuses as $k => $label)
-                                @continue($k === 'dibatalkan')
-                                <option value="{{ $k }}" @selected($order->status === $k)>{{ $label }}</option>
-                            @endforeach
-                        </select>
-
-                        @if($order->isShipped())
-                            <label class="crud-label" for="resi">Nomor resi</label>
-                            <input class="crud-input" id="resi" name="resi" value="{{ old('resi', $order->resi) }}" maxlength="80" placeholder="Contoh: JNE-0012345">
-                            @if(! $order->resi && in_array($order->status, ['diterima', 'diproses'], true))
-                                <p class="crud-help mt-1">Saat resi disimpan, status otomatis menjadi "Siap diambil / dikirim".</p>
-                            @endif
-                            <div class="mb-2"></div>
-                        @endif
-
-                        <label class="crud-label" for="admin_note">Catatan untuk pelanggan (opsional)</label>
-                        <textarea class="crud-input mb-2" id="admin_note" name="admin_note" rows="2" maxlength="500" placeholder="Contoh: bahan sedang menunggu kiriman supplier">{{ old('admin_note') }}</textarea>
-
-                        <button class="btn btn-brand w-100" type="submit">
-                            <i data-lucide="save" class="i"></i> Simpan perubahan
-                        </button>
-                        <p class="crud-help mt-2 mb-0">
-                            Status juga berubah otomatis: lunas &rarr; dikerjakan, resi diisi &rarr; siap dikirim, diterima pelanggan &rarr; selesai. Perubahan dikabarkan ke pelanggan bila notifikasi aktif.
-                        </p>
-                    </form>
                 </div>
             </section>
 

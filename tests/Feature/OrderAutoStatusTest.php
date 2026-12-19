@@ -123,6 +123,23 @@ class OrderAutoStatusTest extends TestCase
         $this->assertSame('selesai', $order->refresh()->status);
     }
 
+    public function test_status_selesai_dan_dibatalkan_terkunci(): void
+    {
+        $this->actingAs($this->admin());
+
+        $done = $this->order(['status' => 'selesai', 'payment_status' => 'paid', 'completed_at' => now()]);
+        $this->get(route('admin.orders.show', $done))->assertOk()
+            ->assertSee('Status final: Selesai')
+            ->assertDontSee('Simpan perubahan');
+        $this->patch(route('admin.orders.update', $done), ['status' => 'diproses'])->assertSessionHasErrors('status');
+        $this->assertSame('selesai', $done->refresh()->status);
+
+        $cancelled = $this->order(['status' => 'dibatalkan', 'cancelled_at' => now()]);
+        $this->get(route('admin.orders.show', $cancelled))->assertOk()->assertSee('Status final: Dibatalkan');
+        $this->patch(route('admin.orders.update', $cancelled), ['status' => 'diterima'])->assertSessionHasErrors('status');
+        $this->assertSame('dibatalkan', $cancelled->refresh()->status);
+    }
+
     public function test_pesanan_batal_tidak_berubah_otomatis(): void
     {
         $order = $this->order(['status' => 'dibatalkan', 'cancelled_at' => now()]);
