@@ -751,7 +751,7 @@ main .h3, main .h4, main .h5 { font-family: var(--font-heading); font-weight: 70
 .cart-artwork-tr .cart-artwork { margin-top: 0; }
 /* Daftar file menyesuaikan panjang nama, maksimal sampai ujung baris */
 .cart-artwork-files { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
-.cart-artwork-files li { display: inline-flex; align-items: center; gap: .5rem; max-width: 100%; padding: .4rem .7rem; border: 1px solid var(--c-border); border-radius: 10px; background: var(--c-surface); font-size: .8rem; }
+.cart-artwork-files li { display: inline-flex; max-width: 100%; }
 .cart-artwork-file-name { min-width: 0; color: var(--c-text); font-weight: 600; overflow-wrap: anywhere; }
 @media (max-width: 991.98px) {
   /* HP/tablet: baris file desain menyambung ke kartu barang di atasnya */
@@ -765,3 +765,23 @@ main .h3, main .h4, main .h5 { font-family: var(--font-heading); font-weight: 70
 .cart-info.is-warning > .i { color: #B7791F; }
 .cart-info.is-warning strong { color: #8A5B13; }
 .cart-info.is-warning p { color: #6B4A12; }
+
+/* Baris file: tombol pratinjau untuk gambar & PDF */
+.cart-artwork-file { display: inline-flex; align-items: center; gap: .5rem; max-width: 100%; padding: .4rem .7rem; border: 1px solid var(--c-border); border-radius: 10px; background: var(--c-surface); color: inherit; font: inherit; font-size: .8rem; text-align: left; }
+button.cart-artwork-file { cursor: pointer; transition: border-color .15s, background-color .15s; }
+button.cart-artwork-file:hover { border-color: var(--c-primary); background: var(--c-primary-light); }
+button.cart-artwork-file:hover .cart-artwork-file-name { color: var(--c-primary); text-decoration: underline; }
+button.cart-artwork-file:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
+.cart-artwork-file .cart-artwork-eye { width: 16px; height: 16px; color: var(--c-muted); }
+
+/* Jendela pratinjau file desain */
+.file-preview { width: min(860px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 0; border: 0; border-radius: var(--r-card); background: var(--c-card); box-shadow: 0 24px 60px rgba(10, 20, 40, .35); }
+.file-preview::backdrop { background: rgba(13, 23, 40, .6); }
+.file-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem 1rem; border-bottom: 1px solid var(--c-border); }
+.file-preview-head strong { min-width: 0; overflow-wrap: anywhere; font-size: .95rem; }
+.file-preview-close { display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; border: 1px solid var(--c-border); border-radius: 50%; background: var(--c-card); color: var(--c-text); cursor: pointer; }
+.file-preview-close:hover { border-color: var(--c-primary); color: var(--c-primary); }
+.file-preview-body { display: grid; place-items: center; padding: 1rem; background: var(--c-surface); }
+.file-preview-body img { display: block; max-width: 100%; max-height: calc(100vh - 9rem); object-fit: contain; border-radius: 8px; background: #fff; }
+.file-preview.is-pdf .file-preview-body { padding: 0; }
+.file-preview-body iframe { display: block; width: 100%; height: calc(100vh - 9rem); border: 0; background: #fff; }

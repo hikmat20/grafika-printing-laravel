@@ -245,6 +245,13 @@
                     </div>
                 </div>
                 </form>
+                <dialog class="file-preview" data-file-preview aria-labelledby="file-preview-name">
+                    <div class="file-preview-head">
+                        <strong id="file-preview-name" data-file-preview-name></strong>
+                        <button type="button" class="file-preview-close" data-file-preview-close aria-label="Tutup pratinjau"><i data-lucide="x" class="i"></i></button>
+                    </div>
+                    <div class="file-preview-body" data-file-preview-body></div>
+                </dialog>
                 <noscript><style>[data-step="2"], [data-step="3"] { display: flex !important; } .checkout-steps, [data-step-go] { display: none !important; }</style></noscript>
             </div>
         @endif
@@ -418,12 +425,25 @@
   function showFiles(block) {
     var input = $('input[type=file]', block), list = $('[data-artwork-files]', block), count = (input.files || []).length;
     list.innerHTML = '';
-    Array.prototype.forEach.call(input.files || [], function (f) {
+    Array.prototype.forEach.call(input.files || [], function (f, index) {
       var li = document.createElement('li');
+      var canPreview = previewKind(f) !== '';
+      // Gambar dan PDF bisa dipratinjau: seluruh baris menjadi tombol.
+      var row = document.createElement(canPreview ? 'button' : 'span');
+      row.className = 'cart-artwork-file';
+      if (canPreview) {
+        row.type = 'button';
+        row.dataset.previewIndex = index;
+        row.title = 'Lihat ' + f.name;
+      } else {
+        row.title = 'Pratinjau tidak tersedia untuk file ini';
+      }
       var icon = document.createElement('i'); icon.className = 'i'; icon.setAttribute('data-lucide', fileIcon(f.name));
       var name = document.createElement('span'); name.className = 'cart-artwork-file-name'; name.textContent = f.name;
       var size = document.createElement('small'); size.textContent = sizeText(f.size);
-      li.append(icon, name, size); list.appendChild(li);
+      row.append(icon, name, size);
+      if (canPreview) { var eye = document.createElement('i'); eye.className = 'i cart-artwork-eye'; eye.setAttribute('data-lucide', 'eye'); row.appendChild(eye); }
+      li.appendChild(row); list.appendChild(li);
     });
     if (window.lucide) window.lucide.createIcons();
     list.hidden = !count;
@@ -433,6 +453,45 @@
     var err = $('[data-artwork-error]', block), problem = count ? artworkProblem(block) : '';
     err.textContent = problem; err.hidden = !problem;
   }
+  /* ---------- Pratinjau file desain yang dipilih ---------- */
+  var previewDialog = $('[data-file-preview]'), previewUrl = '';
+  function previewKind(file) {
+    if (/^image\/(jpeg|png|webp|gif)$/.test(file.type)) return 'image';
+    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return 'pdf';
+    return '';
+  }
+  function closePreview() {
+    if (previewDialog.open) previewDialog.close();
+  }
+  function openPreview(file) {
+    var body = $('[data-file-preview-body]', previewDialog), kind = previewKind(file);
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(file);
+    $('[data-file-preview-name]', previewDialog).textContent = file.name;
+    body.innerHTML = '';
+    var view = document.createElement(kind === 'image' ? 'img' : 'iframe');
+    view.src = previewUrl;
+    if (kind === 'image') view.alt = 'Pratinjau ' + file.name;
+    else view.title = 'Pratinjau ' + file.name;
+    body.appendChild(view);
+    previewDialog.classList.toggle('is-pdf', kind === 'pdf');
+    if (previewDialog.showModal) previewDialog.showModal(); else previewDialog.setAttribute('open', '');
+  }
+  flow.addEventListener('click', function (e) {
+    var trigger = e.target.closest('[data-preview-index]');
+    if (trigger) {
+      var input = $('input[type=file]', trigger.closest('[data-artwork-for]'));
+      var file = input.files && input.files[+trigger.dataset.previewIndex];
+      if (file) openPreview(file);
+      return;
+    }
+    if (e.target.closest('[data-file-preview-close]') || e.target === previewDialog) closePreview();
+  });
+  previewDialog.addEventListener('close', function () {
+    $('[data-file-preview-body]', previewDialog).innerHTML = '';
+    if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = ''; }
+  });
+
   // Barang terpilih yang wajib file desain harus sudah diunggah sebelum lanjut.
   function validArtwork() {
     var bad = null, total = 0;
