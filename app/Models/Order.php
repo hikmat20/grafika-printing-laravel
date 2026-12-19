@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Notifier;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -181,5 +182,56 @@ class Order extends Model
     public function isCancelled(): bool
     {
         return $this->status === 'dibatalkan' || $this->cancelled_at !== null;
+    }
+
+    /**
+     * Status yang boleh ditetapkan otomatis saat ini, beserta alasannya; null bila tidak ada.
+     *  - Diterima → Sedang dikerjakan: sudah lunas (atau bayar di toko dan harga final dikonfirmasi)
+     *    dan proof tidak sedang menunggu persetujuan/revisi.
+     *  - Siap → Selesai: pesanan ambil di toko yang dibayar tunai saat pengambilan.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    public function autoStatusTarget(): ?array
+    {
+        if ($this->isCancelled() || $this->status === 'selesai') {
+            return null;
+        }
+
+        if ($this->status === 'diterima' && in_array($this->proof_status, [null, 'approved'], true)) {
+            $proofNote = $this->proof_status === 'approved' ? ' dan proof sudah disetujui' : '';
+            if ($this->isPaid()) {
+                return ['diproses', 'Otomatis: pembayaran sudah diterima'.$proofNote.'.'];
+            }
+            if ($this->payment_method === 'cash' && $this->isPriceConfirmed()) {
+                return ['diproses', 'Otomatis: harga final dikonfirmasi'.$proofNote.', pembayaran di toko saat pengambilan.'];
+            }
+        }
+
+        if ($this->status === 'siap' && $this->payment_method === 'cash' && $this->isPaid() && ! $this->isShipped()) {
+            return ['selesai', 'Otomatis: dibayar di toko saat pengambilan.'];
+        }
+
+        return null;
+    }
+
+    /** Terapkan status otomatis bila syaratnya terpenuhi. Dicatat sebagai Sistem dan dikabarkan ke pelanggan. */
+    public function advanceStatus(): bool
+    {
+        $target = $this->autoStatusTarget();
+        if (! $target) {
+            return false;
+        }
+
+        [$status, $note] = $target;
+        $data = ['status' => $status];
+        if ($status === 'selesai' && ! $this->completed_at) {
+            $data['completed_at'] = now();
+        }
+        $this->update($data);
+        $this->addLog('Status: '.$this->statusLabel(), $note, 'system', null, $status);
+        Notifier::orderStatus($this);
+
+        return true;
     }
 }

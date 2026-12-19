@@ -132,12 +132,22 @@ class OrderController extends Controller
 
         $oldStatus = $order->status;
         $oldResi = $order->resi;
+        // Nomor resi pertama kali diisi pada pesanan kirim → otomatis "Siap diambil / dikirim"
+        // (kecuali admin sendiri memilih status lain pada saat yang sama).
+        $autoShipped = $order->isShipped() && blank($oldResi) && filled($data['resi'] ?? null)
+            && $data['status'] === $oldStatus && in_array($oldStatus, ['diterima', 'diproses'], true);
+        if ($autoShipped) {
+            $data['status'] = 'siap';
+        }
         if (($data['status'] ?? null) === 'selesai' && ! $order->completed_at) {
             $data['completed_at'] = now();
         }
         $order->update($data);
 
         if ($order->status !== $oldStatus) {
+            if ($autoShipped) {
+                $note = trim('Otomatis: nomor resi '.$order->resi.' diisi. '.($note ?? ''));
+            }
             $order->addLog('Status: '.$order->statusLabel(), $note, 'admin', auth()->id(), $order->status);
         } elseif ($order->resi !== $oldResi) {
             $order->addLog('Nomor resi diperbarui', $order->resi, 'admin', auth()->id());
@@ -147,7 +157,9 @@ class OrderController extends Controller
             Notifier::orderStatus($order);
         }
 
-        return back()->with('status', 'Status pesanan diperbarui.');
+        return back()->with('status', $autoShipped
+            ? 'Nomor resi disimpan. Status otomatis menjadi "'.$order->statusLabel().'".'
+            : 'Status pesanan diperbarui.');
     }
 
     /** Admin menyesuaikan harga final (mis. biaya tambahan bahan atau diskon). */
@@ -176,6 +188,7 @@ class OrderController extends Controller
             auth()->id(),
         );
         Notifier::priceAdjusted($order);
+        $order->advanceStatus();
 
         return back()->with('status', 'Total pesanan diperbarui.');
     }
@@ -193,6 +206,7 @@ class OrderController extends Controller
         $order->update(['price_confirmed_at' => now()]);
         $order->addLog('Harga final dikonfirmasi', 'Total final '.$order->total.' dikonfirmasi admin tanpa perubahan.', 'admin', auth()->id());
         Notifier::priceConfirmed($order);
+        $order->advanceStatus();
 
         return back()->with('status', 'Harga final dikonfirmasi. Pelanggan sudah dapat membayar.');
     }
@@ -213,8 +227,9 @@ class OrderController extends Controller
             ]);
             $order->addLog('Pembayaran diverifikasi', $order->payment_reference, 'admin', auth()->id());
             Notifier::paymentStatus($order, true);
+            $advanced = $order->advanceStatus();
 
-            return back()->with('status', 'Pembayaran ditandai lunas.');
+            return back()->with('status', 'Pembayaran ditandai lunas.'.($advanced ? ' Status otomatis menjadi "'.$order->statusLabel().'".' : ''));
         }
 
         $order->update(['payment_status' => 'unpaid', 'paid_at' => null]);

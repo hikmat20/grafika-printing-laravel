@@ -931,3 +931,7 @@
     .ops-order { grid-template-columns: 1fr; }
 }
 .ops-order .ops-sub.text-success, .ops-order .ops-sub.text-muted-x { font-size: .82rem; }
+
+/* Tombol hijau "Tandai siap diambil" */
+.crud-page .btn-ok { border: 1px solid #1E8E5A; background: #22A06B; color: #fff; }
+.crud-page .btn-ok:hover { background: #1B8A5B; color: #fff; }

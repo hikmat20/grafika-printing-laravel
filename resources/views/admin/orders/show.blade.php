@@ -391,6 +391,14 @@
                     </div>
                 </div>
                 <div class="ops-card-body">
+                    @if(! $order->isShipped() && ! $order->isCancelled() && in_array($order->status, ['diterima', 'diproses'], true))
+                        {{-- Satu klik saat cetakan selesai dan siap diambil pelanggan. --}}
+                        <form class="mb-2" method="post" action="{{ route('admin.orders.update', $order) }}">
+                            @csrf @method('PATCH')
+                            <input type="hidden" name="status" value="siap">
+                            <button class="btn btn-ok w-100" type="submit"><i data-lucide="package-check" class="i"></i> Tandai siap diambil</button>
+                        </form>
+                    @endif
                     <form method="post" action="{{ route('admin.orders.update', $order) }}">
                         @csrf @method('PATCH')
 
@@ -404,7 +412,11 @@
 
                         @if($order->isShipped())
                             <label class="crud-label" for="resi">Nomor resi</label>
-                            <input class="crud-input mb-2" id="resi" name="resi" value="{{ old('resi', $order->resi) }}" maxlength="80" placeholder="Contoh: JNE-0012345">
+                            <input class="crud-input" id="resi" name="resi" value="{{ old('resi', $order->resi) }}" maxlength="80" placeholder="Contoh: JNE-0012345">
+                            @if(! $order->resi && in_array($order->status, ['diterima', 'diproses'], true))
+                                <p class="crud-help mt-1">Saat resi disimpan, status otomatis menjadi "Siap diambil / dikirim".</p>
+                            @endif
+                            <div class="mb-2"></div>
                         @endif
 
                         <label class="crud-label" for="admin_note">Catatan untuk pelanggan (opsional)</label>
@@ -414,7 +426,7 @@
                             <i data-lucide="save" class="i"></i> Simpan perubahan
                         </button>
                         <p class="crud-help mt-2 mb-0">
-                            Perubahan status/resi dikabarkan ke pelanggan lewat WhatsApp bila notifikasi aktif.
+                            Status juga berubah otomatis: lunas &rarr; dikerjakan, resi diisi &rarr; siap dikirim, diterima pelanggan &rarr; selesai. Perubahan dikabarkan ke pelanggan bila notifikasi aktif.
                         </p>
                     </form>
                 </div>

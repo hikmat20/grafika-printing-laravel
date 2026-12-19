@@ -343,6 +343,7 @@ class OrderController extends Controller
             $order->update(['proof_status' => 'approved', 'proof_note' => null, 'proof_approved_at' => now()]);
             $order->addLog('Proof disetujui pelanggan', null, 'customer');
             Notifier::proofResponse($order, true);
+            $order->advanceStatus();
         } else {
             $order->update(['proof_status' => 'revision', 'proof_note' => $data['note']]);
             $order->addLog('Pelanggan meminta revisi proof', $data['note'], 'customer');
@@ -375,6 +376,7 @@ class OrderController extends Controller
         ]);
         $order->addLog('Pembayaran dummy diterima', 'Simulasi API development.', 'system');
         Notifier::paymentStatus($order, true);
+        $order->advanceStatus();
 
         return back()->with('status', 'Pembayaran dummy berhasil disimulasikan.');
     }
