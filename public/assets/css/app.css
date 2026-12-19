@@ -450,8 +450,14 @@ body.admin { background: #F4F6FA; font-family: var(--font); color: var(--c-text)
 .track-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 46px; height: 46px; border: 2px solid var(--c-border); border-radius: 50%; background: var(--c-card); color: var(--c-muted); transition: background-color .2s, border-color .2s; }
 .track-dot .i { width: 21px; height: 21px; }
 .track-step.is-done .track-dot { border-color: var(--c-primary); background: var(--c-primary); color: #fff; }
-.track-step.is-current .track-dot { border-color: var(--c-accent); background: var(--c-accent); color: var(--c-on-accent); box-shadow: 0 0 0 5px var(--c-accent-tint); animation: track-pulse 2.4s ease-out infinite; }
-@keyframes track-pulse { 0% { box-shadow: 0 0 0 0 var(--c-accent-tint); } 60% { box-shadow: 0 0 0 9px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.track-step.is-current .track-dot { border-color: var(--c-accent); background: var(--c-accent); color: var(--c-on-accent); box-shadow: 0 0 0 5px var(--c-accent-tint); animation: track-pulse 3s ease-out infinite; }
+/* Langkah aktif berdenyut setiap 3 detik: cincin oranye mengembang lalu memudar, ikon sedikit membesar. */
+@keyframes track-pulse {
+  0% { box-shadow: 0 0 0 5px var(--c-accent-tint), 0 0 0 0 color-mix(in srgb, var(--c-accent) 60%, transparent); transform: scale(1); }
+  12% { transform: scale(1.08); }
+  45% { box-shadow: 0 0 0 5px var(--c-accent-tint), 0 0 0 16px color-mix(in srgb, var(--c-accent) 0%, transparent); transform: scale(1); }
+  100% { box-shadow: 0 0 0 5px var(--c-accent-tint), 0 0 0 16px transparent; transform: scale(1); }
+}
 .track-label { margin-top: .2rem; color: var(--c-muted); font-size: .84rem; font-weight: 700; line-height: 1.25; }
 .track-step.is-done .track-label, .track-step.is-current .track-label { color: var(--c-text); }
 .track-state { color: var(--c-muted); font-size: .7rem; }
