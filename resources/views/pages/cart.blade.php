@@ -7,9 +7,9 @@
     $selectedKeys = old('items', $lines->pluck('key')->all());
     // Bila checkout gagal divalidasi, buka langkah yang berisi kesalahan (pembayaran = 3, lainnya = 2).
     $errorKeys = array_keys($errors->getMessages());
-    $startStep = ! $errors->any() || $errors->has('cart') ? 1
+    $artworkError = collect($errorKeys)->contains(fn ($k) => str_starts_with($k, 'artwork'));
+    $startStep = ! $errors->any() || $errors->has('cart') || $artworkError ? 1
         : (array_diff($errorKeys, ['payment_method', 'note']) ? 2 : 3);
-    $artworkLines = $lines->filter(fn ($l) => $l->service->artworkMode() !== 'none');
     $artworkLabels = ['optional' => 'File desain opsional', 'required' => 'File desain wajib'];
 @endphp
 @include('partials.page-head', ['current' => 'Keranjang', 'heading' => data_get($pt, 'title', 'Keranjang'), 'lead' => data_get($pt, 'lead')])
@@ -53,7 +53,20 @@
                                             <div class="cart-item-info"><a href="{{ route('services.show', $l->service) }}"><strong>{{ $l->service->name }}</strong></a>
                                                 @if($l->options)<p class="cart-opts">{{ collect($l->options)->map(fn ($v, $k) => "$k: $v")->implode(' • ') }}</p>@endif
                                                 @isset($artworkLabels[$l->service->artworkMode()])
-                                                    <span class="cart-artwork-tag is-{{ $l->service->artworkMode() }}"><i data-lucide="paperclip" class="i"></i> {{ $artworkLabels[$l->service->artworkMode()] }}</span>
+                                                    @php $required = $l->service->artworkMode() === 'required'; @endphp
+                                                    {{-- File desain per barang; terhubung ke form checkout lewat atribut form. --}}
+                                                    <div class="cart-artwork" data-artwork-for="{{ $l->key }}" data-artwork-required="{{ $required ? '1' : '0' }}">
+                                                        <div class="cart-artwork-row">
+                                                            <label class="cart-artwork-btn" for="artwork-{{ $l->key }}"><i data-lucide="upload" class="i"></i><span>{{ $required ? 'Unggah file desain' : 'Unggah file desain (opsional)' }}</span></label>
+                                                            <input class="cart-artwork-input" type="file" multiple id="artwork-{{ $l->key }}" name="artwork[{{ $l->key }}][]" form="checkout-form"
+                                                                   accept=".pdf,.jpg,.jpeg,.png,.webp,.ai,.cdr,.psd,.zip" aria-label="File desain {{ $l->service->name }}">
+                                                            <span class="cart-artwork-tag is-{{ $l->service->artworkMode() }}">{{ $required ? 'Wajib' : 'Opsional' }}</span>
+                                                        </div>
+                                                        <ul class="cart-artwork-files" data-artwork-files hidden></ul>
+                                                        <input class="form-control form-control-sm cart-artwork-note" name="artwork_note[{{ $l->key }}]" form="checkout-form" maxlength="500"
+                                                               value="{{ old('artwork_note.'.$l->key) }}" placeholder="Catatan file (opsional), mis. Pantone 286 C" aria-label="Catatan file desain {{ $l->service->name }}">
+                                                        <p class="field-error mb-0" data-artwork-error @unless($errors->has('artwork.'.$l->key) || $errors->has('artwork.'.$l->key.'.*')) hidden @endunless>{{ $errors->first('artwork.'.$l->key) ?: $errors->first('artwork.'.$l->key.'.*') }}</p>
+                                                    </div>
                                                 @endisset
                                             </div>
                                             <span class="cart-item-price">{{ rupiah($l->unit_price) }} <small>/ {{ $l->service->unit }}</small></span>
@@ -85,6 +98,9 @@
                             <p class="form-note">Harga masih estimasi. Ongkir dihitung di langkah berikutnya.</p>
                             <button class="btn btn-brand btn-lg w-100" type="button" data-step-go="2">Lanjut isi data pemesan <i data-lucide="arrow-right" class="i"></i></button>
                             <p class="field-error mb-0 mt-2" data-select-error hidden>Pilih minimal satu barang.</p>
+                            <p class="field-error mb-0 mt-2" data-artwork-summary-error hidden></p>
+                            @error('artwork')<p class="field-error mb-0 mt-2">{{ $message }}</p>@enderror
+                            <p class="form-note mt-2 mb-0">File desain: PDF, JPG, PNG, WEBP, AI, CDR, PSD, atau ZIP. Maks. 5 file per layanan, 5 MB per file, total 20 MB.</p>
                         </div>
                     </div>
                 </div>
@@ -155,30 +171,6 @@
                             </div>
                         </div>
 
-                        @if($artworkLines->isNotEmpty())
-                            <div class="summary-card checkout-card mt-3" data-artwork-card>
-                                <h2 class="h5 mb-1">File desain</h2>
-                                <p class="form-note mt-0">PDF, JPG, PNG, WEBP, AI, CDR, PSD, atau ZIP. Maks. 5 file per layanan, 5 MB per file, total 20 MB.</p>
-                                @error('artwork')<div class="field-error mb-2">{{ $message }}</div>@enderror
-                                @foreach($artworkLines as $l)
-                                    @php $required = $l->service->artworkMode() === 'required'; @endphp
-                                    <div class="artwork-item" data-artwork-for="{{ $l->key }}" data-artwork-required="{{ $required ? '1' : '0' }}">
-                                        <div class="artwork-item-head">
-                                            <strong>{{ $l->service->name }}</strong>
-                                            @if($l->options)<small class="text-muted-x">{{ collect($l->options)->implode(' • ') }}</small>@endif
-                                            <span class="cart-artwork-tag is-{{ $required ? 'required' : 'optional' }}">{{ $required ? 'Wajib' : 'Opsional' }}</span>
-                                        </div>
-                                        <input class="form-control" type="file" multiple name="artwork[{{ $l->key }}][]" id="artwork-{{ $l->key }}"
-                                               accept=".pdf,.jpg,.jpeg,.png,.webp,.ai,.cdr,.psd,.zip" aria-label="File desain {{ $l->service->name }}"
-                                               @if($required) required @endif>
-                                        <input class="form-control mt-2" name="artwork_note[{{ $l->key }}]" maxlength="500" value="{{ old('artwork_note.'.$l->key) }}"
-                                               placeholder="Catatan file (opsional), mis. warna biru Pantone 286 C" aria-label="Catatan file desain {{ $l->service->name }}">
-                                        @error('artwork.'.$l->key)<div class="field-error">{{ $message }}</div>@enderror
-                                        @error('artwork.'.$l->key.'.*')<div class="field-error">{{ $message }}</div>@enderror
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
 
                     </div>
 
@@ -283,16 +275,11 @@
       });
     });
     var keys = chosen.map(function (r) { return r.dataset.cartLine; });
-    var anyArtwork = false;
     $$('[data-artwork-for]').forEach(function (block) {
       var on = keys.indexOf(block.dataset.artworkFor) !== -1;
-      block.hidden = !on; anyArtwork = anyArtwork || on;
-      $$('input', block).forEach(function (input) {
-        input.disabled = !on; // tidak terkirim bila barangnya tidak dipilih
-        if (input.type === 'file') input.required = on && block.dataset.artworkRequired === '1';
-      });
+      block.hidden = !on;
+      $$('input', block).forEach(function (input) { input.disabled = !on; }); // tidak terkirim bila barangnya tidak dipilih
     });
-    var card = $('[data-artwork-card]'); if (card) card.hidden = !anyArtwork;
     totals();
     if ($('#region').value) { clearTimeout(quoteTimer); quoteTimer = setTimeout(loadQuotes, 250); }
   }
@@ -379,8 +366,56 @@
     $$('[data-sum-payment]').forEach(function (el) { el.textContent = p ? p.nextElementSibling.firstChild.textContent.trim() : '—'; });
   }
 
+  /* ---------- File desain di langkah 1 ---------- */
+  var MAX_FILES = 5, MAX_BYTES = 5 * 1024 * 1024, MAX_TOTAL = 20 * 1024 * 1024;
+  function artworkProblem(block) {
+    var files = Array.prototype.slice.call($('input[type=file]', block).files || []);
+    if (!files.length) return block.dataset.artworkRequired === '1' ? 'File desain untuk layanan ini wajib diunggah.' : '';
+    if (files.length > MAX_FILES) return 'Maksimal ' + MAX_FILES + ' file per layanan.';
+    if (files.some(function (f) { return f.size > MAX_BYTES; })) return 'Ukuran tiap file maksimal 5 MB.';
+    return '';
+  }
+  function sizeText(bytes) {
+    return bytes >= 1048576 ? (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+  }
+  function showFiles(block) {
+    var input = $('input[type=file]', block), list = $('[data-artwork-files]', block), count = (input.files || []).length;
+    list.innerHTML = '';
+    Array.prototype.forEach.call(input.files || [], function (f) {
+      var li = document.createElement('li');
+      li.textContent = f.name + ' · ' + sizeText(f.size);
+      list.appendChild(li);
+    });
+    list.hidden = !count;
+    $('.cart-artwork-btn span', block).textContent = count ? 'Ganti file (' + count + ')'
+      : (block.dataset.artworkRequired === '1' ? 'Unggah file desain' : 'Unggah file desain (opsional)');
+    block.classList.toggle('is-filled', count > 0);
+    var err = $('[data-artwork-error]', block), problem = count ? artworkProblem(block) : '';
+    err.textContent = problem; err.hidden = !problem;
+  }
+  // Barang terpilih yang wajib file desain harus sudah diunggah sebelum lanjut.
+  function validArtwork() {
+    var bad = null, total = 0;
+    $$('[data-artwork-for]:not([hidden])').forEach(function (block) {
+      var problem = artworkProblem(block), err = $('[data-artwork-error]', block);
+      err.textContent = problem; err.hidden = !problem;
+      if (problem && !bad) bad = block;
+      Array.prototype.forEach.call($('input[type=file]', block).files || [], function (f) { total += f.size; });
+    });
+    var summary = $('[data-artwork-summary-error]');
+    summary.textContent = bad ? 'Lengkapi file desain yang wajib sebelum lanjut.' : (total > MAX_TOTAL ? 'Total ukuran file desain maksimal 20 MB.' : '');
+    summary.hidden = !summary.textContent;
+    if (bad) { bad.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    return !bad && total <= MAX_TOTAL;
+  }
+  flow.addEventListener('change', function (e) {
+    var block = e.target.closest('[data-artwork-for]');
+    if (block && e.target.type === 'file') { showFiles(block); if (!$('[data-artwork-summary-error]').hidden) validArtwork(); }
+  });
+
   function goStep(n, scroll) {
     if (n >= 2 && !selectedRows().length) { $('[data-select-error]').hidden = false; n = 1; }
+    if (n >= 2 && current === 1 && !validArtwork()) return;
     if (n === 3 && current === 2 && !validDetails()) return;
     if (n === 3) { fillRecap(); paymentLabel(); }
     current = n;
