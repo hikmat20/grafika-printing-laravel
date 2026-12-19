@@ -440,6 +440,26 @@ class AdminTest extends TestCase
         ])->assertSessionHasErrors('variants');
     }
 
+    public function test_harga_mulai_mengikuti_varian_termurah_yang_sudah_berharga(): void
+    {
+        $this->actingAs($this->admin());
+        $variants = json_encode([
+            'dimensions' => [['label' => 'Ukuran', 'choices' => ['S', 'M', 'L']]],
+            'combinations' => [
+                ['values' => ['Ukuran' => 'S'], 'price' => 0, 'note' => ''],
+                ['values' => ['Ukuran' => 'M'], 'price' => 25000, 'note' => ''],
+                ['values' => ['Ukuran' => 'L'], 'price' => 18000, 'note' => ''],
+            ],
+        ]);
+        $this->post('/admin/services', [
+            'name' => 'Varian Sebagian', 'category_id' => Category::first()->id, 'price_from' => 99999, 'unit' => 'pcs',
+            'is_active' => 1, 'variants' => $variants,
+        ])->assertRedirect('/admin/services');
+
+        // Angka yang diketik diabaikan; Rp 0 tidak dihitung.
+        $this->assertSame(18000, Service::where('slug', 'varian-sebagian')->value('price_from'));
+    }
+
     public function test_ubah_status_pesanan(): void
     {
         $order = Order::create(['code' => 'SC-TEST-0001', 'customer_name' => 'A', 'customer_phone' => '0812345678', 'total' => 1000]);

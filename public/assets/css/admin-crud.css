@@ -1937,3 +1937,9 @@ textarea.crud-input { min-height: 96px; resize: vertical; }
     .crud-story-preview { max-height: 230px; aspect-ratio: 16 / 9; }
 }
 
+
+/* Kolom yang terisi otomatis (mis. harga mulai dari varian termurah) */
+.crud-field.is-auto .crud-input { background: #F3F6FB; color: var(--cr-primary-dark); font-weight: 700; cursor: not-allowed; }
+.crud-auto-note { display: flex; align-items: center; gap: .35rem; margin: 0; color: var(--cr-primary); font-size: .74rem; font-weight: 600; }
+.crud-auto-note[hidden] { display: none; }
+.crud-auto-note .i { width: 13px; height: 13px; }

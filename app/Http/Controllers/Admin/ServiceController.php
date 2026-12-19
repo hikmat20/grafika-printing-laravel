@@ -168,7 +168,7 @@ class ServiceController extends CrudController
                 'help' => 'Tampil di bagian “Tentang layanan ini” pada halaman detail. Baris kosong memisahkan paragraf baru.'],
             ['name' => 'price_from', 'label' => 'Harga mulai dari (Rp)', 'type' => 'number', 'rules' => ['required', 'integer', 'min:0'],
                 'placeholder' => '500',
-                'help' => 'Harga terendah per satuan. Bisa diperbarui kapan saja.'],
+                'help' => 'Harga terendah per satuan. Jika layanan memakai varian, terisi otomatis dari harga varian termurah.'],
             ['name' => 'unit', 'label' => 'Satuan', 'type' => 'text', 'rules' => ['required', 'max:40'],
                 'placeholder' => 'lembar, pcs, m2, buku',
                 'help' => 'Satuan yang dipakai saat pembeli memesan.'],
@@ -315,8 +315,10 @@ class ServiceController extends CrudController
     protected function normalizeFormData(array $data, Model $record): array
     {
         $variants = $data['variants'] ?? [];
-        if (! empty($variants['combinations'])) {
-            $data['price_from'] = min(array_column($variants['combinations'], 'price'));
+        // Harga mulai = varian termurah yang sudah diberi harga (Rp 0 diabaikan agar kartu tidak menampilkan "Mulai dari Rp 0").
+        $priced = array_filter(array_column($variants['combinations'] ?? [], 'price'), fn ($price) => (int) $price > 0);
+        if ($priced) {
+            $data['price_from'] = min($priced);
         }
 
         return $data;

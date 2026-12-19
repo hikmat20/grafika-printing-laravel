@@ -2509,6 +2509,56 @@
         } catch (e) { return []; }
     }
 
+    /* ---------- Harga mulai otomatis dari varian termurah (form layanan) ---------- */
+    var priceFromField = document.querySelector('[data-field-name="price_from"]');
+    var priceFromInput = priceFromField ? priceFromField.querySelector('input[name="price_from"]') : null;
+    if (priceFromInput && document.querySelector('[data-field-name="variants"]')) {
+        var priceFromNote = document.createElement('p');
+        priceFromNote.className = 'crud-auto-note';
+        priceFromNote.hidden = true;
+        priceFromInput.insertAdjacentElement('afterend', priceFromNote);
+        var manualPriceFrom = priceFromInput.value;
+
+        // Sama dengan ServiceController::normalizeFormData(): termurah dari kombinasi yang harganya > 0.
+        var syncPriceFrom = function () {
+            var variants = parseJsonField('variants', []);
+            var prices = variants && Array.isArray(variants.combinations)
+                ? variants.combinations.map(function (c) { return parseInt(c.price, 10) || 0; }).filter(function (p) { return p > 0; })
+                : [];
+            var locked = prices.length > 0;
+            if (locked) {
+                priceFromInput.readOnly = true; // kunci dulu agar angka otomatis tidak dianggap isian manual
+                var cheapest = String(Math.min.apply(null, prices));
+                if (priceFromInput.value !== cheapest) {
+                    priceFromInput.value = cheapest;
+                    priceFromInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                priceFromNote.innerHTML = '';
+                var icon = document.createElement('i');
+                icon.setAttribute('data-lucide', 'lock');
+                icon.className = 'i';
+                priceFromNote.append(icon, document.createTextNode(' Otomatis dari harga varian termurah. Ubah harga di tabel varian di bawah.'));
+                if (window.lucide) { window.lucide.createIcons(); }
+            } else if (priceFromInput.readOnly) {
+                priceFromInput.value = manualPriceFrom;
+            }
+            if (!locked) { manualPriceFrom = priceFromInput.value; }
+            priceFromInput.readOnly = locked;
+            priceFromField.classList.toggle('is-auto', locked);
+            priceFromNote.hidden = !locked;
+        };
+
+        if (form) {
+            form.addEventListener('input', function (event) {
+                if (event.target !== priceFromInput) { syncPriceFrom(); }
+                else if (!priceFromInput.readOnly) { manualPriceFrom = priceFromInput.value; }
+            });
+            form.addEventListener('change', syncPriceFrom);
+            form.addEventListener('click', function () { window.setTimeout(syncPriceFrom, 0); });
+        }
+        syncPriceFrom();
+    }
+
     /* ---------- Peringatan konsistensi harga: tabel tampilan vs hitungan keranjang ---------- */
     var priceAlert = $('[data-price-alert]');
     if (priceAlert) {
@@ -2554,9 +2604,9 @@
                 if (manualRows.length) {
                     messages.push('Layanan ini memakai varian. Tabel harga manual lama tidak dipakai di halaman maupun keranjang — hapus/abaikan data tabel manual tersebut agar tidak membingungkan.');
                 }
-                var cheapest = Math.min.apply(null, variantPrices);
-                if (base && base !== cheapest) {
-                    messages.push('Harga mulai ' + rupiah(base) + ' berbeda dari varian termurah ' + rupiah(cheapest) + '. Saat disimpan, harga mulai mengikuti varian termurah.');
+                var unpriced = variants.combinations.filter(function (c) { return !(parseInt(c.price, 10) > 0); }).length;
+                if (unpriced) {
+                    messages.push(unpriced + ' kombinasi varian belum diberi harga (Rp 0). Kombinasi ini tidak dihitung sebagai harga mulai, tetapi pembeli tetap bisa memilihnya dengan harga Rp 0 — isi harganya sebelum disimpan.');
                 }
             } else if (manualRows.length) {
                 var rowPrices = uniqueSorted(manualRows.map(function (r) { return parseInt(r.price, 10) || 0; }));
