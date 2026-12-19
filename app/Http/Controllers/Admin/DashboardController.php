@@ -73,6 +73,9 @@ class DashboardController extends Controller
         return view('admin.dashboard', [
             'orderCount' => Order::count(),
             'newOrders' => (int) ($statusCounts['diterima'] ?? 0),
+            // Menunggu pembayaran: pesanan berjalan yang belum lunas (belum bayar atau bukti menunggu verifikasi).
+            'awaitingPayment' => Order::whereNotIn('status', ['selesai', 'dibatalkan'])->whereIn('payment_status', ['unpaid', 'pending'])->count(),
+            'pendingPayments' => Order::whereNotIn('status', ['selesai', 'dibatalkan'])->where('payment_status', 'pending')->count(),
             'processingOrders' => (int) ($statusCounts['diproses'] ?? 0),
             'readyOrders' => (int) ($statusCounts['siap'] ?? 0),
             'doneOrders' => (int) ($statusCounts['selesai'] ?? 0),

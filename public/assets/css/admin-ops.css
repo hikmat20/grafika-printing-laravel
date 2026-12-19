@@ -150,6 +150,25 @@
 .ops-shortcut.is-accent .ops-shortcut-ico { background: #FFF4D6; color: #8A5B00; }
 .ops-shortcut.is-danger .ops-shortcut-ico { background: #FDECEC; color: var(--cr-danger); }
 .ops-shortcut.is-ok .ops-shortcut-ico { background: #E3F6E8; color: var(--ops-ok); }
+.ops-shortcut.is-new .ops-shortcut-ico { background: var(--cr-primary); color: #fff; }
+.ops-shortcut.is-new { border-color: color-mix(in srgb, var(--cr-primary) 40%, transparent); }
+.ops-shortcut.is-warn .ops-shortcut-ico { background: #FFF1E0; color: #B25E00; }
+.ops-shortcut.is-warn .ops-shortcut-count { background: #E07B00; }
+/* Pesanan baru: denyut setiap 5 detik selama masih ada pesanan baru. */
+.ops-shortcut.is-pulse { overflow: visible; animation: ops-card-pulse 5s ease-out infinite; }
+.ops-shortcut.is-pulse .ops-shortcut-count { animation: ops-count-pulse 5s ease-out infinite; }
+@keyframes ops-card-pulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cr-primary) 45%, transparent); }
+    14% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--cr-primary) 0%, transparent); }
+    100% { box-shadow: 0 0 0 0 transparent; }
+}
+@keyframes ops-count-pulse {
+    0%, 14%, 100% { transform: scale(1); }
+    6% { transform: scale(1.18); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ops-shortcut.is-pulse, .ops-shortcut.is-pulse .ops-shortcut-count { animation: none; }
+}
 
 .ops-shortcut-body { min-width: 0; display: grid; gap: .05rem; }
 .ops-shortcut-body strong {

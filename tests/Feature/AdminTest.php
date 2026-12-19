@@ -461,6 +461,26 @@ class AdminTest extends TestCase
         $this->assertSame(18000, Service::where('slug', 'varian-sebagian')->value('price_from'));
     }
 
+    public function test_dashboard_pintasan_urut_alur_pesanan_dan_pesanan_baru_berdenyut(): void
+    {
+        $this->actingAs($this->admin());
+        Order::query()->delete();
+
+        $html = $this->get('/admin')->assertOk()->assertDontSee('is-pulse', false)->getContent();
+        $titles = ['Pesanan baru', 'Menunggu pembayaran', 'Sedang dikerjakan', 'Siap dikirim/diambil'];
+        $positions = array_map(fn ($t) => strpos($html, '<strong>'.$t.'</strong>'), $titles);
+        $this->assertNotContains(false, $positions);
+        $sorted = $positions; sort($sorted);
+        $this->assertSame($sorted, $positions);
+        $this->assertStringNotContainsString('<strong>Pengaturan situs</strong>', $html);
+
+        Order::create(['code' => 'SC-TEST-0100', 'customer_name' => 'A', 'customer_phone' => '0812345678', 'total' => 1000,
+            'status' => 'diterima', 'payment_status' => 'pending']);
+        $this->get('/admin')->assertOk()
+            ->assertSee('is-new is-pulse', false)
+            ->assertSee('1 bukti bayar perlu diverifikasi');
+    }
+
     public function test_ubah_status_pesanan(): void
     {
         $order = Order::create(['code' => 'SC-TEST-0001', 'customer_name' => 'A', 'customer_phone' => '0812345678', 'total' => 1000]);

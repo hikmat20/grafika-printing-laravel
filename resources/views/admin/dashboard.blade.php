@@ -33,6 +33,29 @@
 
     {{-- Pintasan cepat --}}
     <section class="ops-shortcuts" aria-label="Pintasan cepat">
+        {{-- Urutan mengikuti alur pesanan: baru → menunggu bayar → dikerjakan → siap. --}}
+        <a class="ops-shortcut {{ $newOrders ? 'is-new is-pulse' : 'is-plain' }}" href="{{ route('admin.orders.index', ['status' => 'diterima']) }}">
+            <span class="ops-shortcut-ico"><i data-lucide="inbox" class="i"></i></span>
+            <span class="ops-shortcut-body">
+                <strong>Pesanan baru</strong>
+                <small>{{ $newOrders ? 'Perlu dicek & dikonfirmasi harganya' : 'Belum ada pesanan baru' }}</small>
+            </span>
+            @if($newOrders > 0)
+                <span class="ops-shortcut-count" aria-label="{{ $newOrders }} pesanan baru">{{ $newOrders }}</span>
+            @endif
+        </a>
+
+        <a class="ops-shortcut {{ $awaitingPayment ? 'is-warn' : 'is-plain' }}" href="{{ route('admin.orders.index', ['payment' => $pendingPayments ? 'pending' : 'unpaid']) }}">
+            <span class="ops-shortcut-ico"><i data-lucide="wallet" class="i"></i></span>
+            <span class="ops-shortcut-body">
+                <strong>Menunggu pembayaran</strong>
+                <small>{{ $pendingPayments ? $pendingPayments.' bukti bayar perlu diverifikasi' : 'Belum dibayar pelanggan' }}</small>
+            </span>
+            @if($awaitingPayment > 0)
+                <span class="ops-shortcut-count" aria-label="{{ $awaitingPayment }} pesanan menunggu pembayaran">{{ $awaitingPayment }}</span>
+            @endif
+        </a>
+
         <a class="ops-shortcut is-accent" href="{{ route('admin.orders.index', ['status' => 'diproses']) }}">
             <span class="ops-shortcut-ico"><i data-lucide="loader-circle" class="i"></i></span>
             <span class="ops-shortcut-body">
@@ -47,7 +70,7 @@
         <a class="ops-shortcut is-ok" href="{{ route('admin.orders.index', ['status' => 'siap']) }}">
             <span class="ops-shortcut-ico"><i data-lucide="package-check" class="i"></i></span>
             <span class="ops-shortcut-body">
-                <strong>Siap dikirim</strong>
+                <strong>Siap dikirim/diambil</strong>
                 <small>Menunggu serah terima</small>
             </span>
             @if($readyOrders > 0)
@@ -73,15 +96,6 @@
             <span class="ops-shortcut-body">
                 <strong>Tambah layanan</strong>
                 <small>{{ $serviceCount }} layanan aktif</small>
-            </span>
-            <span class="ops-shortcut-count"><i data-lucide="arrow-right" class="i" style="width:14px;height:14px"></i></span>
-        </a>
-
-        <a class="ops-shortcut is-plain" href="{{ route('admin.settings.edit') }}">
-            <span class="ops-shortcut-ico"><i data-lucide="settings" class="i"></i></span>
-            <span class="ops-shortcut-body">
-                <strong>Pengaturan situs</strong>
-                <small>Profil, kontak, pembayaran</small>
             </span>
             <span class="ops-shortcut-count"><i data-lucide="arrow-right" class="i" style="width:14px;height:14px"></i></span>
         </a>
