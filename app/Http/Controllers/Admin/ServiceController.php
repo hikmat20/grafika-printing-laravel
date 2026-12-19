@@ -50,15 +50,15 @@ class ServiceController extends CrudController
             'fields' => ['price_from', 'unit', 'eta', 'weight_gram', 'variants'],
         ],
         [
-            'id' => 'tampilan', 'title' => 'Tampilan & Urutan', 'icon' => 'layout-panel-top',
-            'desc' => 'Atur apakah layanan tampil di situs dan posisinya di daftar.',
-            'fields' => ['featured', 'is_active'],
-        ],
-        [
             'id' => 'lanjutan', 'title' => 'Spesifikasi & Pengaturan Tambahan', 'icon' => 'braces',
             'desc' => 'Spesifikasi, pertanyaan umum, dan layanan terkait.',
             'fields' => ['specs', 'faqs', 'related'],
             'collapsible' => true,
+        ],
+        [
+            'id' => 'tampilan', 'title' => 'Tampilan & Urutan', 'icon' => 'layout-panel-top',
+            'desc' => 'Atur apakah layanan tampil di situs dan posisinya di daftar.',
+            'fields' => ['featured', 'is_active'],
         ],
         [
             'id' => 'seo', 'title' => 'SEO (opsional)', 'icon' => 'search',
