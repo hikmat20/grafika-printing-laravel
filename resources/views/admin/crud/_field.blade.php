@@ -28,7 +28,7 @@
             $value = $record->{$name} ?? '';
         }
     }
-    if (in_array($type, ['select', 'range', 'choice'], true) && ($value === null || $value === '') && array_key_exists('default', $f)) {
+    if (in_array($type, ['select', 'range', 'choice', 'icon'], true) && ($value === null || $value === '') && array_key_exists('default', $f)) {
         $value = $f['default'];
     }
     if ($type === 'color' && ! $value) {
@@ -41,7 +41,7 @@
         && empty($f['link_mode']) && empty($f['slug_mode']);
 @endphp
 
-<div class="crud-field crud-field-{{ $type }} {{ $hasError ? 'has-error' : '' }} {{ !empty($f['full']) ? 'crud-field-full' : '' }} {{ !empty($f['prominent']) ? 'crud-field-prominent' : '' }} {{ !empty($f['half']) ? 'crud-field-half' : '' }}"
+<div class="crud-field crud-field-{{ $type }} {{ $hasError ? 'has-error' : '' }} {{ !empty($f['full']) ? 'crud-field-full' : '' }} {{ !empty($f['prominent']) ? 'crud-field-prominent' : '' }} {{ !empty($f['half']) ? 'crud-field-half' : '' }} {{ !empty($f['square']) ? 'crud-field-square' : '' }}"
      data-field-name="{{ $name }}" @if($required) data-required-field @endif
      @if(!empty($f['show_when'])) data-show-when="{{ json_encode($f['show_when']) }}" @endif>
 
@@ -110,13 +110,16 @@
                 </div>
             </div>
         @elseif(!empty($f['slug_mode']))
-            <div class="crud-slug-field" data-slug-mode data-current-slug="{{ $value }}">
-                <div class="crud-mode-toggle" role="group" aria-label="Pilihan slug">
-                    <button type="button" class="is-active" data-slug-set="auto" aria-pressed="true">Otomatis</button>
-                    <button type="button" data-slug-set="manual" aria-pressed="false">Manual</button>
-                </div>
+            @php $slugPrefix = $f['slug_prefix'] ?? '/'; @endphp
+            <div class="crud-slug-field" data-slug-mode data-current-slug="{{ $value }}" data-slug-prefix="{{ $slugPrefix }}">
+                @if($f['slug_toggle'] ?? true)
+                    <div class="crud-mode-toggle" role="group" aria-label="Pilihan slug">
+                        <button type="button" class="is-active" data-slug-set="auto" aria-pressed="true">Otomatis</button>
+                        <button type="button" data-slug-set="manual" aria-pressed="false">Manual</button>
+                    </div>
+                @endif
                 <div class="crud-slug-auto" data-slug-auto>
-                    <span class="crud-slug-text" data-slug-text>{{ $value ? '/'.$value : '—' }}</span>
+                    <span class="crud-slug-text" data-slug-text>{{ $value ? $slugPrefix.$value : '—' }}</span>
                     <button type="button" class="crud-slug-pencil" data-slug-pencil title="Edit slug manual" aria-label="Edit slug manual">
                         <i data-lucide="pencil" class="i"></i>
                     </button>
@@ -125,6 +128,11 @@
                     <input class="form-control crud-input" id="{{ $id }}" name="{{ $name }}" type="text"
                            value="{{ $value }}" placeholder="{{ $placeholder }}" maxlength="{{ $max }}"
                            autocomplete="off" spellcheck="false" data-slug-input>
+                    @unless($f['slug_toggle'] ?? true)
+                        <button type="button" class="crud-slug-reset" data-slug-set="auto" title="Kembali ke slug otomatis" aria-label="Kembali ke slug otomatis">
+                            <i data-lucide="rotate-ccw" class="i"></i><span>Otomatis</span>
+                        </button>
+                    @endunless
                 </div>
             </div>
         @elseif($type === 'textarea' || $type === 'json')
@@ -177,6 +185,24 @@
                         </span>
                     </label>
                 @endforeach
+            </div>
+        @elseif($type === 'icon')
+            <div class="crud-icon-field" data-icon-field>
+                <div class="crud-icon-control">
+                    <span class="crud-icon-preview" data-icon-preview aria-hidden="true"><i data-lucide="{{ $value ?: 'layers' }}" class="i"></i></span>
+                    <input class="form-control crud-input" id="{{ $id }}" name="{{ $name }}" type="text" value="{{ $value }}"
+                           placeholder="mis. printer" autocomplete="off" spellcheck="false" data-icon-input @if($required) required @endif>
+                </div>
+                <p class="crud-error" data-icon-error hidden>Nama ikon tidak dikenali; di situs ikon akan kosong. Pilih dari daftar di bawah.</p>
+                @if(!empty($f['suggestions']))
+                    <div class="crud-icon-picks" role="group" aria-label="Pilihan ikon">
+                        @foreach($f['suggestions'] as $iconName)
+                            <button type="button" class="crud-icon-pick" data-icon-pick="{{ $iconName }}" title="{{ $iconName }}" aria-label="Ikon {{ $iconName }}">
+                                <i data-lucide="{{ $iconName }}" class="i"></i>
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         @elseif($type === 'range')
             <div class="crud-range" data-range data-suffix="{{ $f['suffix'] ?? '' }}">

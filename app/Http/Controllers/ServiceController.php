@@ -13,6 +13,9 @@ class ServiceController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
         $kategori = (string) $request->query('kategori', '');
+        // Kategori nonaktif/tidak dikenal diabaikan: tampilkan semua layanan.
+        $activeCategory = $kategori !== '' ? Category::active()->where('slug', $kategori)->first() : null;
+        $kategori = $activeCategory ? $kategori : '';
 
         $sortOptions = [
             'populer' => 'Paling populer',
@@ -42,17 +45,26 @@ class ServiceController extends Controller
 
         return view('pages.services', [
             'services' => $services,
-            'categories' => Category::withCount(['allServices as services_count' => fn ($query) => $query->where('is_active', true)])
+            'categories' => Category::active()->withCount(['allServices as services_count' => fn ($query) => $query->where('is_active', true)])
                 ->orderBy('sort')->get(),
             'totalServices' => Service::active()->count(),
             'q' => $q,
             'kategori' => $kategori,
             'sort' => $sort,
             'sortOptions' => $sortOptions,
-            'seo' => [
-                'title' => setting('tenant.seo.pages.services.title'),
-                'description' => setting('tenant.seo.pages.services.description'),
-            ],
+            'activeCategory' => $activeCategory,
+            'seo' => $activeCategory
+                // Halaman kategori: judul/deskripsi sendiri dan canonical ke URL kategori (bukan /layanan).
+                ? [
+                    'title' => $activeCategory->seoTitle(setting('tenant.city', ''), setting('tenant.name', config('app.name'))),
+                    'description' => $activeCategory->seoDescription(setting('tenant.name', config('app.name'))),
+                    'canonical' => route('services.index', ['kategori' => $activeCategory->slug]),
+                    'image' => $activeCategory->image,
+                ]
+                : [
+                    'title' => setting('tenant.seo.pages.services.title'),
+                    'description' => setting('tenant.seo.pages.services.description'),
+                ],
         ]);
     }
 

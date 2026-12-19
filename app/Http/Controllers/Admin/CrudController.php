@@ -47,6 +47,15 @@ abstract class CrudController extends Controller
     /** Jenis pratinjau formulir: service | banner | generic. */
     protected string $previewKind = 'generic';
 
+    /** Card indikator SEO di sidebar form: service | banner | category | '' (tanpa indikator). */
+    protected string $seoIndicator = '';
+
+    /** Data tambahan untuk indikator SEO (mis. jumlah layanan aktif). */
+    protected function seoMeta(Model $record): array
+    {
+        return [];
+    }
+
     /** Tampilkan modal detail saat nama pada daftar diklik. */
     protected bool $rowDetailModal = false;
 
@@ -230,6 +239,8 @@ abstract class CrudController extends Controller
             'description' => $this->indexDescription, 'previewKind' => $this->previewKind,
             'previewUrl' => $this->previewUrl($record),
             'rowDetailModal' => $this->rowDetailModal,
+            'seoIndicator' => $this->seoIndicator,
+            'seoMeta' => $this->seoMeta($record),
         ]);
     }
 

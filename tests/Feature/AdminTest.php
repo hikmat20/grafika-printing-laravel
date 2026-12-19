@@ -248,6 +248,35 @@ class AdminTest extends TestCase
         $this->assertDatabaseMissing('categories', ['id' => $cat->id]);
     }
 
+    public function test_form_kategori_slug_teks_pemilih_ikon_status_dan_seo(): void
+    {
+        $this->actingAs($this->admin());
+        $cat = Category::firstOrFail();
+
+        $this->get('/admin/categories/'.$cat->id.'/edit')->assertOk()
+            ->assertSee('data-slug-prefix="/layanan?kategori="', false)
+            ->assertSee('/layanan?kategori='.$cat->slug, false)
+            ->assertSee('data-slug-pencil', false)
+            ->assertDontSee('data-slug-set="manual"', false)
+            ->assertSee('data-icon-pick="printer"', false)
+            ->assertSee('crud-field-square', false)
+            ->assertSee('name="is_active"', false)
+            ->assertSee('data-category-seo-card', false)
+            ->assertSee('name="seo_title"', false);
+
+        $this->get('/admin/categories/create')->assertOk()
+            ->assertSee('value="layers"', false)
+            ->assertSee('id="f-is_active" name="is_active" value="1" checked', false);
+
+        $this->put('/admin/categories/'.$cat->id, ['name' => $cat->name, 'slug' => $cat->slug, 'icon' => 'Bukan Ikon!'])
+            ->assertSessionHasErrors('icon');
+        $this->put('/admin/categories/'.$cat->id, ['name' => $cat->name, 'slug' => $cat->slug, 'icon' => 'printer',
+            'is_active' => 0, 'seo_title' => 'Judul SEO kategori'])->assertSessionHasNoErrors();
+        $cat->refresh();
+        $this->assertFalse($cat->is_active);
+        $this->assertSame('Judul SEO kategori', $cat->seo_title);
+    }
+
     public function test_urutan_konten_diatur_dengan_drag_dan_nomor_otomatis(): void
     {
         $this->actingAs($this->admin());

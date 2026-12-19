@@ -21,11 +21,11 @@ class PageController extends Controller
 {
     public function home(): View
     {
-        $categories = Category::withCount(['services'])->orderBy('sort')->get();
+        $categories = Category::active()->withCount(['services'])->orderBy('sort')->get();
         $featured = Service::active()->with('category')->where('featured', true)
             ->orderBy('sort')->limit((int) config('grafika.home_featured_limit', 8))->get();
         $latest = Service::active()->with('category')->orderByDesc('id')->limit(8)->get();
-        $catshow = Category::with(['services' => fn ($q) => $q->limit(6)->with('category')])->orderBy('sort')->get()
+        $catshow = Category::active()->with(['services' => fn ($q) => $q->limit(6)->with('category')])->orderBy('sort')->get()
             ->filter(fn ($c) => $c->services->isNotEmpty())->values();
 
         return view('pages.home', [
@@ -45,7 +45,7 @@ class PageController extends Controller
     public function pricing(): View
     {
         return view('pages.pricing', [
-            'categories' => Category::with('services')->orderBy('sort')->get(),
+            'categories' => Category::active()->with('services')->orderBy('sort')->get(),
             'seo' => $this->seo('pricing'),
         ]);
     }
@@ -98,7 +98,12 @@ class PageController extends Controller
                 'loc' => route('services.show', $s),
                 'lastmod' => $s->updated_at?->toDateString(),
             ]))
-            ->merge(Article::published()->pluck('slug')->map(fn ($s) => route('blog.show', $s)));
+            ->merge(Article::published()->pluck('slug')->map(fn ($s) => route('blog.show', $s)))
+            // Halaman kategori aktif yang punya layanan aktif.
+            ->merge(Category::active()->whereHas('services')->get(['slug', 'updated_at'])->map(fn (Category $c) => [
+                'loc' => route('services.index', ['kategori' => $c->slug]),
+                'lastmod' => $c->updated_at?->toDateString(),
+            ]));
 
         return response()->view('sitemap', ['urls' => $urls])->header('Content-Type', 'application/xml');
     }

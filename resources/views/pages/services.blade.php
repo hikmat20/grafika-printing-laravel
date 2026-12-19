@@ -2,7 +2,12 @@
 
 @section('content')
 @php $pt = setting('pageText.services', []); @endphp
-@include('partials.page-head', ['current' => 'Layanan', 'heading' => data_get($pt, 'title', 'Layanan Kami'), 'lead' => data_get($pt, 'lead')])
+@if($activeCategory)
+    @include('partials.page-head', ['crumbs' => ['Layanan' => route('services.index')], 'current' => $activeCategory->name,
+        'heading' => $activeCategory->name, 'lead' => $activeCategory->description ?: data_get($pt, 'lead')])
+@else
+    @include('partials.page-head', ['current' => 'Layanan', 'heading' => data_get($pt, 'title', 'Layanan Kami'), 'lead' => data_get($pt, 'lead')])
+@endif
 <section class="section pt-4">
     <div class="container">
         <div class="chip-row" aria-label="{{ data_get($pt, 'categoryLabel', 'Kategori') }}">

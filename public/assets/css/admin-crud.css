@@ -652,6 +652,43 @@
 .crud-mode-toggle button.is-active { background: #fff; color: var(--cr-primary-dark); box-shadow: 0 1px 4px rgba(10, 45, 98, .16); }
 .crud-mode-toggle button:focus-visible { outline: 2px solid var(--cr-primary); outline-offset: 2px; }
 
+/* Gambar persegi (mis. gambar kategori): tidak selebar card */
+.crud-field-image.crud-field-square { grid-column: auto; }
+.crud-field-square .crud-image-field { max-width: 280px; }
+.crud-field-square .crud-dropzone { aspect-ratio: 1 / 1; min-height: 0; padding: .75rem; }
+.crud-field-square .crud-drop-empty p, .crud-field-square .crud-drop-empty small { font-size: .7rem; }
+
+/* Slug tanpa tombol mode: tombol kembali ke otomatis di samping input */
+.crud-slug-inputwrap:has(.crud-slug-reset) { display: flex; gap: .5rem; align-items: center; }
+.crud-slug-inputwrap .crud-input { flex: 1; min-width: 0; }
+.crud-slug-reset {
+    display: inline-flex; align-items: center; gap: .35rem; flex: none; padding: .55rem .75rem;
+    border: 1px solid var(--cr-border); border-radius: 10px; background: #fff; color: var(--cr-muted);
+    font: inherit; font-size: .76rem; font-weight: 700; cursor: pointer;
+}
+.crud-slug-reset:hover { border-color: var(--cr-primary); color: var(--cr-primary-dark); }
+.crud-slug-reset .i { width: 15px; height: 15px; }
+
+/* Pemilih ikon */
+.crud-icon-field { display: grid; gap: .55rem; }
+.crud-icon-control { display: flex; align-items: center; gap: .55rem; }
+.crud-icon-control .crud-input { flex: 1; min-width: 0; }
+.crud-icon-preview {
+    display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 12px;
+    background: var(--cr-primary); color: #fff;
+}
+.crud-icon-preview .i { width: 22px; height: 22px; }
+.crud-icon-preview.is-unknown { background: #F1D3D6; color: #A63741; }
+.crud-icon-picks { display: flex; flex-wrap: wrap; gap: .35rem; }
+.crud-icon-pick {
+    display: grid; place-items: center; width: 38px; height: 38px; padding: 0;
+    border: 1px solid var(--cr-border); border-radius: 10px; background: #fff; color: var(--cr-muted); cursor: pointer;
+}
+.crud-icon-pick .i { width: 18px; height: 18px; }
+.crud-icon-pick:hover { border-color: var(--cr-primary); color: var(--cr-primary-dark); }
+.crud-icon-pick.is-active { border-color: var(--cr-primary); background: var(--cr-primary); color: #fff; }
+.crud-icon-pick[hidden] { display: none; }
+
 /* Tombol pilihan (choice): mis. Gambar / Video, Ikuti desktop / Atur manual */
 .crud-choice { display: inline-flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; border: 1px solid var(--cr-border); border-radius: 12px; background: #EDF2F8; justify-self: start; }
 .crud-choice-opt { position: relative; margin: 0; cursor: pointer; }

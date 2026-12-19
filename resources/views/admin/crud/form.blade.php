@@ -19,6 +19,7 @@
      data-record-id="{{ $record->getKey() }}"
      data-brand="{{ setting('tenant.name', config('app.name')) }}"
      data-seo-city="{{ setting('tenant.city', '') }}"
+     data-seo-meta="{{ json_encode($seoMeta) }}"
      data-record-pricing="{{ json_encode($rowDetailModal ? ($record->pricing ?? []) : []) }}"
      data-image-base="{{ rtrim(asset('/'), '/').'/' }}"
      data-image-fallback="{{ asset('assets/images/general/hero.svg') }}">
@@ -132,11 +133,11 @@
                 </div>
             </div>
 
-            @if($rowDetailModal)
-                <div class="crud-side-card crud-seo-card" data-seo-card>
+            @if(in_array($seoIndicator, ['service', 'category'], true))
+                <div class="crud-side-card crud-seo-card" {{ $seoIndicator === 'service' ? 'data-seo-card' : 'data-category-seo-card' }}>
                     <span class="crud-side-eyebrow"><i data-lucide="search-check" class="i"></i> SEO proforma</span>
                     <h3>Indikator SEO</h3>
-                    <p>Perkiraan kesiapan halaman ini di hasil pencarian, dari isian form saat ini. Belum tersimpan tidak dihitung Google.</p>
+                    <p>Perkiraan kesiapan halaman {{ $seoIndicator === 'category' ? 'kategori' : 'ini' }} di hasil pencarian, dari isian form saat ini. Belum tersimpan tidak dihitung Google.</p>
                     <div class="crud-seo-score">
                         <div class="crud-ring" data-seo-ring style="--pct: 0"><span data-seo-percent>0%</span></div>
                         <div>
@@ -158,7 +159,7 @@
                 </div>
             @endif
 
-            @if($previewKind === 'banner')
+            @if($seoIndicator === 'banner')
                 <div class="crud-side-card crud-seo-card" data-banner-seo-card>
                     <span class="crud-side-eyebrow"><i data-lucide="search-check" class="i"></i> SEO banner</span>
                     <h3>Indikator SEO</h3>

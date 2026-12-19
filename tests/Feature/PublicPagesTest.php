@@ -137,6 +137,27 @@ class PublicPagesTest extends TestCase
             ->assertDontSee('<picture>', false);
     }
 
+    public function test_kategori_nonaktif_disembunyikan_dan_halaman_kategori_punya_seo(): void
+    {
+        $cat = \App\Models\Category::whereHas('services')->firstOrFail();
+        $cat->update(['description' => 'Deskripsi kategori untuk pengujian.', 'seo_title' => null, 'seo_description' => null]);
+        $url = route('services.index', ['kategori' => $cat->slug]);
+
+        $this->get($url)->assertOk()
+            ->assertSee('<h1 id="page-title">'.e($cat->name).'</h1>', false)
+            ->assertSee('<link rel="canonical" href="'.e($url).'">', false)
+            ->assertSee('<meta name="description" content="Deskripsi kategori untuk pengujian.">', false);
+        $this->get('/sitemap.xml')->assertOk()->assertSee(e($url), false);
+
+        $cat->update(['is_active' => false]);
+        $this->get('/')->assertOk()->assertDontSee('kategori='.$cat->slug.'"', false);
+        $this->get('/layanan')->assertOk()->assertDontSee('kategori='.$cat->slug.'"', false);
+        $this->get('/harga')->assertOk()->assertDontSee('>'.e($cat->name).'<', false);
+        $this->get('/sitemap.xml')->assertOk()->assertDontSee(e($url), false);
+        // Filter kategori nonaktif diabaikan: halaman layanan biasa.
+        $this->get($url)->assertOk()->assertSee('<link rel="canonical" href="'.e(route('services.index')).'">', false);
+    }
+
     public function test_beranda_menampilkan_story_video_promosi_dengan_beberapa_segmen(): void
     {
         $video = PromoVideo::create([

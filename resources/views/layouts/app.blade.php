@@ -20,7 +20,7 @@
     $cartTotal = app(\App\Support\Cart::class)->total();
     $theme = array_merge(config('grafika.theme'), (array) setting('tenant.theme', []));
     $themeStyle = collect($theme)->map(fn ($v, $k) => "$k: $v")->implode('; ');
-    $navCategories = \App\Models\Category::with('services')->orderBy('sort')->get();
+    $navCategories = \App\Models\Category::active()->with('services')->orderBy('sort')->get();
     $tileCols = min(max($navCategories->count(), 1), 6);
 @endphp
 <!DOCTYPE html>
@@ -31,13 +31,13 @@
     <title>{{ $title }}</title>
     @if($desc)<meta name="description" content="{{ $desc }}">@endif
     <meta name="theme-color" content="{{ $theme['--c-primary'] ?? config('grafika.theme.--c-primary') }}">
-    <link rel="canonical" href="{{ url()->current() }}">
+    <link rel="canonical" href="{{ $seo['canonical'] ?? url()->current() }}">
     <meta property="og:type" content="{{ $seo['type'] ?? 'website' }}">
     <meta property="og:site_name" content="{{ $siteName }}">
     <meta property="og:locale" content="id_ID">
     <meta property="og:title" content="{{ $title }}">
     @if($desc)<meta property="og:description" content="{{ $desc }}">@endif
-    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:url" content="{{ $seo['canonical'] ?? url()->current() }}">
     <meta property="og:image" content="{{ $ogImage }}">
     <meta property="og:image:alt" content="{{ $seo['image_alt'] ?? $siteName }}">
     @if(($seo['type'] ?? '') === 'product' && isset($seo['price']))

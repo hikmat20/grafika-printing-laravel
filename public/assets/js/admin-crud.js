@@ -2182,6 +2182,7 @@
         var nameInput = document.querySelector('[data-field-name="name"] input, [data-field-name="title"] input');
         var initialName = nameInput ? nameInput.value.trim() : '';
         var currentSlug = wrapper.getAttribute('data-current-slug') || '';
+        var prefix = wrapper.getAttribute('data-slug-prefix') || '/';
         var mode = 'auto';
 
         function displaySlug() {
@@ -2191,7 +2192,7 @@
         }
         function syncAuto() {
             var slug = displaySlug();
-            if (text) { text.textContent = slug ? '/' + slug : '—'; }
+            if (text) { text.textContent = slug ? prefix + slug : '—'; }
             if (input) {
                 input.value = (currentSlug && nameInput && nameInput.value.trim() === initialName) ? currentSlug : '';
             }
@@ -2211,9 +2212,7 @@
                 if (autoBox) { autoBox.hidden = true; }
                 if (inputWrap) { inputWrap.hidden = false; }
                 if (input) {
-                    if (!input.value || input.value === '—') {
-                        input.value = text ? text.textContent.replace(/^\//, '').replace(/^—$/, '') : '';
-                    }
+                    if (!input.value) { input.value = displaySlug(); }
                     input.focus();
                     if (input.select) { input.select(); }
                 }
@@ -2228,6 +2227,44 @@
             nameInput.addEventListener('input', function () { if (mode === 'auto') { syncAuto(); } });
         }
         syncAuto();
+    });
+
+    /* ---------- Pemilih ikon Lucide (form kategori) ---------- */
+    function lucideKnown(name) {
+        if (!window.lucide || !window.lucide.icons) { return true; }
+        var pascal = name.split('-').map(function (part) { return part.charAt(0).toUpperCase() + part.slice(1); }).join('');
+        return !!window.lucide.icons[pascal];
+    }
+    $$('[data-icon-field]').forEach(function (wrapper) {
+        var input = $('[data-icon-input]', wrapper);
+        var preview = $('[data-icon-preview]', wrapper);
+        var error = $('[data-icon-error]', wrapper);
+        var picks = $$('[data-icon-pick]', wrapper);
+
+        function render() {
+            var name = input.value.trim().toLowerCase();
+            var known = !name || lucideKnown(name);
+            preview.innerHTML = '<i data-lucide="' + esc(known && name ? name : 'help-circle') + '" class="i"></i>';
+            preview.classList.toggle('is-unknown', !known);
+            error.hidden = known;
+            picks.forEach(function (pick) {
+                var on = pick.getAttribute('data-icon-pick') === name;
+                pick.classList.toggle('is-active', on);
+                pick.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+            if (window.lucide) { window.lucide.createIcons(); }
+        }
+
+        // Sembunyikan saran yang tidak ada di versi Lucide yang terpasang.
+        picks.forEach(function (pick) {
+            if (!lucideKnown(pick.getAttribute('data-icon-pick'))) { pick.hidden = true; }
+            pick.addEventListener('click', function () {
+                input.value = pick.getAttribute('data-icon-pick');
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+        });
+        input.addEventListener('input', render);
+        render();
     });
 
     /* ---------- Kategori searchable (combobox) ---------- */
@@ -2692,35 +2729,96 @@
         updateSeoIndicator();
     }
 
+    /* Isi card indikator SEO: skor, label, dan daftar pemeriksaan (ok / perlu dicek / belum). */
+    function renderSeoChecks(card, checks) {
+        var passed = checks.filter(function (c) { return c.ok; }).length;
+        var score = Math.round((passed / checks.length) * 100);
+        $('[data-seo-ring]', card).style.setProperty('--pct', score);
+        $('[data-seo-percent]', card).textContent = score + '%';
+        $('[data-seo-label]', card).textContent = score >= 85 ? 'Sangat baik' : score >= 70 ? 'Baik' : score >= 50 ? 'Cukup' : 'Perlu dilengkapi';
+        $('[data-seo-summary]', card).textContent = passed + ' dari ' + checks.length + ' indikator terpenuhi.';
+        var list = $('[data-seo-list]', card);
+        list.innerHTML = '';
+        checks.forEach(function (check) {
+            var state = check.ok ? 'ok' : check.warn ? 'warn' : 'missing';
+            var li = document.createElement('li');
+            li.className = 'is-' + state;
+            li.innerHTML = '<span class="crud-seo-ico"><i data-lucide="' + (state === 'ok' ? 'check' : state === 'warn' ? 'alert-triangle' : 'x') + '" class="i"></i></span>';
+            var text = document.createElement('span');
+            text.textContent = check.label;
+            if (check.hint && !check.ok) {
+                var hint = document.createElement('small');
+                hint.textContent = check.hint;
+                text.appendChild(hint);
+            }
+            li.appendChild(text);
+            list.appendChild(li);
+        });
+        if (window.lucide) { window.lucide.createIcons(); }
+    }
+
+    /* ---------- Indikator SEO kategori ---------- */
+    var categorySeoCard = $('[data-category-seo-card]');
+    if (categorySeoCard) {
+        var seoMeta = {};
+        try { seoMeta = JSON.parse(page.getAttribute('data-seo-meta') || '{}'); } catch (e) { seoMeta = {}; }
+
+        var updateCategorySeo = function () {
+            var name = (get('name') || '').trim();
+            var slug = (get('slug') || '').trim() || slugify(name);
+            var description = (get('description') || '').trim().replace(/\s+/g, ' ');
+            var city = page.getAttribute('data-seo-city') || '';
+            var brand = page.getAttribute('data-brand') || '';
+            var icon = (get('icon') || '').trim();
+            var hasImage = !!fieldImageUrl('image');
+            var services = parseInt(seoMeta.activeServices, 10) || 0;
+
+            // Sama dengan Category::seoTitle() / seoDescription().
+            var title = (get('seo_title') || '').trim() || (name + (city ? ' di ' + city : '') + (brand ? ' | ' + brand : ''));
+            var desc = (get('seo_description') || '').trim();
+            if (!desc && description) { desc = description.length > 157 ? description.slice(0, 157).replace(/\s+$/, '') + '...' : description; }
+            if (!desc) { desc = 'Pilihan layanan ' + name + (brand ? ' di ' + brand : '') + '. Cek harga dan pesan langsung lewat WhatsApp.'; }
+
+            renderSeoChecks(categorySeoCard, [
+                { label: 'Nama kategori jelas (3–60 karakter)', ok: name.length >= 3 && name.length <= 60, warn: name.length > 0 },
+                { label: 'Slug ringkas dan rapi', ok: /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) && slug.length <= 50, warn: !!slug,
+                    hint: 'Huruf kecil, angka, dan tanda hubung; maksimal 50 karakter.' },
+                { label: 'Deskripsi kategori cukup jelas', ok: description.length >= 80, warn: description.length > 0,
+                    hint: 'Minimal 80 karakter; tampil di halaman kategori.' },
+                { label: 'Gambar kategori diunggah', ok: hasImage, warn: !hasImage && services > 0,
+                    hint: 'Tanpa gambar, beranda memakai gambar layanan pertama.' },
+                { label: 'Ikon valid', ok: !!icon && lucideKnown(icon) },
+                { label: 'Judul SEO ideal (30–60 karakter)', ok: title.length >= 30 && title.length <= 60, warn: title.length > 0,
+                    hint: 'Saat ini ' + title.length + ' karakter.' },
+                { label: 'Deskripsi SEO ideal (120–160 karakter)', ok: desc.length >= 120 && desc.length <= 160, warn: desc.length > 30,
+                    hint: 'Saat ini ' + desc.length + ' karakter.' },
+                { label: 'Punya layanan aktif', ok: services > 0,
+                    hint: 'Halaman kategori kosong tidak berguna bagi pengunjung maupun Google.' },
+                { label: 'Aktif agar tampil dan terindeks', ok: get('is_active') === true }
+            ]);
+
+            $('[data-seo-snippet-url]', categorySeoCard).textContent = window.location.hostname + ' › layanan › ' + (slug || '…');
+            $('[data-seo-snippet-title]', categorySeoCard).textContent = title || 'Judul kategori…';
+            $('[data-seo-snippet-desc]', categorySeoCard).textContent = desc;
+            var titleCount = $('[data-seo-title-count]', categorySeoCard);
+            titleCount.textContent = 'Judul: ' + title.length + '/60';
+            titleCount.classList.toggle('is-warn', title.length > 60);
+            var descCount = $('[data-seo-desc-count]', categorySeoCard);
+            descCount.textContent = 'Deskripsi: ' + desc.length + '/160';
+            descCount.classList.toggle('is-warn', desc.length > 160);
+        };
+
+        if (form) {
+            form.addEventListener('input', updateCategorySeo);
+            form.addEventListener('change', function () { window.setTimeout(updateCategorySeo, 0); });
+            form.addEventListener('click', function () { window.setTimeout(updateCategorySeo, 0); });
+        }
+        updateCategorySeo();
+    }
+
     /* ---------- Indikator SEO banner ---------- */
     var bannerSeoCard = $('[data-banner-seo-card]');
     if (bannerSeoCard) {
-        var renderSeoChecks = function (card, checks) {
-            var passed = checks.filter(function (c) { return c.ok; }).length;
-            var score = Math.round((passed / checks.length) * 100);
-            $('[data-seo-ring]', card).style.setProperty('--pct', score);
-            $('[data-seo-percent]', card).textContent = score + '%';
-            $('[data-seo-label]', card).textContent = score >= 85 ? 'Sangat baik' : score >= 70 ? 'Baik' : score >= 50 ? 'Cukup' : 'Perlu dilengkapi';
-            $('[data-seo-summary]', card).textContent = passed + ' dari ' + checks.length + ' indikator terpenuhi.';
-            var list = $('[data-seo-list]', card);
-            list.innerHTML = '';
-            checks.forEach(function (check) {
-                var state = check.ok ? 'ok' : check.warn ? 'warn' : 'missing';
-                var li = document.createElement('li');
-                li.className = 'is-' + state;
-                li.innerHTML = '<span class="crud-seo-ico"><i data-lucide="' + (state === 'ok' ? 'check' : state === 'warn' ? 'alert-triangle' : 'x') + '" class="i"></i></span>';
-                var text = document.createElement('span');
-                text.textContent = check.label;
-                if (check.hint && !check.ok) {
-                    var hint = document.createElement('small');
-                    hint.textContent = check.hint;
-                    text.appendChild(hint);
-                }
-                li.appendChild(text);
-                list.appendChild(li);
-            });
-            if (window.lucide) { window.lucide.createIcons(); }
-        };
 
         var updateBannerSeo = function () {
             var title = (get('title') || '').trim();

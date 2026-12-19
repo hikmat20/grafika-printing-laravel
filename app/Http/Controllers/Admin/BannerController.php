@@ -13,6 +13,7 @@ class BannerController extends CrudController
     protected string $singular = 'Banner';
     protected string $orderBy = 'sort';
     protected string $previewKind = 'banner';
+    protected string $seoIndicator = 'banner';
 
     protected string $indexDescription = 'Atur banner promosi yang muncul di bagian atas beranda. Gambar, teks, dan tombol bisa diubah kapan saja.';
 

@@ -17,6 +17,7 @@ class ServiceController extends CrudController
     protected string $orderBy = 'sort';
     protected string $previewKind = 'service';
     protected bool $rowDetailModal = true;
+    protected string $seoIndicator = 'service';
     protected ?string $slugFrom = 'name';
 
     protected string $indexDescription = 'Kelola katalog layanan cetak: unggah gambar, atur harga, dan pastikan layanan tampil di situs.';
@@ -119,7 +120,7 @@ class ServiceController extends CrudController
             'category_id' => [
                 'label' => 'Kategori',
                 'column' => 'category_id',
-                'options' => Category::orderBy('sort')->pluck('name', 'id')->all(),
+                'options' => $this->categoryOptions(),
             ],
         ];
     }
@@ -137,7 +138,7 @@ class ServiceController extends CrudController
                 'help' => 'Bagian alamat halaman. Mode Otomatis dibuat dari nama layanan; pilih Manual (ikon pensil) untuk mengedit sendiri.'],
             ['name' => 'category_id', 'label' => 'Kategori', 'type' => 'select', 'rules' => ['required', 'exists:categories,id'],
                 'searchable' => true, 'half' => true,
-                'options' => Category::orderBy('sort')->pluck('name', 'id')->all(),
+                'options' => $this->categoryOptions(),
                 'help' => 'Kategori membantu pembeli menemukan layanan sejenis. Ketik untuk mencari bila kategori sudah banyak.'],
             ['name' => 'link', 'label' => 'Tautan pemesanan', 'type' => 'text',
                 'link_mode' => true, 'full' => true,
@@ -153,7 +154,7 @@ class ServiceController extends CrudController
                         '/kontak' => 'Halaman Kontak',
                         '/faq' => 'Halaman FAQ',
                     ],
-                    'Kategori' => Category::orderBy('sort')->get()->mapWithKeys(fn (Category $category) => ['/layanan?kategori='.$category->slug => $category->name])->all(),
+                    'Kategori' => Category::active()->orderBy('sort')->get()->mapWithKeys(fn (Category $category) => ['/layanan?kategori='.$category->slug => $category->name])->all(),
                     'Layanan' => Service::query()->active()->orderBy('name')->get()->mapWithKeys(fn (Service $service) => ['/layanan/'.$service->slug => $service->name])->all(),
                 ],
                 'help' => 'Default membuka halaman detail layanan ini. Link internal dipilih dari daftar agar tidak salah ketik. Tautan lain harus diawali https://.'],
@@ -319,5 +320,12 @@ class ServiceController extends CrudController
         }
 
         return $data;
+    }
+
+    /** Pilihan kategori; kategori nonaktif diberi penanda agar admin tahu tidak tampil di situs. */
+    private function categoryOptions(): array
+    {
+        return Category::orderBy('sort')->get()
+            ->mapWithKeys(fn (Category $c) => [$c->id => $c->name.($c->is_active ? '' : ' (nonaktif)')])->all();
     }
 }
