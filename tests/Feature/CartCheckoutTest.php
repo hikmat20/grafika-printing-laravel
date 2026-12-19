@@ -77,6 +77,26 @@ class CartCheckoutTest extends TestCase
         $this->get('/status-pesanan?kode='.$order->code.'&hp=7890')->assertOk()->assertSee($order->code)->assertSee('Siti');
     }
 
+    public function test_checkout_lewat_fetch_mengembalikan_kode_dan_tautan_whatsapp(): void
+    {
+        $this->post('/keranjang', ['slug' => 'fotocopy', 'qty' => 2]);
+
+        $res = $this->postJson('/checkout', ['customer_name' => 'Siti', 'customer_phone' => '081234567890'])
+            ->assertCreated()
+            ->assertJsonStructure(['message', 'code', 'whatsapp_url', 'status_url']);
+
+        $order = Order::firstOrFail();
+        $this->assertSame($order->code, $res->json('code'));
+        $this->assertStringStartsWith('https://wa.me/', $res->json('whatsapp_url'));
+        $this->assertStringContainsString('token='.$order->tracking_token, $res->json('status_url'));
+        $this->assertNull(session('cart'));
+
+        // Isian tidak valid: 422, tidak ada pesanan baru.
+        $this->post('/keranjang', ['slug' => 'fotocopy', 'qty' => 1]);
+        $this->postJson('/checkout', ['customer_name' => ''])->assertStatus(422);
+        $this->assertSame(1, Order::count());
+    }
+
     public function test_keranjang_menampilkan_pilihan_metode_pembayaran(): void
     {
         $this->post('/keranjang', ['slug' => 'fotocopy', 'qty' => 1]);

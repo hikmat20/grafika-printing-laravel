@@ -21,7 +21,7 @@ use Illuminate\Validation\Rule;
 class OrderController extends Controller
 {
     /** Simpan pesanan (ongkir dihitung ulang di server), kosongkan keranjang, lalu buka WhatsApp dengan rincian pesanan. */
-    public function checkout(Request $request, Cart $cart, Shipping $shipping): RedirectResponse
+    public function checkout(Request $request, Cart $cart, Shipping $shipping): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'customer_name' => ['required', 'string', 'max:100'],
@@ -179,7 +179,19 @@ class OrderController extends Controller
         Notifier::newOrder($order);
         Notifier::orderCreated($order);
 
-        return redirect()->away(wa_url($this->waMessage($order)));
+        $whatsappUrl = wa_url($this->waMessage($order));
+
+        // Halaman keranjang mengirim lewat fetch: tampilkan notifikasi berhasil dulu, lalu buka WhatsApp.
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Pesanan berhasil dibuat.',
+                'code' => $order->code,
+                'whatsapp_url' => $whatsappUrl,
+                'status_url' => route('order.status', ['kode' => $order->code, 'token' => $order->tracking_token]),
+            ], 201);
+        }
+
+        return redirect()->away($whatsappUrl);
     }
 
     /** JSON: opsi kurir + ongkir ke wilayah untuk isi keranjang saat ini (dipakai halaman keranjang). */

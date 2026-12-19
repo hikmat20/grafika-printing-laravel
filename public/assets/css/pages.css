@@ -785,3 +785,19 @@ button.cart-artwork-file:focus-visible { outline: 2px solid var(--c-primary); ou
 .file-preview-body img { display: block; max-width: 100%; max-height: calc(100vh - 9rem); object-fit: contain; border-radius: 8px; background: #fff; }
 .file-preview.is-pdf .file-preview-body { padding: 0; }
 .file-preview-body iframe { display: block; width: 100%; height: calc(100vh - 9rem); border: 0; background: #fff; }
+
+/* Jendela proses checkout dan notifikasi pesanan berhasil */
+.checkout-dialog { width: min(420px, calc(100vw - 2rem)); padding: 1.75rem 1.5rem 1.5rem; border: 0; border-radius: var(--r-card); background: var(--c-card); box-shadow: 0 24px 60px rgba(10, 20, 40, .35); text-align: center; }
+.checkout-dialog::backdrop { background: rgba(13, 23, 40, .6); backdrop-filter: blur(2px); }
+.checkout-dialog-state[hidden] { display: none; }
+.checkout-dialog h2 { margin: .9rem 0 .35rem; color: var(--c-primary-dark); }
+.checkout-dialog p { margin: 0 0 .35rem; color: var(--c-muted); }
+.checkout-spinner { display: inline-block; width: 52px; height: 52px; border: 4px solid var(--c-primary-light); border-top-color: var(--c-primary); border-radius: 50%; animation: checkout-spin .8s linear infinite; }
+@keyframes checkout-spin { to { transform: rotate(360deg); } }
+.checkout-success-ico { display: inline-grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: #22A06B; color: #fff; box-shadow: 0 0 0 8px #E3F6E8; animation: checkout-pop .45s cubic-bezier(.2, .9, .3, 1.4) both; }
+.checkout-success-ico .i { width: 30px; height: 30px; stroke-width: 3; }
+@keyframes checkout-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.checkout-order-code { display: inline-block; margin: .1rem 0 .4rem !important; padding: .4rem .9rem; border: 1px dashed var(--c-primary); border-radius: 10px; background: var(--c-primary-light); color: var(--c-primary-dark) !important; font-size: 1.15rem; font-weight: 800; letter-spacing: .04em; }
+.checkout-redirect { margin: .6rem 0 1rem !important; color: var(--c-text) !important; font-size: .9rem; }
+@media (prefers-reduced-motion: reduce) { .checkout-spinner, .checkout-success-ico { animation: none; } }
+.checkout-dialog:focus, .checkout-dialog:focus-visible { outline: none; }

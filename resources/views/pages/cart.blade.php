@@ -245,6 +245,24 @@
                     </div>
                 </div>
                 </form>
+                {{-- Proses checkout: memproses pesanan, lalu notifikasi berhasil sebelum membuka WhatsApp. --}}
+                <dialog class="checkout-dialog" data-checkout-dialog aria-live="polite">
+                    <div class="checkout-dialog-state" data-checkout-state="loading">
+                        <span class="checkout-spinner" aria-hidden="true"></span>
+                        <h2 class="h5">Memproses pesanan…</h2>
+                        <p>Mohon tunggu, jangan tutup atau muat ulang halaman ini.</p>
+                    </div>
+                    <div class="checkout-dialog-state" data-checkout-state="success" hidden>
+                        <span class="checkout-success-ico" aria-hidden="true"><i data-lucide="check" class="i"></i></span>
+                        <h2 class="h5">Pesanan berhasil dibuat</h2>
+                        <p>Kode pesanan Anda:</p>
+                        <p class="checkout-order-code" data-checkout-code></p>
+                        <p class="form-note">Simpan kode ini untuk melacak pesanan.</p>
+                        <p class="checkout-redirect">Membuka WhatsApp dalam <strong data-checkout-countdown>4</strong> detik…</p>
+                        <a class="btn btn-wa btn-lg w-100" href="#" data-checkout-wa><i data-lucide="message-circle" class="i"></i> Lanjut ke WhatsApp sekarang</a>
+                        <a class="btn btn-outline-brand w-100 mt-2" href="#" data-checkout-status><i data-lucide="search" class="i"></i> Lihat status pesanan</a>
+                    </div>
+                </dialog>
                 <dialog class="file-preview" data-file-preview aria-labelledby="file-preview-name">
                     <div class="file-preview-head">
                         <strong id="file-preview-name" data-file-preview-name></strong>
@@ -587,10 +605,59 @@
     else if (e.target.name === 'courier') { pick(); var err = $('#courier-list .field-error'); if (err) err.remove(); }
     else if (e.target.name === 'payment_method') paymentLabel();
   });
+  /* ---------- Kirim pesanan: proses → notifikasi berhasil → WhatsApp ---------- */
+  var checkoutDialog = $('[data-checkout-dialog]'), submitting = false, redirectTimer = null;
+  function showState(name) {
+    $$('[data-checkout-state]', checkoutDialog).forEach(function (el) { el.hidden = el.dataset.checkoutState !== name; });
+  }
+  // Jangan biarkan jendela ditutup dengan Escape saat pesanan sedang diproses.
+  checkoutDialog.addEventListener('cancel', function (e) { if (submitting) e.preventDefault(); });
+
+  function goToWhatsapp(url) {
+    clearInterval(redirectTimer);
+    window.location.assign(url);
+  }
+  function showSuccess(data) {
+    submitting = false;
+    $('[data-checkout-code]', checkoutDialog).textContent = data.code;
+    $('[data-checkout-wa]', checkoutDialog).href = data.whatsapp_url;
+    $('[data-checkout-status]', checkoutDialog).href = data.status_url;
+    showState('success');
+    if (window.lucide) window.lucide.createIcons();
+    try { sessionStorage.removeItem(STORE); } catch (e) { /* abaikan */ }
+    var left = 4, counter = $('[data-checkout-countdown]', checkoutDialog);
+    counter.textContent = left;
+    redirectTimer = setInterval(function () {
+      left -= 1; counter.textContent = Math.max(left, 0);
+      if (left <= 0) goToWhatsapp(data.whatsapp_url);
+    }, 1000);
+  }
+  // Batal otomatis bila pembeli memilih melihat status pesanan.
+  $('[data-checkout-status]', checkoutDialog).addEventListener('click', function () { clearInterval(redirectTimer); });
+
   form.addEventListener('submit', function (e) {
     if (!selectedRows().length) { e.preventDefault(); goStep(1, true); return; }
     // Enter di langkah 2 tidak langsung mengirim pesanan, tetapi lanjut ke pembayaran.
-    if (current !== 3) { e.preventDefault(); goStep(3, true); }
+    if (current !== 3) { e.preventDefault(); goStep(3, true); return; }
+    if (!window.fetch || !window.FormData || !checkoutDialog.showModal) return; // browser lama: kirim biasa
+    e.preventDefault();
+    if (submitting) return;
+    submitting = true;
+    showState('loading');
+    checkoutDialog.showModal();
+    fetch(form.action, {
+      method: 'POST',
+      body: new FormData(form),
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+    }).then(function (res) {
+      var type = res.headers.get('Content-Type') || '';
+      if (res.status === 201 && type.indexOf('application/json') !== -1) return res.json();
+      throw new Error('validasi');
+    }).then(showSuccess).catch(function () {
+      // Isian ditolak server (atau koneksi gagal): kirim ulang biasa agar pesan kesalahan tampil di langkahnya.
+      submitting = false;
+      form.submit();
+    });
   });
 
   syncSelection(); mode();
