@@ -38,6 +38,17 @@
                 {{-- Langkah 1: pilih barang dan atur jumlah --}}
                 <div class="row g-4 cart-checkout-grid" data-step="1">
                     <div class="col-lg-8">
+                        {{-- Ketentuan file desain di atas daftar barang agar langsung terbaca sebelum mengunggah. --}}
+                        @if($lines->contains(fn ($l) => isset($artworkLabels[$l->service->artworkMode()])))
+                            <div class="cart-info is-files" role="note">
+                                <i data-lucide="info" class="i"></i>
+                                <div>
+                                    <strong>Ketentuan file desain</strong>
+                                    <div class="cart-info-formats">@foreach(['PDF', 'JPG', 'PNG', 'WEBP', 'AI', 'CDR', 'PSD', 'ZIP'] as $format)<span>{{ $format }}</span>@endforeach</div>
+                                    <p>Maks. 5 file per layanan, 5 MB per file, total 20 MB.</p>
+                                </div>
+                            </div>
+                        @endif
                         <div class="cart-select-all">
                             <label class="cart-check"><input type="checkbox" data-cart-select-all checked> <span>Pilih semua (<span data-cart-line-count>{{ $lines->count() }}</span> barang)</span></label>
                         </div>
@@ -110,14 +121,6 @@
                             <p class="field-error mb-0 mt-2" data-select-error hidden>Pilih minimal satu barang.</p>
                             <p class="field-error mb-0 mt-2" data-artwork-summary-error hidden></p>
                             @error('artwork')<p class="field-error mb-0 mt-2">{{ $message }}</p>@enderror
-                            <div class="cart-info" role="note">
-                                <i data-lucide="info" class="i"></i>
-                                <div>
-                                    <strong>Ketentuan file desain</strong>
-                                    <div class="cart-info-formats">@foreach(['PDF', 'JPG', 'PNG', 'WEBP', 'AI', 'CDR', 'PSD', 'ZIP'] as $format)<span>{{ $format }}</span>@endforeach</div>
-                                    <p>Maks. 5 file per layanan, 5 MB per file, total 20 MB.</p>
-                                </div>
-                            </div>
                         </div>
                     </div>
                 </div>

@@ -801,3 +801,10 @@ button.cart-artwork-file:focus-visible { outline: 2px solid var(--c-primary); ou
 .checkout-redirect { margin: .6rem 0 1rem !important; color: var(--c-text) !important; font-size: .9rem; }
 @media (prefers-reduced-motion: reduce) { .checkout-spinner, .checkout-success-ico { animation: none; } }
 .checkout-dialog:focus, .checkout-dialog:focus-visible { outline: none; }
+/* Ketentuan file desain di kolom tengah, di atas daftar barang */
+.cart-info.is-files { margin: 0 0 .9rem; }
+@media (min-width: 768px) {
+  .cart-info.is-files > div { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; }
+  .cart-info.is-files strong { display: inline; }
+  .cart-info.is-files .cart-info-formats { margin: 0; }
+}
