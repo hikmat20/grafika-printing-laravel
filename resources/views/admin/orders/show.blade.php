@@ -56,10 +56,23 @@
                     </div>
                 </div>
                 <div class="ops-card-body">
-                    <ol class="ops-steps">
+                    @php
+                        $stepIcons = ['diterima' => 'clipboard-check', 'diproses' => 'printer', 'siap' => 'package-check', 'selesai' => 'circle-check-big'];
+                        $cancelled = $order->isCancelled();
+                    @endphp
+                    {{-- Langkah selesai = terisi, aktif = berdenyut tiap 3 detik, berikutnya = pudar. Pesanan batal: semua pudar. --}}
+                    <ol class="ops-steps {{ $cancelled ? 'is-cancelled' : '' }}" aria-label="Progres pesanan">
                         @foreach($statuses as $key => $label)
                             @continue($key === 'dibatalkan')
-                            <li class="ops-step {{ $loop->index < $step ? 'is-done' : ($loop->index === $step ? 'is-current' : '') }}">{{ $label }}</li>
+                            @php
+                                $i = $loop->index;
+                                $done = ! $cancelled && ($i < $step || ($i === $step && $key === 'selesai'));
+                                $current = ! $cancelled && ! $done && $i === $step;
+                            @endphp
+                            <li class="ops-step {{ $done ? 'is-done' : ($current ? 'is-current' : '') }}" @if($current) aria-current="step" @endif>
+                                <span class="ops-step-dot" aria-hidden="true"><i data-lucide="{{ $stepIcons[$key] ?? 'circle' }}" class="i"></i></span>
+                                <span class="ops-step-label">{{ $label }}</span>
+                            </li>
                         @endforeach
                     </ol>
                 </div>
