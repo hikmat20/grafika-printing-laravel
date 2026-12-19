@@ -231,7 +231,13 @@
                         <div class="summary-card checkout-card checkout-summary">
                             {!! $summary !!}
                             <div class="summary-row"><span>Pembayaran</span><span data-sum-payment>—</span></div>
-                            <p class="form-note">Harga masih estimasi. Admin mengonfirmasi harga final setelah memeriksa pesanan Anda; pembayaran dibuka setelahnya.</p>
+                            <div class="cart-info is-warning" role="note">
+                                <i data-lucide="alert-triangle" class="i"></i>
+                                <div>
+                                    <strong>Harga masih estimasi</strong>
+                                    <p>Admin mengonfirmasi harga final setelah memeriksa pesanan Anda; pembayaran dibuka setelahnya.</p>
+                                </div>
+                            </div>
                             <button class="btn btn-wa btn-lg w-100" type="submit"><i data-lucide="message-circle" class="i"></i> Checkout via WhatsApp</button>
                             <button class="btn btn-outline-brand w-100 mt-2" type="button" data-step-go="2"><i data-lucide="arrow-left" class="i"></i> Kembali ke data pemesan</button>
                             <p class="form-note mt-2 mb-0">{{ data_get($pt, 'successText') }}</p>

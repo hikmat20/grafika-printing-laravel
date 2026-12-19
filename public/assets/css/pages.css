@@ -760,3 +760,8 @@ main .h3, main .h4, main .h5 { font-family: var(--font-heading); font-weight: 70
   .cart-table .cart-artwork-tr > td.cart-col-check { display: none; }
   .cart-table .cart-artwork-tr > td[data-label="File desain"] { grid-column: 1 / -1; }
 }
+/* Kotak peringatan (mis. harga masih estimasi) */
+.cart-info.is-warning { margin: 0 0 .9rem; border-color: #F2D6A1; border-left-color: #E09B1A; background: #FFF8E6; }
+.cart-info.is-warning > .i { color: #B7791F; }
+.cart-info.is-warning strong { color: #8A5B13; }
+.cart-info.is-warning p { color: #6B4A12; }
