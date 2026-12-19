@@ -40,245 +40,31 @@
         </div>
     </header>
 
-    {{-- Progres status --}}
-    <section class="crud-card" aria-label="Progres pesanan">
-        <div class="ops-card-head">
-            <div>
-                <span class="ops-card-eyebrow"><i data-lucide="git-branch" class="i"></i> Progres</span>
-                <h2>{{ $order->statusLabel() }}</h2>
-                <p>Diperbarui {{ $order->updated_at->format('d M Y, H:i') }}. Perubahan status dikabarkan ke pelanggan lewat WhatsApp bila notifikasi aktif.</p>
-            </div>
-            <div class="ops-card-actions">
-                <span class="ops-status is-{{ $order->status }}">{{ $order->statusLabel() }}</span>
-            </div>
-        </div>
-        <div class="ops-card-body">
-            <ol class="ops-steps">
-                @foreach($statuses as $key => $label)
-                    @continue($key === 'dibatalkan')
-                    <li class="ops-step {{ $loop->index < $step ? 'is-done' : ($loop->index === $step ? 'is-current' : '') }}">{{ $label }}</li>
-                @endforeach
-            </ol>
-        </div>
-    </section>
 
-    {{-- Pembayaran & pembatalan --}}
-    <section class="crud-card" aria-labelledby="payment-title">
-        <div class="ops-card-head">
-            <div>
-                <span class="ops-card-eyebrow"><i data-lucide="wallet" class="i"></i> Pembayaran</span>
-                <h2 id="payment-title">{{ $order->paymentStatusLabel() }}</h2>
-                <p>{{ $order->paymentMethodLabel() }} · total {{ rupiah($order->total) }}</p>
-            </div>
-            <div class="ops-card-actions">
-                <span class="ops-status is-{{ $order->payment_status }}">{{ $order->paymentStatusLabel() }}</span>
-            </div>
-        </div>
-        <div class="ops-card-body">
-            @if($order->payment_reference)
-                <p class="mb-2"><strong>Referensi:</strong> {{ $order->payment_reference }}</p>
-            @endif
-            @if($order->paid_at)
-                <p class="mb-2 text-success">Dibayar {{ $order->paid_at->format('d M Y, H:i') }}</p>
-            @endif
-            @if($order->payment_proof)
-                @php
-                    $proofUrl = str_starts_with($order->payment_proof, 'storage/')
-                        ? img($order->payment_proof)
-                        : route('admin.orders.paymentProof', $order);
-                @endphp
-                <p class="mb-1">Bukti pembayaran:</p>
-                <a href="{{ $proofUrl }}" target="_blank" rel="noopener">
-                    <img src="{{ $proofUrl }}" alt="Bukti pembayaran {{ $order->code }}" style="max-width: 220px; width: 100%; border: 1px solid var(--cr-border); border-radius: 10px; margin-bottom: .9rem">
-                </a>
-            @endif
-
-            @if(! $order->isPaid())
-                <div class="d-flex flex-wrap gap-2 align-items-end">
-                    <form method="post" action="{{ route('admin.orders.payment.update', $order) }}" class="d-flex flex-wrap gap-2 align-items-end">
-                        @csrf @method('PATCH')
-                        <input type="hidden" name="action" value="verify">
-                        <div>
-                            <label class="crud-label" for="payment_reference">Referensi pembayaran</label>
-                            <input class="crud-input" id="payment_reference" name="payment_reference" value="{{ old('payment_reference', $order->payment_reference) }}" maxlength="100" placeholder="Opsional">
-                        </div>
-                        <button class="btn btn-brand" type="submit"><i data-lucide="check" class="i"></i> Tandai lunas</button>
-                    </form>
-                    @if($order->payment_status === 'pending')
-                        <form method="post" action="{{ route('admin.orders.payment.update', $order) }}">
-                            @csrf @method('PATCH')
-                            <input type="hidden" name="action" value="reject">
-                            <button class="btn btn-outline-danger" type="submit"><i data-lucide="x" class="i"></i> Tolak bukti</button>
-                        </form>
-                    @endif
-                </div>
-            @endif
-
-            @if(! $order->isPaid() && ! $order->isCancelled())
-                @if($order->isPriceConfirmed())
-                    <p class="mt-4 pt-3 mb-0 text-success" style="border-top: 1px dashed var(--cr-border)">
-                        <i data-lucide="badge-check" class="i"></i> Harga final dikonfirmasi {{ $order->price_confirmed_at?->format('d M Y, H:i') }}. Pembayaran pelanggan sudah dibuka.
-                    </p>
-                @else
-                    <form class="mt-4 pt-3" style="border-top: 1px dashed var(--cr-border)" method="post" action="{{ route('admin.orders.priceConfirm', $order) }}" onsubmit="return confirm('Konfirmasi harga final sebesar {{ rupiah($order->total) }} apa adanya? Instruksi pembayaran akan dibuka untuk pelanggan.')">
-                        @csrf
-                        <label class="crud-label">Harga final</label>
-                        <div class="d-flex flex-wrap gap-2 align-items-center">
-                            <button class="btn btn-brand" type="submit"><i data-lucide="badge-check" class="i"></i> Konfirmasi harga final ({{ rupiah($order->total) }})</button>
-                            <span class="crud-help mb-0">Atau sesuaikan dulu lewat form di bawah; menyimpan penyesuaian juga mengonfirmasi harga.</span>
-                        </div>
-                    </form>
-                @endif
-                <form class="mt-4 pt-3" style="border-top: 1px dashed var(--cr-border)" method="post" action="{{ route('admin.orders.adjustment', $order) }}">
-                    @csrf @method('PATCH')
-                    <label class="crud-label" for="price_adjustment">Sesuaikan harga final</label>
-                    <div class="d-flex flex-wrap gap-2 align-items-end">
-                        <div>
-                            <input class="crud-input" id="price_adjustment" name="price_adjustment" type="number" step="500" value="{{ old('price_adjustment', $order->price_adjustment) }}" placeholder="Contoh: 15000 atau -5000">
-                        </div>
-                        <div style="flex:1 1 220px">
-                            <input class="crud-input" id="price_adjustment_reason" name="price_adjustment_reason" value="{{ old('price_adjustment_reason', $order->price_adjustment_reason) }}" maxlength="255" required placeholder="Alasan (wajib)">
-                        </div>
-                        <button class="btn btn-outline-brand" type="submit"><i data-lucide="calculator" class="i"></i> Simpan harga</button>
-                    </div>
-                    <p class="crud-help mb-0 mt-1">Total = subtotal + ongkir + penyesuaian. Isi 0 untuk mengembalikan harga awal.</p>
-                    @error('price_adjustment')<p class="crud-error">{{ $message }}</p>@enderror
-                </form>
-            @endif
-
-            @if(! $order->isCancelled() && $order->status !== 'selesai')
-                <form class="mt-4 pt-3" style="border-top: 1px dashed var(--cr-border)" method="post" action="{{ route('admin.orders.cancel', $order) }}">
-                    @csrf @method('PATCH')
-                    <label class="crud-label" for="cancel_reason">Batalkan pesanan</label>
-                    <div class="d-flex flex-wrap gap-2">
-                        <input class="crud-input" id="cancel_reason" name="cancel_reason" maxlength="255" required placeholder="Alasan pembatalan (dilihat pelanggan)">
-                        <button class="btn btn-outline-danger" type="submit" onclick="return confirm('Batalkan pesanan {{ $order->code }}?')">
-                            <i data-lucide="ban" class="i"></i> Batalkan
-                        </button>
-                    </div>
-                </form>
-            @elseif($order->isCancelled())
-                <p class="mb-0 mt-3 text-muted-x">Dibatalkan {{ $order->cancelled_at?->format('d M Y, H:i') }}{{ $order->cancel_reason ? ' · '.$order->cancel_reason : '' }}.</p>
-            @endif
-        </div>
-    </section>
-
-    {{-- Berkas & proof --}}
-    <section class="crud-card" aria-labelledby="files-title">
-        <div class="ops-card-head">
-            <div>
-                <span class="ops-card-eyebrow"><i data-lucide="file-check-2" class="i"></i> Berkas &amp; Proof</span>
-                <h2 id="files-title">Persetujuan desain</h2>
-                <p>File desain pelanggan dan proof yang harus disetujui sebelum produksi.</p>
-            </div>
-            <div class="ops-card-actions">
-                @php $proofClass = ['pending' => 'is-pending', 'approved' => 'is-paid', 'revision' => 'is-diproses'][$order->proof_status] ?? 'is-unpaid'; @endphp
-                <span class="ops-status {{ $proofClass }}">{{ $order->proofStatusLabel() }}</span>
-            </div>
-        </div>
-        <div class="ops-card-body">
-            @if($order->proof_note)
-                <div class="ops-note mb-3"><i data-lucide="message-square-text" class="i"></i><span>Catatan revisi pelanggan: {{ $order->proof_note }}</span></div>
-            @endif
-
-            @php
-                $artworks = $order->files->where('type', 'artwork');
-                $proofs = $order->files->where('type', 'proof');
-            @endphp
-            @foreach([['File desain pelanggan', $artworks], ['Proof dari admin', $proofs]] as [$groupTitle, $group])
-                <h3 class="h6 mt-3">{{ $groupTitle }}</h3>
-                @forelse($group as $file)
-                    <div class="d-flex align-items-start gap-2 py-2" style="border-bottom: 1px solid #EEF1F6">
-                        <i data-lucide="{{ $file->isImage() ? 'image' : 'file-text' }}" class="i mt-1"></i>
-                        <div class="flex-grow-1" style="min-width: 0">
-                            <strong style="overflow-wrap:anywhere">{{ $file->original_name }}</strong>
-                            @if($file->item)<div style="font-size: .78rem; font-weight: 600">Untuk: {{ $file->item->name }}@if($file->item->options) <span class="text-muted-x">({{ collect($file->item->options)->implode(' • ') }})</span>@endif</div>@endif
-                            <div class="text-muted-x" style="font-size: .75rem">{{ ucfirst($file->uploaded_by) }} · {{ $file->humanSize() }} · {{ $file->created_at->format('d M Y, H:i') }}</div>
-                            @if($file->note)<div class="text-muted-x" style="font-size: .78rem">{{ $file->note }}</div>@endif
-                        </div>
-                        <a class="btn btn-outline-brand btn-sm" href="{{ route('admin.orders.files.show', ['order' => $order, 'file' => $file]) }}" target="_blank" rel="noopener">Lihat</a>
-                    </div>
-                @empty
-                    <p class="text-muted-x mb-0">Belum ada berkas.</p>
-                @endforelse
-            @endforeach
-
-            <form class="mt-4 pt-3" style="border-top: 1px dashed var(--cr-border)" method="post" enctype="multipart/form-data" action="{{ route('admin.orders.proof.store', $order) }}">
-                @csrf
-                <label class="crud-label" for="proof_file">Kirim proof baru</label>
-                <input class="crud-input mb-2" id="proof_file" name="proof_file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required>
-                <input class="crud-input mb-2" name="proof_note" maxlength="500" placeholder="Catatan untuk pelanggan (opsional)">
-                @error('proof_file')<p class="crud-error">{{ $message }}</p>@enderror
-                <button class="btn btn-brand" type="submit"><i data-lucide="send" class="i"></i> Kirim proof untuk disetujui</button>
-            </form>
-        </div>
-    </section>
-
-    {{-- Riwayat pesanan --}}
-    <section class="crud-card" aria-labelledby="history-title">
-        <div class="ops-card-head">
-            <div>
-                <span class="ops-card-eyebrow"><i data-lucide="history" class="i"></i> Riwayat</span>
-                <h2 id="history-title">Jejak pesanan</h2>
-                <p>Perubahan status, pembayaran, dan harga tercatat di sini.</p>
-            </div>
-        </div>
-        <div class="ops-card-body">
-            <ol class="order-log">
-                @forelse($order->logs as $log)
-                    <li class="order-log-item">
-                        <span class="order-log-dot is-{{ $log->actor }}"></span>
-                        <div>
-                            <strong>{{ $log->title }}</strong>
-                            @if($log->note)<p class="mb-1">{{ $log->note }}</p>@endif
-                            <small>
-                                {{ $log->created_at->format('d M Y, H:i') }}
-                                · {{ ['admin' => 'Admin', 'customer' => 'Pelanggan', 'system' => 'Sistem'][$log->actor] ?? $log->actor }}
-                                @if($log->user) ({{ $log->user->name }}) @endif
-                            </small>
-                        </div>
-                    </li>
-                @empty
-                    <li class="text-muted-x">Belum ada riwayat.</li>
-                @endforelse
-            </ol>
-        </div>
-    </section>
-
-    {{-- Log notifikasi --}}
-    <section class="crud-card" aria-labelledby="notif-log-title">
-        <div class="ops-card-head">
-            <div>
-                <span class="ops-card-eyebrow"><i data-lucide="bell" class="i"></i> Notifikasi</span>
-                <h2 id="notif-log-title">Log pengiriman</h2>
-                <p>Status pengiriman WhatsApp, email, dan Telegram untuk pesanan ini.</p>
-            </div>
-        </div>
-        <div class="ops-card-body">
-            @forelse($order->notificationLogs as $log)
-                <div class="d-flex flex-wrap align-items-start gap-2 py-2" style="border-bottom: 1px solid #EEF1F6">
-                    <span class="ops-status is-{{ $log->status === 'sent' ? 'paid' : ($log->status === 'failed' ? 'refunded' : 'pending') }}">{{ ucfirst($log->status) }}</span>
-                    <div class="flex-grow-1" style="min-width: 200px">
-                        <strong>{{ ucfirst($log->channel) }}</strong>
-                        @if($log->target)<span class="text-muted-x">→ {{ $log->target }}</span>@endif
-                        <div class="text-muted-x" style="font-size: .75rem">{{ $log->created_at->format('d M Y, H:i') }} · {{ $log->attempts }}x percobaan</div>
-                        @if($log->error)<div class="text-danger" style="font-size: .75rem">{{ $log->error }}</div>@endif
-                    </div>
-                    @if($log->status === 'failed')
-                        <form method="post" action="{{ route('admin.notifications.retry', $log) }}">
-                            @csrf @method('PATCH')
-                            <button class="btn btn-outline-brand btn-sm" type="submit"><i data-lucide="refresh-cw" class="i"></i> Kirim ulang</button>
-                        </form>
-                    @endif
-                </div>
-            @empty
-                <p class="text-muted-x mb-0">Belum ada notifikasi untuk pesanan ini.</p>
-            @endforelse
-        </div>
-    </section>
-
-    <div class="ops-detail">
+    <div class="ops-detail ops-order">
         <div class="ops-detail-main">
+            {{-- Progres status --}}
+            <section class="crud-card ops-progress" aria-label="Progres pesanan">
+                <div class="ops-card-head">
+                    <div>
+                        <span class="ops-card-eyebrow"><i data-lucide="git-branch" class="i"></i> Progres</span>
+                        <h2>{{ $order->statusLabel() }}</h2>
+                        <p>Diperbarui {{ $order->updated_at->format('d M Y, H:i') }}</p>
+                    </div>
+                    <div class="ops-card-actions">
+                        <span class="ops-status is-{{ $order->status }}">{{ $order->statusLabel() }}</span>
+                    </div>
+                </div>
+                <div class="ops-card-body">
+                    <ol class="ops-steps">
+                        @foreach($statuses as $key => $label)
+                            @continue($key === 'dibatalkan')
+                            <li class="ops-step {{ $loop->index < $step ? 'is-done' : ($loop->index === $step ? 'is-current' : '') }}">{{ $label }}</li>
+                        @endforeach
+                    </ol>
+                </div>
+            </section>
+
             {{-- Item pesanan --}}
             <section class="crud-card" aria-labelledby="items-title">
                 <div class="ops-card-head">
@@ -371,6 +157,180 @@
                     </div>
                 </section>
             @endif
+
+            {{-- Pembayaran & pembatalan --}}
+            <section class="crud-card" aria-labelledby="payment-title">
+                <div class="ops-card-head">
+                    <div>
+                        <span class="ops-card-eyebrow"><i data-lucide="wallet" class="i"></i> Pembayaran</span>
+                        <h2 id="payment-title">{{ $order->paymentStatusLabel() }}</h2>
+                        <p>{{ $order->paymentMethodLabel() }} · total {{ rupiah($order->total) }}</p>
+                    </div>
+                    <div class="ops-card-actions">
+                        <span class="ops-status is-{{ $order->payment_status }}">{{ $order->paymentStatusLabel() }}</span>
+                    </div>
+                </div>
+                <div class="ops-card-body">
+                    @if($order->payment_reference)
+                        <p class="mb-2"><strong>Referensi:</strong> {{ $order->payment_reference }}</p>
+                    @endif
+                    @if($order->paid_at)
+                        <p class="mb-2 text-success">Dibayar {{ $order->paid_at->format('d M Y, H:i') }}</p>
+                    @endif
+                    @if($order->payment_proof)
+                        @php
+                            $proofUrl = str_starts_with($order->payment_proof, 'storage/')
+                                ? img($order->payment_proof)
+                                : route('admin.orders.paymentProof', $order);
+                        @endphp
+                        <p class="mb-1">Bukti pembayaran:</p>
+                        <a href="{{ $proofUrl }}" target="_blank" rel="noopener">
+                            <img src="{{ $proofUrl }}" alt="Bukti pembayaran {{ $order->code }}" class="ops-proof-img">
+                        </a>
+                    @endif
+
+                    @if(! $order->isPaid())
+                        <div class="d-flex flex-wrap gap-2 align-items-end">
+                            <form method="post" action="{{ route('admin.orders.payment.update', $order) }}" class="d-flex flex-wrap gap-2 align-items-end">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="action" value="verify">
+                                <div>
+                                    <label class="crud-label" for="payment_reference">Referensi pembayaran</label>
+                                    <input class="crud-input" id="payment_reference" name="payment_reference" value="{{ old('payment_reference', $order->payment_reference) }}" maxlength="100" placeholder="Opsional">
+                                </div>
+                                <button class="btn btn-brand" type="submit"><i data-lucide="check" class="i"></i> Tandai lunas</button>
+                            </form>
+                            @if($order->payment_status === 'pending')
+                                <form method="post" action="{{ route('admin.orders.payment.update', $order) }}">
+                                    @csrf @method('PATCH')
+                                    <input type="hidden" name="action" value="reject">
+                                    <button class="btn btn-outline-danger" type="submit"><i data-lucide="x" class="i"></i> Tolak bukti</button>
+                                </form>
+                            @endif
+                        </div>
+                    @endif
+
+                    @if(! $order->isPaid() && ! $order->isCancelled())
+                        @if($order->isPriceConfirmed())
+                            <p class="ops-sub mb-0 text-success">
+                                <i data-lucide="badge-check" class="i"></i> Harga final dikonfirmasi {{ $order->price_confirmed_at?->format('d M Y, H:i') }}. Pembayaran pelanggan sudah dibuka.
+                            </p>
+                        @else
+                            <form class="ops-sub" method="post" action="{{ route('admin.orders.priceConfirm', $order) }}" onsubmit="return confirm('Konfirmasi harga final sebesar {{ rupiah($order->total) }} apa adanya? Instruksi pembayaran akan dibuka untuk pelanggan.')">
+                                @csrf
+                                <label class="crud-label">Harga final</label>
+                                <div class="d-flex flex-wrap gap-2 align-items-center">
+                                    <button class="btn btn-brand" type="submit"><i data-lucide="badge-check" class="i"></i> Konfirmasi harga final ({{ rupiah($order->total) }})</button>
+                                    <span class="crud-help mb-0">Atau sesuaikan dulu lewat form di bawah; menyimpan penyesuaian juga mengonfirmasi harga.</span>
+                                </div>
+                            </form>
+                        @endif
+                        <form class="ops-sub" method="post" action="{{ route('admin.orders.adjustment', $order) }}">
+                            @csrf @method('PATCH')
+                            <label class="crud-label" for="price_adjustment">Sesuaikan harga final</label>
+                            <div class="d-flex flex-wrap gap-2 align-items-end">
+                                <div>
+                                    <input class="crud-input" id="price_adjustment" name="price_adjustment" type="number" step="500" value="{{ old('price_adjustment', $order->price_adjustment) }}" placeholder="Contoh: 15000 atau -5000">
+                                </div>
+                                <div style="flex:1 1 220px">
+                                    <input class="crud-input" id="price_adjustment_reason" name="price_adjustment_reason" value="{{ old('price_adjustment_reason', $order->price_adjustment_reason) }}" maxlength="255" required placeholder="Alasan (wajib)">
+                                </div>
+                                <button class="btn btn-outline-brand" type="submit"><i data-lucide="calculator" class="i"></i> Simpan harga</button>
+                            </div>
+                            <p class="crud-help mb-0 mt-1">Total = subtotal + ongkir + penyesuaian. Isi 0 untuk mengembalikan harga awal.</p>
+                            @error('price_adjustment')<p class="crud-error">{{ $message }}</p>@enderror
+                        </form>
+                    @endif
+
+                    @if($order->isCancelled())
+                        <p class="ops-sub mb-0 text-muted-x">Dibatalkan {{ $order->cancelled_at?->format('d M Y, H:i') }}{{ $order->cancel_reason ? ' · '.$order->cancel_reason : '' }}.</p>
+                    @endif
+                </div>
+            </section>
+
+            {{-- Berkas & proof --}}
+            <section class="crud-card" aria-labelledby="files-title">
+                <div class="ops-card-head">
+                    <div>
+                        <span class="ops-card-eyebrow"><i data-lucide="file-check-2" class="i"></i> Berkas &amp; Proof</span>
+                        <h2 id="files-title">Persetujuan desain</h2>
+                        <p>File desain pelanggan dan proof yang harus disetujui sebelum produksi.</p>
+                    </div>
+                    <div class="ops-card-actions">
+                        @php $proofClass = ['pending' => 'is-pending', 'approved' => 'is-paid', 'revision' => 'is-diproses'][$order->proof_status] ?? 'is-unpaid'; @endphp
+                        <span class="ops-status {{ $proofClass }}">{{ $order->proofStatusLabel() }}</span>
+                    </div>
+                </div>
+                <div class="ops-card-body">
+                    @if($order->proof_note)
+                        <div class="ops-note mb-3"><i data-lucide="message-square-text" class="i"></i><span>Catatan revisi pelanggan: {{ $order->proof_note }}</span></div>
+                    @endif
+
+                    @php
+                        $artworks = $order->files->where('type', 'artwork');
+                        $proofs = $order->files->where('type', 'proof');
+                    @endphp
+                    @foreach([['File desain pelanggan', $artworks], ['Proof dari admin', $proofs]] as [$groupTitle, $group])
+                        <h3 class="ops-sub-title">{{ $groupTitle }}</h3>
+                        @forelse($group as $file)
+                            <div class="ops-file-row">
+                                <i data-lucide="{{ $file->isImage() ? 'image' : 'file-text' }}" class="i mt-1"></i>
+                                <div class="flex-grow-1" style="min-width: 0">
+                                    <strong style="overflow-wrap:anywhere">{{ $file->original_name }}</strong>
+                                    @if($file->item)<div style="font-size: .78rem; font-weight: 600">Untuk: {{ $file->item->name }}@if($file->item->options) <span class="text-muted-x">({{ collect($file->item->options)->implode(' • ') }})</span>@endif</div>@endif
+                                    <div class="text-muted-x" style="font-size: .75rem">{{ ucfirst($file->uploaded_by) }} · {{ $file->humanSize() }} · {{ $file->created_at->format('d M Y, H:i') }}</div>
+                                    @if($file->note)<div class="text-muted-x" style="font-size: .78rem">{{ $file->note }}</div>@endif
+                                </div>
+                                <a class="btn btn-outline-brand btn-sm" href="{{ route('admin.orders.files.show', ['order' => $order, 'file' => $file]) }}" target="_blank" rel="noopener">Lihat</a>
+                            </div>
+                        @empty
+                            <p class="text-muted-x mb-0 small">Belum ada berkas.</p>
+                        @endforelse
+                    @endforeach
+
+                    <form class="ops-sub" method="post" enctype="multipart/form-data" action="{{ route('admin.orders.proof.store', $order) }}">
+                        @csrf
+                        <label class="crud-label" for="proof_file">Kirim proof baru</label>
+                        <div class="ops-inline-form">
+                            <input class="crud-input" id="proof_file" name="proof_file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required>
+                            <input class="crud-input" name="proof_note" maxlength="500" placeholder="Catatan untuk pelanggan (opsional)" aria-label="Catatan proof untuk pelanggan">
+                            <button class="btn btn-brand" type="submit"><i data-lucide="send" class="i"></i> Kirim proof</button>
+                        </div>
+                        @error('proof_file')<p class="crud-error">{{ $message }}</p>@enderror
+                    </form>
+                </div>
+            </section>
+
+            {{-- Riwayat pesanan --}}
+            <section class="crud-card" aria-labelledby="history-title">
+                <div class="ops-card-head">
+                    <div>
+                        <span class="ops-card-eyebrow"><i data-lucide="history" class="i"></i> Riwayat</span>
+                        <h2 id="history-title">Jejak pesanan</h2>
+                
+                    </div>
+                </div>
+                <div class="ops-card-body">
+                    <ol class="order-log">
+                        @forelse($order->logs as $log)
+                            <li class="order-log-item">
+                                <span class="order-log-dot is-{{ $log->actor }}"></span>
+                                <div>
+                                    <strong>{{ $log->title }}</strong>
+                                    @if($log->note)<p class="mb-1">{{ $log->note }}</p>@endif
+                                    <small>
+                                        {{ $log->created_at->format('d M Y, H:i') }}
+                                        · {{ ['admin' => 'Admin', 'customer' => 'Pelanggan', 'system' => 'Sistem'][$log->actor] ?? $log->actor }}
+                                        @if($log->user) ({{ $log->user->name }}) @endif
+                                    </small>
+                                </div>
+                            </li>
+                        @empty
+                            <li class="text-muted-x">Belum ada riwayat.</li>
+                        @endforelse
+                    </ol>
+                </div>
+            </section>
         </div>
 
         <div class="ops-detail-side">
@@ -392,7 +352,7 @@
                         </span>
                     </div>
 
-                    <a class="btn btn-wa w-100 mb-3" href="{{ $wa }}" target="_blank" rel="noopener">
+                    <a class="btn btn-wa w-100 mb-2" href="{{ $wa }}" target="_blank" rel="noopener">
                         <i data-lucide="message-circle" class="i"></i> Chat WhatsApp
                     </a>
 
@@ -415,7 +375,6 @@
                     <div>
                         <span class="ops-card-eyebrow"><i data-lucide="refresh-cw" class="i"></i> Tindakan</span>
                         <h2 id="update-title">Perbarui status</h2>
-                        <p>Pilih status terbaru lalu simpan.</p>
                     </div>
                 </div>
                 <div class="ops-card-body">
@@ -448,18 +407,66 @@
                 </div>
             </section>
 
-            <div class="ops-danger-zone">
-                <p>
-                    <strong>Hapus pesanan</strong>
-                    Menghapus pesanan {{ $order->code }} beserta itemnya. Tindakan ini tidak bisa dibatalkan.
-                </p>
-                <form method="post" action="{{ route('admin.orders.destroy', $order) }}"
-                      onsubmit="return confirm('Hapus pesanan {{ $order->code }}? Tindakan ini tidak bisa dibatalkan.')">
-                    @csrf @method('DELETE')
-                    <button class="btn btn-danger-ghost btn-sm" type="submit">
-                        <i data-lucide="trash-2" class="i"></i> Hapus pesanan
-                    </button>
-                </form>
+            {{-- Log notifikasi --}}
+            <section class="crud-card" aria-labelledby="notif-log-title">
+                <div class="ops-card-head">
+                    <div>
+                        <span class="ops-card-eyebrow"><i data-lucide="bell" class="i"></i> Notifikasi</span>
+                        <h2 id="notif-log-title">Log pengiriman</h2>
+                        <p>WhatsApp, email, dan Telegram.</p>
+                    </div>
+                </div>
+                <div class="ops-card-body">
+                    @forelse($order->notificationLogs as $log)
+                        <div class="ops-notif-row">
+                            <span class="ops-status is-{{ $log->status === 'sent' ? 'paid' : ($log->status === 'failed' ? 'refunded' : 'pending') }}">{{ ucfirst($log->status) }}</span>
+                            <div class="flex-grow-1" style="min-width: 0">
+                                <strong>{{ ucfirst($log->channel) }}</strong>
+                                @if($log->target)<span class="text-muted-x">→ {{ $log->target }}</span>@endif
+                                <div class="text-muted-x" style="font-size: .75rem">{{ $log->created_at->format('d M Y, H:i') }} · {{ $log->attempts }}x percobaan</div>
+                                @if($log->error)<div class="text-danger" style="font-size: .75rem">{{ $log->error }}</div>@endif
+                            </div>
+                            @if($log->status === 'failed')
+                                <form method="post" action="{{ route('admin.notifications.retry', $log) }}">
+                                    @csrf @method('PATCH')
+                                    <button class="btn btn-outline-brand btn-sm" type="submit"><i data-lucide="refresh-cw" class="i"></i> Kirim ulang</button>
+                                </form>
+                            @endif
+                        </div>
+                    @empty
+                        <p class="text-muted-x mb-0">Belum ada notifikasi untuk pesanan ini.</p>
+                    @endforelse
+                </div>
+            </section>
+
+            {{-- Zona bahaya: batalkan & hapus pesanan --}}
+            <div class="ops-danger-zone is-stack">
+                @if(! $order->isCancelled() && $order->status !== 'selesai')
+                    <form method="post" action="{{ route('admin.orders.cancel', $order) }}">
+                        @csrf @method('PATCH')
+                        <label class="ops-danger-title" for="cancel_reason">Batalkan pesanan</label>
+                        <div class="ops-inline-form">
+                            <input class="crud-input" id="cancel_reason" name="cancel_reason" maxlength="255" required placeholder="Alasan (dilihat pelanggan)">
+                            <button class="btn btn-outline-danger" type="submit" onclick="return confirm('Batalkan pesanan {{ $order->code }}?')">
+                                <i data-lucide="ban" class="i"></i> Batalkan
+                            </button>
+                        </div>
+                        @error('cancel_reason')<p class="crud-error">{{ $message }}</p>@enderror
+                    </form>
+                @endif
+                <div class="ops-danger-row">
+                    <p>
+                        <strong>Hapus pesanan</strong>
+                        Menghapus {{ $order->code }} beserta itemnya secara permanen.
+                    </p>
+                    <form method="post" action="{{ route('admin.orders.destroy', $order) }}"
+                          onsubmit="return confirm('Hapus pesanan {{ $order->code }}? Tindakan ini tidak bisa dibatalkan.')">
+                        @csrf @method('DELETE')
+                        <button class="btn btn-danger-ghost btn-sm" type="submit">
+                            <i data-lucide="trash-2" class="i"></i> Hapus
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
