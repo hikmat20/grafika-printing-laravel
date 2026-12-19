@@ -10,6 +10,8 @@
     $action = $record->exists ? route("admin.$route.update", $record->getKey()) : route("admin.$route.store");
     $requiredCount = collect($fields)->filter(fn ($field) => in_array('required', (array) ($field['rules'] ?? []), true))->count();
     $previewTitle = $record->exists ? 'Ubah '.$singular : 'Tambah '.$singular;
+    // Field yang dirender di samping field lain (mis. teks alternatif di sebelah gambar) tidak diulang di daftar kartu.
+    $nestedFields = collect($fields)->pluck('aside_fields')->flatten()->filter()->all();
 @endphp
 
 <div class="crud-page crud-form-page"
@@ -101,6 +103,7 @@
                                         @if(! empty($tab['desc']))<p class="crud-tab-desc">{{ $tab['desc'] }}</p>@endif
                                         <div class="crud-fields">
                                             @foreach($tab['fields'] as $fieldName)
+                                                @continue(in_array($fieldName, $nestedFields, true))
                                                 @include('admin.crud._field', ['f' => $fieldMap[$fieldName], 'record' => $record])
                                             @endforeach
                                         </div>
@@ -110,7 +113,7 @@
                         @else
                             <div class="crud-fields">
                                 @foreach($section['fields'] as $fieldName)
-                                    @if(isset($fieldMap[$fieldName]))
+                                    @if(isset($fieldMap[$fieldName]) && ! in_array($fieldName, $nestedFields, true))
                                         @include('admin.crud._field', ['f' => $fieldMap[$fieldName], 'record' => $record])
                                     @endif
                                 @endforeach

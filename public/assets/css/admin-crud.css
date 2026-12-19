@@ -657,6 +657,18 @@
 .crud-field-square .crud-dropzone { aspect-ratio: 1 / 1; min-height: 0; padding: .75rem; }
 .crud-field-square .crud-drop-empty p, .crud-field-square .crud-drop-empty small { font-size: .7rem; }
 
+/* Gambar persegi dengan field di sampingnya (path, petunjuk, teks alternatif).
+   Bertumpuk otomatis bila card terlalu sempit (tablet/HP). */
+.crud-field-image.crud-field-has-aside { grid-column: 1 / -1; container-type: inline-size; }
+.crud-field-square .crud-image-field.crud-image-layout { max-width: none; }
+.crud-image-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: .6rem 1.25rem; align-items: start; }
+.crud-image-side { display: grid; align-content: start; gap: .7rem; min-width: 0; }
+.crud-image-side > .crud-field { grid-column: auto; }
+@container (max-width: 560px) {
+    .crud-image-layout { grid-template-columns: minmax(0, 1fr); }
+    .crud-image-main { width: 100%; max-width: 280px; }
+}
+
 /* Slug tanpa tombol mode: tombol kembali ke otomatis di samping input */
 .crud-slug-inputwrap:has(.crud-slug-reset) { display: flex; gap: .5rem; align-items: center; }
 .crud-slug-inputwrap .crud-input { flex: 1; min-width: 0; }

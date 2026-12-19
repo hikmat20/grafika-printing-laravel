@@ -12,6 +12,7 @@
     if (in_array($type, ['text', 'textarea'], true) && $max === null) {
         $max = 300;
     }
+    $asideFields = []; // diisi khusus field gambar yang punya 'aside_fields'
     $placeholder = $f['placeholder'] ?? '';
     $help = $f['help'] ?? '';
     $id = 'f-'.$name;
@@ -41,7 +42,7 @@
         && empty($f['link_mode']) && empty($f['slug_mode']);
 @endphp
 
-<div class="crud-field crud-field-{{ $type }} {{ $hasError ? 'has-error' : '' }} {{ !empty($f['full']) ? 'crud-field-full' : '' }} {{ !empty($f['prominent']) ? 'crud-field-prominent' : '' }} {{ !empty($f['half']) ? 'crud-field-half' : '' }} {{ !empty($f['square']) ? 'crud-field-square' : '' }}"
+<div class="crud-field crud-field-{{ $type }} {{ $hasError ? 'has-error' : '' }} {{ !empty($f['full']) ? 'crud-field-full' : '' }} {{ !empty($f['prominent']) ? 'crud-field-prominent' : '' }} {{ !empty($f['half']) ? 'crud-field-half' : '' }} {{ !empty($f['square']) ? 'crud-field-square' : '' }} {{ !empty($f['aside_fields']) ? 'crud-field-has-aside' : '' }}"
      data-field-name="{{ $name }}" @if($required) data-required-field @endif
      @if(!empty($f['show_when'])) data-show-when="{{ json_encode($f['show_when']) }}" @endif>
 
@@ -215,8 +216,11 @@
                 $previewSrc = $value ? img($value) : '';
                 $savedFile = $value && ! preg_match('#^https?://#i', (string) $value) ? public_path(ltrim((string) $value, '/')) : null;
                 $savedBytes = $savedFile && is_file($savedFile) ? filesize($savedFile) : 0;
+                // Field lain (mis. teks alternatif) yang ditaruh di samping kotak gambar.
+                $asideFields = array_values(array_filter($f['aside_fields'] ?? [], fn ($n) => isset($fieldMap[$n])));
             @endphp
-            <div class="crud-image-field" data-image-field data-saved-bytes="{{ $savedBytes }}">
+            <div class="crud-image-field {{ $asideFields ? 'crud-image-layout' : '' }}" data-image-field data-saved-bytes="{{ $savedBytes }}">
+                @if($asideFields)<div class="crud-image-main">@endif
                 <div class="crud-dropzone" tabindex="0" role="button"
                      aria-label="Unggah {{ mb_strtolower($f['label']) }}: klik untuk memilih file, tarik ke sini, atau tempel gambar"
                      data-dropzone>
@@ -243,6 +247,7 @@
 
                     <span class="crud-drop-badge" data-image-count>{{ $previewSrc ? 'Gambar tersimpan' : 'Belum ada gambar' }}</span>
                 </div>
+                @if($asideFields)</div><div class="crud-image-side">@endif
 
                 <div class="crud-image-path">
                     <span class="crud-path-label">Path gambar <span>(biasanya tidak perlu diubah)</span></span>
@@ -252,6 +257,16 @@
                 </div>
 
                 <p class="crud-error crud-image-error" data-image-error hidden></p>
+                @if($asideFields)
+                    @if($help)<p class="crud-help">{{ $help }}</p>@endif
+                    @error($name.'_file')
+                        <p class="crud-error"><i data-lucide="alert-circle" class="i"></i> {{ $message }}</p>
+                    @enderror
+                    @foreach($asideFields as $asideName)
+                        @include('admin.crud._field', ['f' => $fieldMap[$asideName], 'record' => $record])
+                    @endforeach
+                    </div>
+                @endif
             </div>
         @elseif($type === 'story')
             @php
@@ -386,14 +401,14 @@
                    @if($required) required @endif>
         @endif
 
-        @if($help && $type !== 'checkbox')
+        @if($help && $type !== 'checkbox' && empty($asideFields))
             <p class="crud-help">{{ $help }}</p>
         @endif
 
         @error($name)
             <p class="crud-error"><i data-lucide="alert-circle" class="i"></i> {{ $message }}</p>
         @enderror
-        @if($type === 'image')
+        @if($type === 'image' && empty($asideFields))
             @error($name.'_file')
                 <p class="crud-error"><i data-lucide="alert-circle" class="i"></i> {{ $message }}</p>
             @enderror
