@@ -57,22 +57,6 @@
                                             <img src="{{ img($l->service->image) }}" alt="{{ $l->service->name }}" width="72" height="54">
                                             <div class="cart-item-info"><a href="{{ route('services.show', $l->service) }}"><strong>{{ $l->service->name }}</strong></a>
                                                 @if($l->options)<p class="cart-opts">{{ collect($l->options)->map(fn ($v, $k) => "$k: $v")->implode(' • ') }}</p>@endif
-                                                @isset($artworkLabels[$l->service->artworkMode()])
-                                                    @php $required = $l->service->artworkMode() === 'required'; @endphp
-                                                    {{-- File desain per barang; terhubung ke form checkout lewat atribut form. --}}
-                                                    <div class="cart-artwork" data-artwork-for="{{ $l->key }}" data-artwork-required="{{ $required ? '1' : '0' }}">
-                                                        <div class="cart-artwork-row">
-                                                            <label class="cart-artwork-btn" for="artwork-{{ $l->key }}"><i data-lucide="upload" class="i"></i><span>{{ $required ? 'Unggah file desain' : 'Unggah file desain (opsional)' }}</span></label>
-                                                            <input class="cart-artwork-input" type="file" multiple id="artwork-{{ $l->key }}" name="artwork[{{ $l->key }}][]" form="checkout-form"
-                                                                   accept=".pdf,.jpg,.jpeg,.png,.webp,.ai,.cdr,.psd,.zip" aria-label="File desain {{ $l->service->name }}">
-                                                            @if($required)<span class="cart-artwork-tag is-required">Wajib</span>@endif
-                                                        </div>
-                                                        <ul class="cart-artwork-files" data-artwork-files hidden></ul>
-                                                        <input class="form-control form-control-sm cart-artwork-note" name="artwork_note[{{ $l->key }}]" form="checkout-form" maxlength="500"
-                                                               value="{{ old('artwork_note.'.$l->key) }}" placeholder="Catatan file (opsional), mis. Pantone 286 C" aria-label="Catatan file desain {{ $l->service->name }}">
-                                                        <p class="field-error mb-0" data-artwork-error @unless($errors->has('artwork.'.$l->key) || $errors->has('artwork.'.$l->key.'.*')) hidden @endunless>{{ $errors->first('artwork.'.$l->key) ?: $errors->first('artwork.'.$l->key.'.*') }}</p>
-                                                    </div>
-                                                @endisset
                                             </div>
                                             <span class="cart-item-price">{{ rupiah($l->unit_price) }} <small>/ {{ $l->service->unit }}</small></span>
                                         </div>
@@ -91,6 +75,27 @@
                                     <td data-label="Subtotal"><strong data-line-subtotal>{{ rupiah($l->subtotal) }}</strong></td>
                                     <td data-label=" "><form method="post" action="{{ route('cart.remove', $l->key) }}">@csrf @method('DELETE')<button class="btn btn-sm cart-remove" type="submit" aria-label="Hapus {{ $l->service->name }}"><i data-lucide="trash-2" class="i"></i></button></form></td>
                                 </tr>
+                                @isset($artworkLabels[$l->service->artworkMode()])
+                                    <tr class="cart-artwork-tr" data-artwork-row="{{ $l->key }}">
+                                        <td class="cart-col-check" aria-hidden="true"></td>
+                                        <td colspan="5" data-label="File desain">
+                                            @php $required = $l->service->artworkMode() === 'required'; @endphp
+                                            {{-- File desain per barang; terhubung ke form checkout lewat atribut form. --}}
+                                            <div class="cart-artwork" data-artwork-for="{{ $l->key }}" data-artwork-required="{{ $required ? '1' : '0' }}">
+                                                <div class="cart-artwork-row">
+                                                    <label class="cart-artwork-btn" for="artwork-{{ $l->key }}"><i data-lucide="upload" class="i"></i><span>{{ $required ? 'Unggah file desain' : 'Unggah file desain (opsional)' }}</span></label>
+                                                    <input class="cart-artwork-input" type="file" multiple id="artwork-{{ $l->key }}" name="artwork[{{ $l->key }}][]" form="checkout-form"
+                                                           accept=".pdf,.jpg,.jpeg,.png,.webp,.ai,.cdr,.psd,.zip" aria-label="File desain {{ $l->service->name }}">
+                                                    @if($required)<span class="cart-artwork-tag is-required">Wajib</span>@endif
+                                                </div>
+                                                <ul class="cart-artwork-files" data-artwork-files hidden></ul>
+                                                <input class="form-control form-control-sm cart-artwork-note" name="artwork_note[{{ $l->key }}]" form="checkout-form" maxlength="500"
+                                                       value="{{ old('artwork_note.'.$l->key) }}" placeholder="Catatan file (opsional), mis. Pantone 286 C" aria-label="Catatan file desain {{ $l->service->name }}">
+                                                <p class="field-error mb-0" data-artwork-error @unless($errors->has('artwork.'.$l->key) || $errors->has('artwork.'.$l->key.'.*')) hidden @endunless>{{ $errors->first('artwork.'.$l->key) ?: $errors->first('artwork.'.$l->key.'.*') }}</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endisset
                             @endforeach
                             </tbody>
                         </table>
@@ -290,6 +295,7 @@
     $$('[data-artwork-for]').forEach(function (block) {
       var on = keys.indexOf(block.dataset.artworkFor) !== -1;
       block.hidden = !on;
+      var artworkRow = block.closest('[data-artwork-row]'); if (artworkRow) artworkRow.hidden = !on;
       $$('input', block).forEach(function (input) { input.disabled = !on; }); // tidak terkirim bila barangnya tidak dipilih
     });
     totals();
@@ -314,7 +320,10 @@
       headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       body: (function () { var d = new FormData(qtyForm); d.set('qty', value); return d; })()
     }).then(function (res) { if (!res.ok) throw new Error(); return res.json(); }).then(function (data) {
-      if (data.removed) { row.remove(); if (!rows().length) { window.location.reload(); return; } }
+      if (data.removed) {
+        var artworkRow = $('[data-artwork-row="' + row.dataset.cartLine + '"]'); if (artworkRow) artworkRow.remove();
+        row.remove(); if (!rows().length) { window.location.reload(); return; }
+      }
       else {
         input.value = data.qty; row.dataset.qty = data.qty; row.dataset.subtotal = data.subtotal;
         $('[data-line-subtotal]', row).textContent = rp(data.subtotal);

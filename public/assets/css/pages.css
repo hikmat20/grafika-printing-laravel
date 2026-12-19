@@ -732,10 +732,7 @@ main .h3, main .h4, main .h5 { font-family: var(--font-heading); font-weight: 70
 }
 
 /* Daftar file desain terpilih: ikon jenis file di kiri, nama di kanan */
-.cart-artwork-files { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
-.cart-artwork-files li { display: flex; align-items: center; gap: .55rem; width: 100%; padding: .45rem .65rem; border: 1px solid var(--c-border); border-radius: 10px; background: var(--c-surface); font-size: .8rem; }
 .cart-artwork-files .i { flex: none; width: 18px; height: 18px; color: var(--c-primary); }
-.cart-artwork-file-name { flex: 1; min-width: 0; color: var(--c-text); font-weight: 600; overflow-wrap: anywhere; }
 .cart-artwork-files small { flex: none; color: var(--c-muted); }
 .cart-artwork-note { width: 100%; font-size: .78rem; }
 
@@ -746,3 +743,20 @@ main .h3, main .h4, main .h5 { font-family: var(--font-heading); font-weight: 70
 .cart-info-formats { display: flex; flex-wrap: wrap; gap: .25rem; margin: .35rem 0; }
 .cart-info-formats span { padding: .05rem .4rem; border-radius: 6px; background: var(--c-card); color: var(--c-primary); font-size: .7rem; font-weight: 700; }
 .cart-info p { margin: 0; color: var(--c-muted); }
+
+/* Baris file desain: membentang dari kolom Layanan sampai ujung tabel */
+.cart-artwork-tr[hidden] { display: none; }
+.cart-table tr:has(+ .cart-artwork-tr:not([hidden])) > td { border-bottom: 0; padding-bottom: .35rem; }
+.cart-table .cart-artwork-tr > td { padding-top: 0; }
+.cart-artwork-tr .cart-artwork { margin-top: 0; }
+/* Daftar file menyesuaikan panjang nama, maksimal sampai ujung baris */
+.cart-artwork-files { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.cart-artwork-files li { display: inline-flex; align-items: center; gap: .5rem; max-width: 100%; padding: .4rem .7rem; border: 1px solid var(--c-border); border-radius: 10px; background: var(--c-surface); font-size: .8rem; }
+.cart-artwork-file-name { min-width: 0; color: var(--c-text); font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 991.98px) {
+  /* HP/tablet: baris file desain menyambung ke kartu barang di atasnya */
+  .cart-table tr:has(+ .cart-artwork-tr:not([hidden])) { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: .45rem; }
+  .cart-table .cart-artwork-tr { margin-top: -.85rem; padding-top: .45rem; border-top: 1px dashed var(--c-border); border-top-left-radius: 0; border-top-right-radius: 0; }
+  .cart-table .cart-artwork-tr > td.cart-col-check { display: none; }
+  .cart-table .cart-artwork-tr > td[data-label="File desain"] { grid-column: 1 / -1; }
+}
